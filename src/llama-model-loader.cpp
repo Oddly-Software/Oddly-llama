@@ -1154,6 +1154,12 @@ static bool weight_buft_supported(const llama_hparams & hparams, ggml_tensor * w
     GGML_ASSERT(w->buffer == nullptr);
     w->buffer = ggml_backend_buft_alloc_buffer(buft, 0);
     bool op_supported = ggml_backend_dev_supports_op(dev, op_tensor);
+    if (getenv("LLAMA_TRACE_WEIGHT_PLACEMENT")) {
+        LLAMA_LOG_INFO("[weight-probe] tensor=%s type=%s bytes=%zu op=%s device=%s buffer=%s supported=%d scale=%s\n",
+                w->name, ggml_type_name(w->type), ggml_nbytes(w), ggml_op_name(op),
+                ggml_backend_dev_name(dev), ggml_backend_buft_name(buft), (int) op_supported,
+                scale_meta ? ggml_type_name(scale_meta->type) : "none");
+    }
     ggml_backend_buffer_free(w->buffer);
     w->buffer = nullptr;
 
@@ -1217,6 +1223,10 @@ struct ggml_tensor * llama_model_loader::create_tensor(
     bool is_lazy = false;
 
     auto ctx_for_buft = [&](ggml_backend_buffer_type_t buft) -> ggml_context * {
+        if (getenv("LLAMA_TRACE_WEIGHT_PLACEMENT")) {
+            LLAMA_LOG_INFO("[weight-final] tensor=%s buffer=%s lazy=%d\n",
+                    tn.str().c_str(), ggml_backend_buft_name(buft), (int) is_lazy);
+        }
         const ctx_key key { buft, is_lazy };
 
         auto it = ctx_map.find(key);
@@ -1420,6 +1430,11 @@ struct ggml_tensor * llama_model_loader::create_tensor(
             }
         }
 
+        if (getenv("LLAMA_TRACE_WEIGHT_PLACEMENT")) {
+            LLAMA_LOG_INFO("[weight-selected] tensor=%s bytes=%zu preferred=%s selected=%s mmap=%d\n",
+                    tn.str().c_str(), ggml_nbytes(t_meta), ggml_backend_buft_name(buft_list->front().second),
+                    ggml_backend_buft_name(buft), (int) use_mmap);
+        }
         // avoid using a host buffer when using mmap
         auto * buft_dev = ggml_backend_buft_get_device(buft);
         if (use_mmap && buft_dev && buft == ggml_backend_dev_host_buffer_type(buft_dev)) {

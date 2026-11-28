@@ -1810,6 +1810,14 @@ void ggml_backend_sched_split_graph(ggml_backend_sched_t sched, struct ggml_cgra
                     // create a copy of the input in the split's backend
                     if (tensor_id_copy(src_id, cur_backend_id, 0) == NULL) {
                         ggml_backend_t backend = sched->backends[cur_backend_id];
+                        if (getenv("GGML_TRACE_SCHED_COPIES")) {
+                            ggml_backend_buffer_t buf = src->view_src ? src->view_src->buffer : src->buffer;
+                            GGML_LOG_DEBUG("[sched-copy] tensor=%s type=%s bytes=%zu copies=%d from=%s to=%s consumer=%s op=%s weight=%d\n",
+                                    src->name, ggml_type_name(src->type), ggml_nbytes(src), sched->n_copies,
+                                    ggml_backend_name(sched->backends[src_backend_id]), ggml_backend_name(backend),
+                                    node->name, ggml_op_name(node->op),
+                                    (int) (buf && ggml_backend_buffer_get_usage(buf) == GGML_BACKEND_BUFFER_USAGE_WEIGHTS));
+                        }
                         for (int c = 0; c < sched->n_copies; c++) {
                             struct ggml_tensor * tensor_copy = ggml_dup_tensor_layout(sched->ctx, src);
                             ggml_format_name(tensor_copy, "%s#%s#%d", ggml_backend_name(backend), src->name, c);
@@ -1950,6 +1958,14 @@ void ggml_backend_sched_split_graph(ggml_backend_sched_t sched, struct ggml_cgra
         scratch_pending.insert(it.second.begin(), it.second.end());
     }
     const int n_scratch_nodes = (int) scratch_pending.size();
+    if (getenv("GGML_TRACE_SCHED_COPIES")) {
+        size_t scratch_bytes = 0;
+        for (const ggml_tensor * t : scratch_pending) {
+            scratch_bytes += ggml_nbytes(t);
+        }
+        GGML_LOG_DEBUG("[sched-plan] nodes=%d splits=%d copies=%d scratch_nodes=%d scratch_logical_bytes=%zu\n",
+                graph->n_nodes, sched->n_splits, sched->n_copies, n_scratch_nodes, scratch_bytes);
+    }
 
     int total_inputs = sched->n_graph_inputs;
     for (int i = 0; i < sched->n_splits; i++) {
