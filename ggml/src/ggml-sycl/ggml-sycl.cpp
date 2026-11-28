@@ -6108,9 +6108,92 @@ catch (sycl::exception const &exc) {
   std::exit(1);
 }
 
+// Experimental: weight-only matmul scaling, matching ggml_mul_mat[_id]_ext.
+// Metadata-only: the model loader probes this before allocating the operands.
+static bool ggml_sycl_supports_weight_scale(const ggml_tensor * op) {
+    const ggml_tensor * s = ggml_get_src_scale(op, 0);
+    if (ggml_get_src_scale(op, 1)) {
+        return false;
+    }
+    if (!s) {
+        return true;
+    }
+    const ggml_tensor * w = op->src[0];
+    if (s->type != GGML_TYPE_F32 || op->type != GGML_TYPE_F32 ||
+        !ggml_is_contiguous(op) || !w ||
+        (w->buffer && ggml_backend_buffer_is_sycl_split(w->buffer)) ||
+        ggml_sycl_info().active_device_count != 1) {
+        return false;
+    }
+    if (op->op == GGML_OP_MUL_MAT) {
+        return ggml_is_scalar(s) || (ggml_is_vector(s) && s->ne[0] == op->ne[0]);
+    }
+    if (op->op == GGML_OP_MUL_MAT_ID) {
+        const ggml_tensor * ids = op->src[2];
+        return ids && ids->type == GGML_TYPE_I32 && op->ne[3] == 1 &&
+            (ggml_is_scalar(s) || (ggml_is_vector(s) && s->ne[0] == w->ne[2]) ||
+             (s->ne[0] == op->ne[0] && s->ne[1] == w->ne[2] && s->ne[2] == 1 && s->ne[3] == 1));
+    }
+    return false;
+}
+
+static void ggml_sycl_apply_weight_scale(ggml_backend_sycl_context & ctx, ggml_tensor * dst) {
+    const ggml_tensor * s = ggml_get_src_scale(dst, 0);
+    if (!s) {
+        return;
+    }
+    GGML_ASSERT(ggml_sycl_supports_weight_scale(dst));
+    const auto buft = ggml_backend_sycl_buffer_type(ctx.device);
+    GGML_ASSERT(dst->buffer && dst->buffer->buft == buft);
+    GGML_ASSERT(s->buffer && s->buffer->buft == buft);
+    const queue_ptr stream = ctx.stream();
+    // Correctness-first synchronization. Graph capture is excluded below.
+    stream->wait_and_throw();
+    float * out = static_cast<float *>(dst->data);
+    const char * scales = static_cast<const char *>(s->data);
+    const int64_t n0 = dst->ne[0], n1 = dst->ne[1];
+    const size_t total = ggml_nelements(dst);
+    if (dst->op == GGML_OP_MUL_MAT_ID) {
+        const ggml_tensor * ids = dst->src[2];
+        GGML_ASSERT(ids->buffer && ids->buffer->buft == buft);
+        const char * id_data = static_cast<const char *>(ids->data);
+        const size_t ib0 = ids->nb[0], ib1 = ids->nb[1];
+        const int64_t experts = dst->src[0]->ne[2];
+        const bool channel = s->ne[0] == n0 && s->ne[1] == experts;
+        const bool per_expert = ggml_nelements(s) == experts;
+        const size_t cb = channel ? s->nb[0] : 0;
+        const size_t eb = channel ? s->nb[1] : (per_expert ? s->nb[0] : 0);
+        stream->parallel_for(sycl::range<1>(total), [=](sycl::id<1> item) {
+            const size_t i = item[0];
+            const size_t c = i % n0, r = (i / n0) % n1, t = i / n0 / n1;
+            const int32_t e = *reinterpret_cast<const int32_t *>(id_data + r*ib0 + t*ib1);
+            if (e >= 0 && e < experts) {
+                out[i] *= *reinterpret_cast<const float *>(scales + c*cb + e*eb);
+            }
+        });
+    } else {
+        const size_t cb = ggml_is_scalar(s) ? 0 : s->nb[0];
+        stream->parallel_for(sycl::range<1>(total), [=](sycl::id<1> item) {
+            const size_t i = item[0];
+            out[i] *= *reinterpret_cast<const float *>(scales + (i % n0)*cb);
+        });
+    }
+    stream->wait_and_throw();
+}
+
+static bool ggml_sycl_graph_has_weight_scale(const ggml_cgraph * graph) {
+    for (int i = 0; i < graph->n_nodes; ++i) {
+        if (ggml_get_src_scale(graph->nodes[i], 0) || ggml_get_src_scale(graph->nodes[i], 1)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 static bool ggml_sycl_compute_forward(ggml_backend_sycl_context & ctx, struct ggml_tensor * dst) try {
     GGML_SYCL_DEBUG("[SYCL] ggml_sycl_compute_forward: dst=%s, op=%s\n", dst->name, ggml_op_name(dst->op));
     if (!g_sycl_loaded) return false;
+    if (!ggml_sycl_supports_weight_scale(dst)) return false;
 
     if (dst->src[0] != nullptr && ggml_backend_buffer_is_sycl_split(dst->src[0]->buffer)) {
         ggml_sycl_set_peer_access(dst->src[1]->ne[1], ctx.device);
@@ -6327,12 +6410,14 @@ static bool ggml_sycl_compute_forward(ggml_backend_sycl_context & ctx, struct gg
             }
             /* ggml_sycl_mul_mat_id is dependent on ggml_sycl_mul_mat */
             ggml_sycl_mul_mat(ctx, dst->src[0], dst->src[1], dst);
+            ggml_sycl_apply_weight_scale(ctx, dst);
             break;
         case GGML_OP_MUL_MAT_ID:
             if (dst->src[0]->ne[3] != dst->src[1]->ne[3]) {
                 return false;
             }
             ggml_sycl_mul_mat_id(ctx, dst);
+            ggml_sycl_apply_weight_scale(ctx, dst);
             break;
         case GGML_OP_OUT_PROD:
             ggml_sycl_op_out_prod(ctx, dst);
@@ -6704,6 +6789,18 @@ static int ggml_sycl_try_gdn_cache_fusion(const ggml_cgraph * cgraph, int node_i
 }
 
 static void ggml_backend_sycl_graph_compute_impl(ggml_backend_sycl_context * sycl_ctx, ggml_cgraph * cgraph) {
+    // Until every graph fusion understands source scales, use ordinary dispatch.
+    if (ggml_sycl_graph_has_weight_scale(cgraph)) {
+        for (int i = 0; i < cgraph->n_nodes; ++i) {
+            ggml_tensor * node = cgraph->nodes[i];
+            if (ggml_sycl_is_view_or_noop(node) || (node->flags & GGML_TENSOR_FLAG_COMPUTE) == 0) {
+                continue;
+            }
+            const bool ok = ggml_sycl_compute_forward(*sycl_ctx, node);
+            GGML_ASSERT(ok);
+        }
+        return;
+    }
     ggml_sycl_conv_window_match conv_window;
     for (int i = 0; i < cgraph->n_nodes; i++) {
         ggml_tensor * node = cgraph->nodes[i];
@@ -6989,6 +7086,9 @@ static bool graph_node_is_in_local_device(ggml_backend_buffer_type_t device_buft
 }
 
 static bool check_graph_compatibility(ggml_backend_sycl_context * ctx, ggml_cgraph * cgraph) {
+    if (ggml_sycl_graph_has_weight_scale(cgraph)) {
+        return false;
+    }
     if (ggml_sycl_info().active_device_count > 1) {
         // A sycl_ex::command_graph object can only be created for a single device
         GGML_LOG_DEBUG("%s: disabling SYCL graphs due to multiple devices\n", __func__);
@@ -7344,7 +7444,7 @@ static ggml_backend_buffer_t ggml_backend_sycl_device_buffer_from_host_ptr(ggml_
 }
 
 static bool do_ggml_backend_sycl_device_supports_op(ggml_backend_dev_t dev, const ggml_tensor * op) {
-    if (ggml_get_src_scale(op, 0)) {
+    if (!ggml_sycl_supports_weight_scale(op)) {
         return false;
     }
 

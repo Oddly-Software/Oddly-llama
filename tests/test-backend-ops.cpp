@@ -13499,6 +13499,18 @@ static std::vector<std::unique_ptr<test_case>> make_test_cases_eval() {
         }
     }
 
+    // SYCL scaled expert regression cases, including Inkling's quantized formats.
+    for (ggml_type type : {GGML_TYPE_NVFP4, GGML_TYPE_Q2_0, GGML_TYPE_IQ2_S, GGML_TYPE_Q8_0}) {
+        for (int scale_gran : {1, 2}) {
+            for (int64_t n : {1, 4, 32}) {
+                test_cases.emplace_back(new test_mul_mat_id(type, GGML_TYPE_F32, 8, 4, false,
+                    64, n, 256, 0, false, false, scale_gran));
+                test_cases.emplace_back(new test_mul_mat_id(type, GGML_TYPE_F32, 8, 4, true,
+                    64, n, 256, 0, true, true, scale_gran, true));
+            }
+        }
+    }
+
     for (int scale_gran : {1, 2}) {
         for (ggml_type type : {GGML_TYPE_F32, GGML_TYPE_F8_E4M3}) {
             test_cases.emplace_back(new test_mul_mat_id(type, GGML_TYPE_F32, 1, 1, false, 32, 4, 32, 0, false, false, scale_gran));
