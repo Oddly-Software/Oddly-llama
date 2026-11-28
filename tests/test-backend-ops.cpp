@@ -13499,6 +13499,31 @@ static std::vector<std::unique_ptr<test_case>> make_test_cases_eval() {
         }
     }
 
+    // Inkling scaled expert coverage: missing IQ formats, including strided scales.
+    for (ggml_type type : {GGML_TYPE_IQ1_S, GGML_TYPE_IQ2_XXS, GGML_TYPE_IQ2_XS}) {
+        for (int scale_gran : {1, 2}) {
+            for (int64_t n : {1, 4, 32}) {
+                test_cases.emplace_back(new test_mul_mat_id(type, GGML_TYPE_F32, 8, 4, false,
+                    64, n, 256, 0, false, false, scale_gran));
+                test_cases.emplace_back(new test_mul_mat_id(type, GGML_TYPE_F32, 8, 4, true,
+                    64, n, 256, 0, true, true, scale_gran, true));
+            }
+        }
+    }
+
+    // Inkling Mini gate/up and down dimensions; 128 experts, 8 selected.
+    // These larger correctness tests are intentionally separate from the small cases.
+    for (int64_t n : {1, 64}) {
+        for (ggml_type type : {GGML_TYPE_IQ1_S, GGML_TYPE_IQ2_XXS, GGML_TYPE_IQ2_XS, GGML_TYPE_IQ2_S}) {
+            test_cases.emplace_back(new test_mul_mat_id(type, GGML_TYPE_F32, 128, 8, true,
+                2304, n, 2304, 0, false, false, 1));
+        }
+        for (ggml_type type : {GGML_TYPE_NVFP4, GGML_TYPE_Q2_0}) {
+            test_cases.emplace_back(new test_mul_mat_id(type, GGML_TYPE_F32, 128, 8, false,
+                2304, n, 1152, 0, false, false, 1));
+        }
+    }
+
     // SYCL scaled expert regression cases, including Inkling's quantized formats.
     for (ggml_type type : {GGML_TYPE_NVFP4, GGML_TYPE_Q2_0, GGML_TYPE_IQ2_S, GGML_TYPE_Q8_0}) {
         for (int scale_gran : {1, 2}) {
