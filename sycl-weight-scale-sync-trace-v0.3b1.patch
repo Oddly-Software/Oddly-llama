@@ -1,0 +1,20 @@
+--- a/ggml/src/ggml-sycl/ggml-sycl.cpp
++++ b/ggml/src/ggml-sycl/ggml-sycl.cpp
+@@ -6163,7 +6163,16 @@
+         }
+         return value[0] - '0';
+     }();
+-    const int effective_mode = stream->is_in_order() ? mode : 0;
++    const bool in_order = stream->is_in_order();
++    const int effective_mode = in_order ? mode : 0;
++    // Report each queue ordering class once per process, without per-op logging.
++    static std::atomic<unsigned> reported{0};
++    const unsigned bit = in_order ? 1u : 2u;
++    if (!(reported.load(std::memory_order_relaxed) & bit) &&
++        !(reported.fetch_or(bit, std::memory_order_relaxed) & bit)) {
++        GGML_LOG_INFO("[scale-sync] requested=%d effective=%d in_order=%d\n",
++                      mode, effective_mode, int(in_order));
++    }
+     if (!(effective_mode & 2)) {
+         stream->wait_and_throw();
+     }

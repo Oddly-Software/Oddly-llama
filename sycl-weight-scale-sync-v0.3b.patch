@@ -1,0 +1,35 @@
+--- a/ggml/src/ggml-sycl/ggml-sycl.cpp
++++ b/ggml/src/ggml-sycl/ggml-sycl.cpp
+@@ -6154,8 +6154,19 @@
+     GGML_ASSERT(dst->buffer && dst->buffer->buft == buft);
+     GGML_ASSERT(s->buffer && s->buffer->buft == buft);
+     const queue_ptr stream = ctx.stream();
+-    // Correctness-first synchronization. Graph capture is excluded below.
+-    stream->wait_and_throw();
++    // Experimental opt-in; default retains the validated synchronization.
++    // Bit 0 skips the post-wait, bit 1 skips the pre-wait.
++    static const int mode = []() {
++        const char * value = getenv("GGML_SYCL_WEIGHT_SCALE_SYNC_MODE");
++        if (!value || !value[0] || value[1] || value[0] < '0' || value[0] > '3') {
++            return 0;
++        }
++        return value[0] - '0';
++    }();
++    const int effective_mode = stream->is_in_order() ? mode : 0;
++    if (!(effective_mode & 2)) {
++        stream->wait_and_throw();
++    }
+     float * out = static_cast<float *>(dst->data);
+     const char * scales = static_cast<const char *>(s->data);
+     const int64_t n0 = dst->ne[0], n1 = dst->ne[1];
+@@ -6185,7 +6196,9 @@
+             out[i] *= *reinterpret_cast<const float *>(scales + (i % n0)*cb);
+         });
+     }
+-    stream->wait_and_throw();
++    if (!(effective_mode & 1)) {
++        stream->wait_and_throw();
++    }
+ }
+ 
+ static bool ggml_sycl_graph_has_weight_scale(const ggml_cgraph * graph) {

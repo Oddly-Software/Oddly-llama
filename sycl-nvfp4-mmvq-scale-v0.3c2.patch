@@ -1,0 +1,184 @@
+--- a/ggml/src/ggml-sycl/mmvq.hpp
++++ b/ggml/src/ggml-sycl/mmvq.hpp
+@@ -44,7 +44,8 @@
+     size_t             expert_weight_stride, // bytes between experts in vx_base
+     size_t             dst_row_stride,       // bytes between dst rows
+     size_t             src1_row_stride,      // 0 = shared src1, else per-expert stride in bytes
+-    dpct::queue_ptr    stream);
++    dpct::queue_ptr    stream,
++    const float *      expert_scale = nullptr);
+ 
+ // Reorder (SoA) variant of the fused MoE expert GEMV.
+ // vx_base: each expert slice (stride expert_weight_stride == src0->nb[2]) is a self-contained reorder/SoA layout.
+--- a/ggml/src/ggml-sycl/mmvq.cpp
++++ b/ggml/src/ggml-sycl/mmvq.cpp
+@@ -2661,14 +2661,14 @@
+ }
+ 
+ // src1_row_stride: 0 for shared src1 (gate/up proj), else per-expert stride (down proj).
+-template <int qk, int qi, typename block_q_t, int vdr, vec_dot_q_sycl_t vec_dot_q_sycl>
++template <int qk, int qi, typename block_q_t, int vdr, vec_dot_q_sycl_t vec_dot_q_sycl, bool apply_scale = false>
+ static void mul_mat_vec_q_moe(
+     const void * __restrict__ vx_base, const void * __restrict__ vy_base,
+     float * __restrict__ dst_base, const int32_t * __restrict__ ids_dev,
+     const int ncols, const int nrows,
+     const size_t expert_weight_stride, const size_t dst_row_stride,
+     const size_t src1_row_stride,
+-    const sycl::nd_item<3> & item_ct1) {
++    const sycl::nd_item<3> & item_ct1, const float * expert_scale) {
+ 
+     const int expert_idx = item_ct1.get_group(1);
+     const int i02        = ids_dev[expert_idx];
+@@ -2715,17 +2715,20 @@
+     }
+ 
+     if (item_ct1.get_local_id(2) == 0) {
++        if constexpr (apply_scale) {
++            tmp *= expert_scale[i02];
++        }
+         dst[row] = tmp;
+     }
+ }
+ 
+-template <int qk, int qi, typename block_q_t, int vdr, vec_dot_q_sycl_t vec_dot_q_sycl>
++template <int qk, int qi, typename block_q_t, int vdr, vec_dot_q_sycl_t vec_dot_q_sycl, bool apply_scale = false>
+ static void launch_mul_mat_vec_q_moe(
+     const void * vx_base, const void * vy, const int32_t * ids_dev,
+     float * dst_base, const int ncols, const int nrows, const int n_experts_used,
+     const size_t expert_weight_stride, const size_t dst_row_stride,
+     const size_t src1_row_stride,
+-    dpct::queue_ptr stream) {
++    dpct::queue_ptr stream, const float * expert_scale = nullptr) {
+     const int            block_num_y = (nrows + GGML_SYCL_MMV_Y - 1) / GGML_SYCL_MMV_Y;
+     const sycl::range<3> block_nums(1, (unsigned) n_experts_used, (unsigned) block_num_y);
+     const sycl::range<3> block_dims(1, GGML_SYCL_MMV_Y, WARP_SIZE);
+@@ -2733,9 +2736,9 @@
+         cgh.parallel_for(
+             sycl::nd_range<3>(block_nums * block_dims, block_dims),
+             [=](sycl::nd_item<3> item) [[sycl::reqd_sub_group_size(WARP_SIZE)]] {
+-                mul_mat_vec_q_moe<qk, qi, block_q_t, vdr, vec_dot_q_sycl>(
++                mul_mat_vec_q_moe<qk, qi, block_q_t, vdr, vec_dot_q_sycl, apply_scale>(
+                     vx_base, vy, dst_base, ids_dev, ncols, nrows,
+-                    expert_weight_stride, dst_row_stride, src1_row_stride, item);
++                    expert_weight_stride, dst_row_stride, src1_row_stride, item, expert_scale);
+             });
+     });
+ }
+@@ -2796,8 +2799,12 @@
+     size_t             expert_weight_stride,
+     size_t             dst_row_stride,
+     size_t             src1_row_stride,
+-    dpct::queue_ptr    stream) {
++    dpct::queue_ptr    stream,
++    const float *      expert_scale) {
+     if (!ggml_sycl_mul_mat_vec_q_id_supports_type(src0_type)) {
++        return false;
++    }
++    if (expert_scale && src0_type != GGML_TYPE_NVFP4) {
+         return false;
+     }
+     switch (src0_type) {
+@@ -2862,6 +2869,12 @@
+                 expert_weight_stride, dst_row_stride, src1_row_stride, stream);
+             return true;
+         case GGML_TYPE_NVFP4:
++            if (expert_scale) {
++                launch_mul_mat_vec_q_moe<QK_NVFP4, QI_NVFP4, block_nvfp4, VDR_NVFP4_Q8_1_MMVQ, vec_dot_nvfp4_q8_1, true>(
++                    vx_base, vy, ids_dev, dst_base, ncols, nrows, n_experts_used,
++                    expert_weight_stride, dst_row_stride, src1_row_stride, stream, expert_scale);
++                return true;
++            }
+             launch_mul_mat_vec_q_moe<QK_NVFP4, QI_NVFP4, block_nvfp4, VDR_NVFP4_Q8_1_MMVQ, vec_dot_nvfp4_q8_1>(
+                 vx_base, vy, ids_dev, dst_base, ncols, nrows, n_experts_used,
+                 expert_weight_stride, dst_row_stride, src1_row_stride, stream);
+--- a/ggml/src/ggml-sycl/ggml-sycl.cpp
++++ b/ggml/src/ggml-sycl/ggml-sycl.cpp
+@@ -5643,7 +5643,7 @@
+ // Fused MoE TG fast path. Returns false to fall back to the per-expert loop below.
+ static bool ggml_sycl_mul_mat_id_mmvq_fused(
+     ggml_backend_sycl_context & ctx, const ggml_tensor * src0,
+-    const ggml_tensor * src1, const ggml_tensor * ids, ggml_tensor * dst)
++    const ggml_tensor * src1, const ggml_tensor * ids, ggml_tensor * dst, bool & scale_applied)
+ {
+     if (!ggml_sycl_mul_mat_id_should_use_mmvq(dst)) return false;
+ 
+@@ -5686,12 +5686,31 @@
+             /*dst_row_stride=*/ dst->nb[1],
+             src1_row_stride, stream);
+     }
+-    return ggml_sycl_mul_mat_vec_q_id(
++    // Opt-in NVFP4 epilogue, only for contiguous per-expert F32 scales.
++    static const bool fuse_scale = []() {
++        const char * value = getenv("GGML_SYCL_MMVQ_SCALE_FUSION");
++        return value && value[0] == '1' && value[1] == '\0';
++    }();
++    const ggml_tensor * scale = ggml_get_src_scale(dst, 0);
++    const auto buft = ggml_backend_sycl_buffer_type(ctx.device);
++    const float * expert_scale = nullptr;
++    if (fuse_scale && src0->type == GGML_TYPE_NVFP4 && stream->is_in_order() &&
++        scale && scale->type == GGML_TYPE_F32 && ggml_is_vector(scale) &&
++        scale->ne[0] == src0->ne[2] && ggml_is_contiguous(scale) &&
++        !(scale->ne[0] == dst->ne[0] && scale->ne[1] == src0->ne[2]) &&
++        scale->buffer && scale->buffer->buft == buft &&
++        ids->buffer && ids->buffer->buft == buft &&
++        dst->buffer && dst->buffer->buft == buft) {
++        expert_scale = static_cast<const float *>(scale->data);
++    }
++    const bool dispatched = ggml_sycl_mul_mat_vec_q_id(
+         src0->type, src0->data, src1_ddq, (const int32_t *) ids->data,
+         (float *) dst->data, (int) ne10, nrows, n_experts_used,
+         /*expert_weight_stride=*/ src0->nb[2],
+         /*dst_row_stride=*/ dst->nb[1],
+-        src1_row_stride, stream);
++        src1_row_stride, stream, expert_scale);
++    scale_applied = dispatched && expert_scale != nullptr;
++    return dispatched;
+ }
+ 
+ // counting sort of the routed rows by expert id (row_id_i, as chosen by the router):
+@@ -5769,14 +5788,14 @@
+     const ggml_tensor * w = dst->src[0];
+     const ggml_tensor * ids = dst->src[2];
+     const ggml_tensor * scale = ggml_get_src_scale(dst, 0);
+-    GGML_LOG_INFO("[mmid-path] path=%s type=%s scaled=%d k=%lld m=%lld experts=%lld used=%lld tokens=%lld weight=%s\n",
++    fprintf(stderr, "[mmid-path] path=%s type=%s scaled=%d k=%lld m=%lld experts=%lld used=%lld tokens=%lld weight=%s\n",
+                   path, ggml_type_name(w->type), int(scale != nullptr),
+                   (long long) w->ne[0], (long long) w->ne[1], (long long) w->ne[2],
+                   (long long) ids->ne[0], (long long) ids->ne[1], w->name);
+ }
+ 
+ static void ggml_sycl_mul_mat_id(ggml_backend_sycl_context & ctx,
+-                                 ggml_tensor *dst) try {
++                                 ggml_tensor *dst, bool & scale_applied) try {
+     scope_op_debug_print scope_dbg_print(__func__, dst, /*num_src=*/3);
+     const ggml_tensor *src0 = dst->src[0];
+     const ggml_tensor *src1 = dst->src[1];
+@@ -5791,9 +5810,10 @@
+     const int64_t n_ids = ids->ne[0];
+ 
+     if (ne12 == 1) {
+-        if (ggml_sycl_mul_mat_id_mmvq_fused(ctx, src0, src1, ids, dst)) {
++        if (ggml_sycl_mul_mat_id_mmvq_fused(ctx, src0, src1, ids, dst, scale_applied)) {
+             const auto * extra = static_cast<const ggml_tensor_extra_gpu *>(src0->extra);
+-            ggml_sycl_trace_mmid(dst, extra && extra->optimized_feature.reorder ? "mmvq-reorder" : "mmvq");
++            ggml_sycl_trace_mmid(dst, scale_applied ? "mmvq-scale-fused" :
++                (extra && extra->optimized_feature.reorder ? "mmvq-reorder" : "mmvq"));
+             return;
+         }
+     }
+@@ -6466,8 +6486,13 @@
+             if (dst->src[0]->ne[3] != dst->src[1]->ne[3]) {
+                 return false;
+             }
+-            ggml_sycl_mul_mat_id(ctx, dst);
+-            ggml_sycl_apply_weight_scale(ctx, dst);
++            {
++                bool scale_applied = false;
++                ggml_sycl_mul_mat_id(ctx, dst, scale_applied);
++                if (!scale_applied) {
++                    ggml_sycl_apply_weight_scale(ctx, dst);
++                }
++            }
+             break;
+         case GGML_OP_OUT_PROD:
+             ggml_sycl_op_out_prod(ctx, dst);

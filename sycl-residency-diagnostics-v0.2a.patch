@@ -1,0 +1,70 @@
+--- a/src/llama-model-loader.cpp
++++ b/src/llama-model-loader.cpp
+@@ -1154,6 +1154,12 @@
+     GGML_ASSERT(w->buffer == nullptr);
+     w->buffer = ggml_backend_buft_alloc_buffer(buft, 0);
+     bool op_supported = ggml_backend_dev_supports_op(dev, op_tensor);
++    if (getenv("LLAMA_TRACE_WEIGHT_PLACEMENT")) {
++        LLAMA_LOG_INFO("[weight-probe] tensor=%s type=%s bytes=%zu op=%s device=%s buffer=%s supported=%d scale=%s\n",
++                w->name, ggml_type_name(w->type), ggml_nbytes(w), ggml_op_name(op),
++                ggml_backend_dev_name(dev), ggml_backend_buft_name(buft), (int) op_supported,
++                scale_meta ? ggml_type_name(scale_meta->type) : "none");
++    }
+     ggml_backend_buffer_free(w->buffer);
+     w->buffer = nullptr;
+ 
+@@ -1217,6 +1223,10 @@
+     bool is_lazy = false;
+ 
+     auto ctx_for_buft = [&](ggml_backend_buffer_type_t buft) -> ggml_context * {
++        if (getenv("LLAMA_TRACE_WEIGHT_PLACEMENT")) {
++            LLAMA_LOG_INFO("[weight-final] tensor=%s buffer=%s lazy=%d\n",
++                    tn.str().c_str(), ggml_backend_buft_name(buft), (int) is_lazy);
++        }
+         const ctx_key key { buft, is_lazy };
+ 
+         auto it = ctx_map.find(key);
+@@ -1420,6 +1430,11 @@
+             }
+         }
+ 
++        if (getenv("LLAMA_TRACE_WEIGHT_PLACEMENT")) {
++            LLAMA_LOG_INFO("[weight-selected] tensor=%s bytes=%zu preferred=%s selected=%s mmap=%d\n",
++                    tn.str().c_str(), ggml_nbytes(t_meta), ggml_backend_buft_name(buft_list->front().second),
++                    ggml_backend_buft_name(buft), (int) use_mmap);
++        }
+         // avoid using a host buffer when using mmap
+         auto * buft_dev = ggml_backend_buft_get_device(buft);
+         if (use_mmap && buft_dev && buft == ggml_backend_dev_host_buffer_type(buft_dev)) {
+--- a/ggml/src/ggml-backend.cpp
++++ b/ggml/src/ggml-backend.cpp
+@@ -1810,6 +1810,14 @@
+                     // create a copy of the input in the split's backend
+                     if (tensor_id_copy(src_id, cur_backend_id, 0) == NULL) {
+                         ggml_backend_t backend = sched->backends[cur_backend_id];
++                        if (getenv("GGML_TRACE_SCHED_COPIES")) {
++                            ggml_backend_buffer_t buf = src->view_src ? src->view_src->buffer : src->buffer;
++                            GGML_LOG_DEBUG("[sched-copy] tensor=%s type=%s bytes=%zu copies=%d from=%s to=%s consumer=%s op=%s weight=%d\n",
++                                    src->name, ggml_type_name(src->type), ggml_nbytes(src), sched->n_copies,
++                                    ggml_backend_name(sched->backends[src_backend_id]), ggml_backend_name(backend),
++                                    node->name, ggml_op_name(node->op),
++                                    (int) (buf && ggml_backend_buffer_get_usage(buf) == GGML_BACKEND_BUFFER_USAGE_WEIGHTS));
++                        }
+                         for (int c = 0; c < sched->n_copies; c++) {
+                             struct ggml_tensor * tensor_copy = ggml_dup_tensor_layout(sched->ctx, src);
+                             ggml_format_name(tensor_copy, "%s#%s#%d", ggml_backend_name(backend), src->name, c);
+@@ -1950,6 +1958,14 @@
+         scratch_pending.insert(it.second.begin(), it.second.end());
+     }
+     const int n_scratch_nodes = (int) scratch_pending.size();
++    if (getenv("GGML_TRACE_SCHED_COPIES")) {
++        size_t scratch_bytes = 0;
++        for (const ggml_tensor * t : scratch_pending) {
++            scratch_bytes += ggml_nbytes(t);
++        }
++        GGML_LOG_DEBUG("[sched-plan] nodes=%d splits=%d copies=%d scratch_nodes=%d scratch_logical_bytes=%zu\n",
++                graph->n_nodes, sched->n_splits, sched->n_copies, n_scratch_nodes, scratch_bytes);
++    }
+ 
+     int total_inputs = sched->n_graph_inputs;
+     for (int i = 0; i < sched->n_splits; i++) {

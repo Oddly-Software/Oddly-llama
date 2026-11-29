@@ -1,0 +1,11 @@
+# Website maintenance handover
+
+Site V4 is the current master, bundled unchanged in `references/oddly-llama-site-v4.zip`. Its internal directory is `oddly-llama-site-v3/`. It is stale through v0.3d.2f/f1; V5 is the next publication task. The local agent should locate any newer local site before extracting or merging. Publisher skill included unchanged; read SKILL.md and references, merge activation into agent instructions. No automatic publishing or live synchronisation exists.
+
+1. Inspect current site data.json, site.js, build.py, README and handover. Preserve historical dated report and all older devlog entries. Use raw evidence archives and latest-benchmarks.csv to add f/f1 records with provenance; distinguish overlapping snapshots and repeated attempts.
+2. Add devlog entries for final acceptance and stability investigation, with entry-local interactive sensitivity controls including all sessions and dated roadmap. Explicitly disclose run 8 slowdown, incomplete telemetry, recurring TG128 regression, unresolved crash, experimental opt-in decision and new Q2 roadmap. No invented benchmark targets or default promotion. Do not confuse dispatch coverage with performance.
+3. Update homepage, benchmark explorer, showcase, live report and devlog via shared data.json; use existing schema. Run `python3 build.py`; do not edit generated data.js manually. Preserve old dated snapshot. Use Australian English, existing provisional Oddly styling unless official assets available.
+4. Run skill `scripts/check_site.py <site-dir> --rebuild`; inspect all pages, interactive controls, narrow viewports, accessibility and links if browser available. Report skipped checks and fix discrepancies. Update site handover. No public deployment without authorisation.
+5. Repeat this workflow in the same session for every material code/test/roadmap update. Do not change date merely for chat. Keep private raw logs/source out of public site. 
+
+6. Use MASTER-ROADMAP.md as the canonical sequence in the next rebuild. Show Inkling completion gate and four queued secondary models explicitly on the live roadmap; retain historical snapshots unchanged. Do not mark any secondary target supported without validation.

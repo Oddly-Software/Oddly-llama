@@ -1,0 +1,51 @@
+# Project handover — 30 November 2026 (AWST)
+
+## Current position
+Oddly Llama is a research fork of llama.cpp optimising Inkling 2 Mini MoE inference on Intel Arc Battlemage. Latest reported source and executable commit `0f6e14c07ab2cfbba885ca7b45e40a4607396b7c` (build 12), branch `sycl-inkling-v03d2`. Last Git status showed only untracked historical archives/patches. Verify locally; subsequent changes unknown. Existing tag `sycl-inkling-v0.3c2d` at `ea48e5c`; research tag `sycl-inkling-v0.3d2-research` was proposed, not confirmed created.
+
+**Next: v0.3d.3a Q2_0 GPU-resident grouped GEMM.** NVFP4 research closed with experimental opt-in retained. No unrestricted end-to-end acceptance, no default activation. Original graphics crash remains unexplained; numerical retest completed. Do not hold up Q2_0 for another standalone NVFP4 benchmark campaign.
+
+## Hardware and paths
+- Debian 13, last kernel `7.3.4+deb13-amd64`; Ryzen 5 2600 (6c/12t), 16 GiB DDR4-2600, Arc B580 12 GB (reported 12216 MiB). Last system snapshot 11 GiB available RAM, 12 GiB swap. GPU also drives desktop.
+- IntelLLVM 2026.2.1, compiler directory `/opt/intel/oneapi/compiler/2026.2`, oneDNN 2026.1, Level Zero runtime reported `1.17.39758+10`. Prefer same versions when reproducing.
+- Repository `/mnt/Data/Projects/llama.cpp-inkling-sycl`; binaries `build-b580-2026.2-inkling/bin`; model `/mnt/Data/Projects/Models/Inkling/Inkling-2-Mini-UD-Q2_K_XL.gguf` (26.07B, 128 experts, 8 selected, 24 physical/48 logical layers).
+- Testing/{logs,benchmarks,validation,archives,scripts}. Keep artifacts outside tracked source, using existing local exclude rules. Corpus `Testing/validation/validation-v03b4/evaluation.txt`. Historical logits references may be local only.
+
+## Engineering history (prior project reports; inspect raw evidence for publication)
+| Stage | Finding / decision |
+|---|---|
+| v0.1 | External weight scaling enabled; 64 MoE +24 dense tests passed. |
+| v0.2a/b | Capability check corrected from active_device_count to device_count before initialisation. GPU weights 2222→8469.32 MiB, host 6481→234.65 MiB; 97.3% weight residency (not utilisation). Compute buffer 4125.79→38.48 MiB at c2048/ub64. CLI PP 4.8→12.5, TG 4.1→10.1 t/s. |
+| v0.3a | Expanded tests 112 MoE +24 dense; Inkling gate/up K2304 M2304, down K1152 M2304. |
+| v0.3b–b4 | Scale sync modes 0 both waits, 1 skip post, 2 skip pre, 3 skip both on eligible in-order queues. 544 executions passed. Mode3 TG128 11.24 vs 10.66; KL prefill comparison small, greedy nondeterminism also observed in mode0. No proof of race freedom. |
+| v0.3c1 | Dispatch trace identified 27 NVFP4 native MMVQ operations per generated token in representative trace. |
+| v0.3c2–c2d | Native scale fusion optional; isolated 1.6% latency benefit vs already asynchronous path, negligible model gain; 816 regression executions, matched fixed-token decode numerical validation F32/TF32. Default OFF. |
+| v0.3d1 | Dynamic precision F32 conservative, TF32 balanced, BF16/F16 experimental. Grouped IQ types cover 96/192 representative prefill dispatches; F32 disables grouped path. |
+| v0.3d2a/b | NVFP4 canonical GPU-resident joint_matrix path with independent gate; 1088/1088 regression executions, 150/192 grouped dispatches with feature ON. |
+| v0.3d2c | Isolated n64 latency TF32 10.636→4.472 ms; BF16 10.376→2.391; F16 10.468→2.107. Persistent buffers unchanged at tested c2048/ub512; transient peak not measured. TF32 PP512 88.72→92.81. |
+| v0.3d2d | Dedicated ESIMD deferred; joint_matrix already works. |
+| v0.3d2e | Original driver crash during KL attempt, cause unknown. Retest 12 complete sessions, all six grouped-ON met provisional numerical limits; BF16 OFF one low top agreement, TF32 grouped ON max KL outlier 0.092042 warrants review. |
+| v0.3d2f/f1 | Eight sessions each, all retained. PP512 −0.25% then +4.99%, TG128 −3.90% then −3.18%. No default promotion. |
+
+## Latest evidence (recomputed from raw uploaded benchmark rows)
+See `latest-benchmarks.csv` for individual values, within-session SD and archive member names. Four independent sessions per condition in each study; three repetitions per workload. Do not pool campaigns or discard slow run 8.
+| Study | Workload | OFF t/s | ON t/s | Change |
+|---|---|---:|---:|---:|
+| f | PP128 | 81.70 | 86.92 | +6.39% |
+| f | PP256 | 89.07 | 90.58 | +1.70% |
+| f | PP512 | 89.83 | 89.61 | −0.25% |
+| f | PP1024 | 83.31 | 82.62 | −0.83% |
+| f | TG128 | 12.20 | 11.72 | −3.90% |
+| f | TG256 | 11.86 | 11.51 | −3.01% |
+| f1 | PP512 | 82.30 | 86.40 | +4.99% |
+| f1 | PP1024 | 77.60 | 77.51 | −0.11% |
+| f1 | TG128 | 11.15 | 10.80 | −3.18% |
+| f1 | TG256 | 10.62 | 10.78 | +1.51% |
+
+Earlier f session 8 ON slow PP512 80.23, TG128 10.65; CPU peak 82.9°C, sampled GPU clock 2850 MHz, cause unconfirmed. f1 slow OFF sessions demonstrate variability is not exclusive to feature ON. f kernel log permission insufficient; f1 monitor spans only sessions 1–2 and part of 3, missing vmstat and kernel-monitor logs. Background applications present but causality unproven. Do not infer driver stability from successful process exits.
+
+## Roadmap
+The authoritative expanded roadmap is `MASTER-ROADMAP.md`, with `INKLING-ACCEPTANCE.md` defining the mandatory gate and `MODEL-SUPPORT-MATRIX.md` recording the five targets. Finish Inkling through v0.4.5 before dedicated optimisation of Gemma-4-12B-it-qat, Gemma-4-12b-it-UD, Gemma4-26B-A4B and Qwen3.8-27B. Current task remains v0.3d.3a. Future version numbers are proposals, not completed releases.
+
+## Git checkpoints
+`9065ec8` scale sync instrumentation; `b1214ee` trace; `17a7cbb` NVFP4 native fusion; `ea48e5c` perf cases; `0f6e14c` NVFP4 grouped GEMM. Verify existing research tag and create branch `sycl-inkling-v03d3` from current verified baseline if not already created. No force operations.

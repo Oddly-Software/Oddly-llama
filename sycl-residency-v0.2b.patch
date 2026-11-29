@@ -1,0 +1,21 @@
+--- a/ggml/src/ggml-sycl/ggml-sycl.cpp
++++ b/ggml/src/ggml-sycl/ggml-sycl.cpp
+@@ -6119,10 +6119,17 @@
+         return true;
+     }
+     const ggml_tensor * w = op->src[0];
++    // Device capability queries can run before a backend context is created.
++    // Keep v0.1 restricted to a single visible device, not an active context.
++    if (getenv("LLAMA_TRACE_WEIGHT_PLACEMENT") && ggml_sycl_info().active_device_count == 0) {
++        GGML_LOG_INFO("[scale-probe] tensor=%s visible=%d active=%d\n",
++                      w ? w->name : "(null)", ggml_sycl_info().device_count,
++                      ggml_sycl_info().active_device_count);
++    }
+     if (s->type != GGML_TYPE_F32 || op->type != GGML_TYPE_F32 ||
+         !ggml_is_contiguous(op) || !w ||
+         (w->buffer && ggml_backend_buffer_is_sycl_split(w->buffer)) ||
+-        ggml_sycl_info().active_device_count != 1) {
++        ggml_sycl_info().device_count != 1) {
+         return false;
+     }
+     if (op->op == GGML_OP_MUL_MAT) {
