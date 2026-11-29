@@ -366,6 +366,20 @@ static __dpct_inline__ void fg_stage_a(const block_nvfp4 * __restrict__ xrow, co
 }
 
 template <typename E>
+static __dpct_inline__ void fg_stage_a(const block_q2_0 * __restrict__ xrow, const int kb, typename E::pair * a) {
+    static_assert(QK2_0 == 64 && FG_BK == 32);
+    const block_q2_0 & blk = xrow[kb / 2];
+    const float d = (float) blk.d;
+    const int offset = (kb % 2) * 8;
+#pragma unroll
+    for (int j = 0; j < 8; ++j) {
+        const uint8_t q = blk.qs[offset + j];
+        a[2 * j] = E::make(d * ((int) (q & 3) - 1), d * ((int) ((q >> 2) & 3) - 1));
+        a[2 * j + 1] = E::make(d * ((int) ((q >> 4) & 3) - 1), d * ((int) ((q >> 6) & 3) - 1));
+    }
+}
+
+template <typename E>
 static __dpct_inline__ void fg_stage_a(const block_iq4_nl * __restrict__ xrow, const int kb, typename E::pair * a) {
     const block_iq4_nl blk = xrow[kb];
     const float        d   = (float) blk.d;
@@ -412,6 +426,7 @@ static __dpct_inline__ void fg_stage_a(const block_iq3_s * __restrict__ xrow, co
 // values per stored block, so a row of K values is K/qk blocks
 template <typename block_q_t> struct fg_block_traits;
 template <> struct fg_block_traits<block_nvfp4>  { static constexpr int qk = QK_NVFP4; };
+template <> struct fg_block_traits<block_q2_0>   { static constexpr int qk = QK2_0; };
 template <> struct fg_block_traits<block_iq4_nl> { static constexpr int qk = QK4_NL; };
 template <> struct fg_block_traits<block_iq3_s>  { static constexpr int qk = QK_K; };
 template <> struct fg_block_traits<block_iq3_xxs> { static constexpr int qk = QK_K; };
@@ -1083,7 +1098,7 @@ static void grouped_gemm_pack_b(const float * y, typename S::tsb * packed, const
 // q8_0 and the k-quants take only the grouped path. The plain kernel decodes A again for every BN columns
 // of a dense batch, and for these formats that costs more than the one dequantization of the library GEMM.
 template <typename T> static constexpr bool fg_plain_ok() {
-    return !std::is_same_v<T, block_nvfp4> && !std::is_same_v<T, block_q8_0> && !std::is_same_v<T, block_q2_K> && !std::is_same_v<T, block_q3_K> &&
+    return !std::is_same_v<T, block_nvfp4> && !std::is_same_v<T, block_q2_0> && !std::is_same_v<T, block_q8_0> && !std::is_same_v<T, block_q2_K> && !std::is_same_v<T, block_q3_K> &&
            !std::is_same_v<T, block_q4_K> && !std::is_same_v<T, block_q5_K> &&
            !std::is_same_v<T, block_q6_K>;
 }
@@ -1109,6 +1124,7 @@ template <typename T, typename F> static bool fg_visit_layout(bool reordered, F 
 template <typename F> static bool fg_visit_type(ggml_type type, bool reordered, F && f) {
     switch (type) {
         case GGML_TYPE_NVFP4:   return fg_visit_layout<block_nvfp4>(reordered, f);
+        case GGML_TYPE_Q2_0:    return fg_visit_layout<block_q2_0>(reordered, f);
         case GGML_TYPE_IQ4_NL:  return fg_visit_layout<block_iq4_nl>(reordered, f);
         case GGML_TYPE_IQ3_S:   return fg_visit_layout<block_iq3_s>(reordered, f);
         case GGML_TYPE_IQ4_XS:  return fg_visit_layout<block_iq4_xs>(reordered, f);
@@ -1271,7 +1287,7 @@ bool ggml_sycl_grouped_dequant_gemm(ggml_type src0_type, bool reordered, const v
                                     int64_t total_rows, std::vector<ggml_sycl_grouped_gemm_tile> & tiles,
                                     ggml_sycl_pool & pool, dpct::queue_ptr stream) {
     // v0.3d.2a only enables NVFP4 on the device-scheduled path.
-    if (src0_type == GGML_TYPE_NVFP4) {
+    if (src0_type == GGML_TYPE_NVFP4 || src0_type == GGML_TYPE_Q2_0) {
         return false;
     }
     int64_t n_active = 0;
@@ -1481,6 +1497,15 @@ bool ggml_sycl_grouped_dequant_gemm_device_supported(ggml_type src0_type, bool r
             return value && value[0] == '1' && value[1] == '\0';
         }();
         if (!enabled || reordered || n_tokens == 1 || !stream->is_in_order()) {
+            return false;
+        }
+    }
+    if (src0_type == GGML_TYPE_Q2_0) {
+        static const bool q2_enabled = []() {
+            const char * value = std::getenv("GGML_SYCL_Q2_0_GROUPED_GEMM");
+            return value && value[0] == '1' && value[1] == '\0';
+        }();
+        if (!q2_enabled || reordered || n_tokens == 1 || !stream->is_in_order()) {
             return false;
         }
     }

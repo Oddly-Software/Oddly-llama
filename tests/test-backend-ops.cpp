@@ -6943,6 +6943,33 @@ struct test_mul_mat_id : public test_case {
     }
 };
 
+struct test_mul_mat_id_q2_0_pattern : public test_mul_mat_id {
+    explicit test_mul_mat_id_q2_0_pattern(int64_t k) :
+        test_mul_mat_id(GGML_TYPE_Q2_0, GGML_TYPE_F32, 8, 4, false, 65, 4, k, 0, false, false, 1) {}
+
+    std::string vars() override { return test_mul_mat_id::vars() + ",q2_pattern=1"; }
+
+    void initialize_tensors(ggml_context * ctx) override {
+        test_mul_mat_id::initialize_tensors(ctx);
+        ggml_tensor * as = ggml_get_tensor(ctx, "as");
+        const size_t block_size = ggml_type_size(GGML_TYPE_Q2_0);
+        std::vector<uint8_t> data(ggml_nbytes(as));
+        for (size_t i = 0; i < data.size() / block_size; ++i) {
+            const ggml_fp16_t scale = ggml_fp32_to_fp16(0.25f * (1 + i % 7));
+            std::memcpy(data.data() + i * block_size, &scale, sizeof(scale));
+            for (size_t j = sizeof(scale); j < block_size; ++j) {
+                const int shift = (i + j) % 4;
+                uint8_t packed = 0;
+                for (int q = 0; q < 4; ++q) {
+                    packed |= ((q + shift) % 4) << (2 * q);
+                }
+                data[i * block_size + j] = packed;
+            }
+        }
+        ggml_backend_tensor_set(as, data.data(), 0, data.size());
+    }
+};
+
 // MUL_MAT_ID with expert ids repeated within a token's row
 struct test_mul_mat_id_dup : public test_mul_mat_id {
     using test_mul_mat_id::test_mul_mat_id;
@@ -13522,6 +13549,12 @@ static std::vector<std::unique_ptr<test_case>> make_test_cases_eval() {
             test_cases.emplace_back(new test_mul_mat_id(type, GGML_TYPE_F32, 128, 8, false,
                 2304, n, 1152, 0, false, false, 1));
         }
+        test_cases.emplace_back(new test_mul_mat_id(GGML_TYPE_Q2_0, GGML_TYPE_F32, 128, 8, false,
+            2304, n, 2304, 0, false, false, 1));
+    }
+
+    for (int64_t k : {64, 128, 256}) {
+        test_cases.emplace_back(new test_mul_mat_id_q2_0_pattern(k));
     }
 
     // SYCL scaled expert regression cases, including Inkling's quantized formats.
@@ -15495,6 +15528,10 @@ static std::vector<std::unique_ptr<test_case>> make_test_cases_perf() {
     for (int64_t n : {1, 64}) {
         test_cases.emplace_back(new test_mul_mat_id(GGML_TYPE_NVFP4, GGML_TYPE_F32, 128, 8, false,
             2304, n, 1152, 0, false, false, 1));
+        for (int64_t k : {1152, 2304}) {
+            test_cases.emplace_back(new test_mul_mat_id(GGML_TYPE_Q2_0, GGML_TYPE_F32, 128, 8, false,
+                2304, n, k, 0, false, false, 1));
+        }
     }
 
     test_cases.emplace_back(new test_timestep_embedding());
