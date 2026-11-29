@@ -1,6 +1,6 @@
 ## Local visual check - 30 November 2026
 
-The five live pages were rendered with Brave headless at 1280x1200 and 400x1000; screenshots are retained locally in `Testing/validation/v03d3-site/`. A stale dense-test status in `site.js` was corrected after visual review. These screenshots cover the initial viewport only; they do not establish keyboard accessibility or full interaction behaviour. Official brand assets were not supplied with the archived site, so provisional styling remains. No deployment occurred.
+The five live pages were rendered with Brave headless at 1280x1200 and 400x1000; screenshots are retained locally in `Testing/validation/v03d3-site/`. A stale dense-test status in `site.js` was corrected after visual review. These screenshots cover the initial viewport only. Scripted Brave checks on a local copy passed theme switching, benchmark show/hide, journal search and status, and a journal slider; full keyboard and accessibility checks remain outstanding. Official brand assets were not supplied with the archived site, so provisional styling remains. No deployment occurred.
 
 # Oddly Llama research handover - 30 November 2026
 
