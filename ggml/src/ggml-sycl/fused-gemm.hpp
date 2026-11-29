@@ -48,6 +48,9 @@ static constexpr int GGML_SYCL_FG_MAX_N = 64; // widest N taken; each shape cove
 
 // weight formats the fused A stage decodes; K must cover whole stored blocks
 constexpr bool ggml_sycl_fused_dequant_gemm_type_ok(ggml_type src0_type, int64_t K) {
+    if (src0_type == GGML_TYPE_NVFP4) {
+        return K % QK_NVFP4 == 0;
+    }
     // iq4_nl and q8_0 store 32 values per block; every other format here is a 256-value superblock
     // that the A stage walks in steps of 32, so K must cover whole superblocks.
     if (src0_type == GGML_TYPE_IQ4_NL || src0_type == GGML_TYPE_Q8_0) {
@@ -88,6 +91,7 @@ constexpr bool ggml_sycl_grouped_dequant_gemm_shape_ok(ggml_type src0_type, int6
 // Runtime type gate, kept out of the constexpr predicates above so those stay pure.
 inline bool ggml_sycl_xmx_gather_type_enabled(ggml_type src0_type) {
     switch (src0_type) {
+        case GGML_TYPE_NVFP4:   return (g_ggml_sycl_xmx_gather_types & GGML_SYCL_XMX_GATHER_NVFP4) != 0;
         case GGML_TYPE_IQ4_NL:  return (g_ggml_sycl_xmx_gather_types & GGML_SYCL_XMX_GATHER_IQ4_NL  ) != 0;
         case GGML_TYPE_IQ3_S:   return (g_ggml_sycl_xmx_gather_types & GGML_SYCL_XMX_GATHER_IQ3_S   ) != 0;
         case GGML_TYPE_IQ4_XS:  return (g_ggml_sycl_xmx_gather_types & GGML_SYCL_XMX_GATHER_IQ4_XS  ) != 0;
