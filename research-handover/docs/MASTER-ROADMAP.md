@@ -16,7 +16,7 @@ Status as of 30 November 2026. This supersedes abbreviated roadmap references in
 | v0.3d.2a–f.1 | NVFP4 grouped GEMM, regression, memory, numerical and stability investigations | Research closed; default OFF; dedicated ESIMD deferred |
 | v0.3d.3a | Q2_0 grouped GEMM source review and implementation | Complete; experimental and default OFF |
 | v0.3d.3b | Correctness, regression and dispatch proof | Complete for tested backend cases and traced Inkling workload; see handover |
-| v0.3d.3c | Isolated/full-model performance and memory | Pending; kernel monitor required |
+| v0.3d.3c | Isolated/full-model performance and memory | In progress; performance measured, memory characterization incomplete |
 | v0.3d.3d | Matched full-model numerical validation | Pending |
 | v0.3d.3e | Research disposition | Pending |
 | v0.3d.4 | Combined NVFP4/Q2_0 factorial regression | Pending |
@@ -31,6 +31,10 @@ Status as of 30 November 2026. This supersedes abbreviated roadmap references in
 | v0.4.5 | Inkling optimised release candidate | Pending; gate to phase 2 |
 
 In matched TF32 Inkling prefill traces with NVFP4 OFF, grouped dispatch was 96/192 with Q2_0 OFF and 136/192 with Q2_0 ON. An earlier separate NVFP4-ON trace recorded 150/192. Combined NVFP4/Q2_0 coverage of 190/192 remains a projection until the factorial trace; MXFP4 accounts for the remaining two in that earlier trace. Dispatch counts are not throughput or utilisation. Negative or infeasible research outcomes may close individual experiments with evidence; unresolved release-blocking stability/correctness defects cannot be waived silently. See INKLING-ACCEPTANCE.md.
+
+The v0.3d.3c performance run completed on 30 November 2026 with the monitored kernel journal live. Four counterbalanced sessions per gate showed mixed isolated results: n=1 controls were near flat; at n=64,k=2304, Q2_0 ON latency was 35.32% higher (paired sample SD 1.11%). At n=64,k=1152, one OFF session was a severe 17.77 ms outlier versus roughly 3.0 ms in most sessions. Keep it in the record: paired means make ON appear faster, while medians show ON latency 8.88% higher and variability is high.
+
+Four independent full-model sessions per gate (three internal repetitions per workload) measured TF32, NVFP4 OFF, with Q2_0 as the varied gate, PP 128/256/512/1024, TG 128/256, batch and microbatch 512, F16 KV and flash attention. Paired mean throughput changes (ON versus OFF; paired sample SD) were PP128 +3.27% (2.10), PP256 +2.37% (2.72), PP512 +2.38% (1.88), PP1024 +0.28% (1.14), TG128 −0.09% (2.18), TG256 −0.86% (3.00). These are measured observations, not a general performance claim. All sessions passed six-workload coverage checks; no reset or hang pattern was detected. Telemetry comprised 850 roughly two-second samples: CPU Tctl maximum 81.1°C, xe package 54°C, VRAM temperature 60°C, minimum available RAM 11.21 GiB and maximum swap use 1.44 GiB. GPU utilisation and transient VRAM were unavailable, so memory characterization remains incomplete. Matched numerical model comparison is still pending. Evidence and summary files are listed in `PROJECT-HANDOVER.md` and `VALIDATION.md`.
 
 ## Phase 2 — Secondary models (blocked until Inkling acceptance)
 

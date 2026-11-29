@@ -59,6 +59,8 @@ def main():
         require(c['kind'] in ('time','lookup','coverage','multiply'), 'Invalid interactive kind')
         require(all(finite(c[k]) for k in ('min','max','step','default')) and c['step'] > 0 and c['min'] <= c['default'] <= c['max'] and c['max'] > c['min'], 'Invalid slider bounds')
         require(all(c[k].strip() for k in ('title','unit','note')) and bool(c['series']), 'Incomplete interactive visual')
+        if 'labels' in c:
+            require(isinstance(c['labels'], list) and len(c['labels']) == c['max'] - c['min'] + 1 and all(isinstance(v, str) and v.strip() for v in c['labels']), 'Invalid interactive labels')
         for series in c['series']:
             v = series['value']
             require(bool(series['label'].strip()), 'Missing series label')
@@ -66,6 +68,14 @@ def main():
         require(bool(entry['roadmap_note'].strip()) and bool(entry['roadmap']), 'Missing roadmap')
         require(len({r['version'] for r in entry['roadmap']}) == len(entry['roadmap']), 'Duplicate roadmap version')
         require(all(r['version'].strip() and r['title'].strip() and r['status'] in ('Complete','In progress','Planned','Blocked','Deferred') for r in entry['roadmap']), 'Invalid roadmap')
+    if 'q2_performance' in data:
+        q = data['q2_performance']
+        require(q['sessions_per_gate'] == 4 and q['repetitions_per_workload'] == 3, 'Invalid Q2_0 session design')
+        require(set(q['workloads']) == {'pp128','pp256','pp512','pp1024','tg128','tg256'}, 'Incomplete Q2_0 performance workloads')
+        for w in q['workloads'].values():
+            require(all(finite(w[k]) for k in ('off_mean','off_session_sd','on_mean','on_session_sd','paired_change_mean_pct','paired_change_sample_sd_pct')), 'Invalid Q2_0 performance statistic')
+            require(len(w['paired_changes_pct']) == 4 and all(finite(v) for v in w['paired_changes_pct']), 'Invalid Q2_0 paired results')
+        print('PASS matched Q2_0 performance summary schema')
     if args.rebuild:
         subprocess.run([sys.executable, str(root / 'build.py')], cwd=root, check=True)
     generated = (root / 'data.js').read_text(encoding='utf-8').strip()

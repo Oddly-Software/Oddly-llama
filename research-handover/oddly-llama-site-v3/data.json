@@ -1,6 +1,6 @@
 {
   "updated": "2026-11-30",
-  "stage": "v0.3d.3c preparation; performance run blocked pending a live readable kernel monitor",
+  "stage": "v0.3d.3c full-model Q2_0 timing measured; GPU memory characterisation and matched numerical gate remain open",
   "models": [
     {
       "name": "Inkling 2 Mini",
@@ -142,6 +142,18 @@
           "pp": 86.4,
           "tg": 10.8,
           "note": "Study f1; PP512/TG128; 4 independent sessions, 3 repetitions per workload; not pooled with f."
+        },
+        {
+          "name": "v0.3d.3c TF32 Q2_0 OFF",
+          "pp": 83.6574085,
+          "tg": 11.33946925,
+          "note": "TF32; NVFP4 OFF; PP512/TG128; 4 independent sessions × 3 repetitions; b/ub 512/512; F16 KV; flash attention on; v03d3c-performance-run-20261130.tar.gz"
+        },
+        {
+          "name": "v0.3d.3c TF32 Q2_0 ON",
+          "pp": 85.642704,
+          "tg": 11.32576825,
+          "note": "TF32; NVFP4 OFF; PP512/TG128; 4 independent sessions × 3 repetitions; b/ub 512/512; F16 KV; flash attention on; v03d3c-performance-run-20261130.tar.gz"
         }
       ]
     },
@@ -286,9 +298,9 @@
     },
     {
       "version": "v0.3d.3c",
-      "title": "Performance preflight and monitor readiness",
-      "text": "Read-only preflight verifies cache/source/binary hashes and four matching correctness case names. No timing run started. A live readable kernel monitor is required first; none was detected.",
-      "status": "Blocked"
+      "title": "Matched performance measured; memory coverage incomplete",
+      "text": "The monitored TF32 full-model comparison completed four independent sessions per Q2_0 gate, with three repetitions per workload. Paired prefill changes were +3.27% (PP128), +2.37% (PP256), +2.38% (PP512) and +0.28% (PP1024); decode changed -0.09% (TG128) and -0.86% (TG256). GPU utilisation and transient VRAM were unavailable, so memory characterisation and numerical validation remain open.",
+      "status": "In progress"
     }
   ],
   "devlog": [
@@ -6287,7 +6299,13 @@
             ]
           }
         ],
-        "note": "0: matched TF32 trace, NVFP4 OFF, Q2 OFF (measured 96/192). 1: matched TF32 trace, NVFP4 OFF, Q2 ON (measured 136/192). 2: earlier separate NVFP4-ON trace (measured 150/192; not pooled with 0/1). 3: combined NVFP4+Q2 is a 190/192 projection pending a factorial trace. Dispatch counts are neither speed nor GPU utilisation; the slider adds no new measurement."
+        "note": "0: matched TF32 trace, NVFP4 OFF, Q2 OFF (measured 96/192). 1: matched TF32 trace, NVFP4 OFF, Q2 ON (measured 136/192). 2: earlier separate NVFP4-ON trace (measured 150/192; not pooled with 0/1). 3: combined NVFP4+Q2 is a 190/192 projection pending a factorial trace. Dispatch counts are neither speed nor GPU utilisation; the slider adds no new measurement.",
+        "labels": [
+          "Q2 OFF, NVFP4 OFF",
+          "Q2 ON, NVFP4 OFF",
+          "Separate NVFP4 ON trace",
+          "Combined projection"
+        ]
       },
       "roadmap": [
         {
@@ -6322,6 +6340,124 @@
         }
       ],
       "roadmap_note": "Roadmap snapshot, 30 November 2026. v0.3d.3b backend correctness/regression and dispatch evidence remain complete. In matched TF32 traces with NVFP4 OFF, Q2 OFF measured 96/192 and Q2 ON measured 136/192. The earlier separate NVFP4-ON trace measured 150/192. Combined 190/192 remains a projection until a factorial trace. v0.3d.3c timing is blocked pending a live readable kernel monitor. No new timing or numerical run was performed in this update; Inkling remains the active target and secondary models stay queued."
+    },
+    {
+      "id": "v0-3d-3c-full-model-performance",
+      "date": "2026-11-30",
+      "version": "v0.3d.3c",
+      "title": "Matched full-model timing: prefill gains are modest and decode is flat",
+      "status": "Performance measured; memory and numerical gates remain open",
+      "summary": "Four counterbalanced sessions per Q2_0 gate measured Inkling prompt and generation throughput with TF32 and NVFP4 disabled. Prefill improved modestly at smaller batches; decode remained within the observed session variation.",
+      "problem": "The isolated Q2_0 matrix timings suggested slower batched grouped GEMM. We needed matched full-model measurements to determine whether that translated into end-to-end throughput.",
+      "decision": "Use the same Inkling build, model, TF32 precision, NVFP4 OFF, F16 KV, flash attention and 512/512 batch settings in both states. Counterbalance the Q2_0 gate across eight independent sessions and retain every result, with three repetitions per workload.",
+      "result": "Across four matched session pairs, the Q2_0 gate changed mean throughput by +3.27% at PP128, +2.37% at PP256, +2.38% at PP512, +0.28% at PP1024, -0.09% at TG128 and -0.86% at TG256. These are measured benchmark results for this model and machine; paired sample spread is shown in the report. The isolated matrix data retained one large gate-OFF n=64, K=1152 outlier. All eight model sessions covered the six requested workloads, and the live kernel journal was checked throughout with no GPU reset/hang pattern detected.",
+      "limitations": "The measured gains are modest and vary by workload; four independent sessions per state do not establish universal performance. The isolated performance case is not a whole-model speedup and contained a severe unexplained OFF outlier. GPU utilisation and transient VRAM counters were unavailable; sampled host RSS is not GPU memory. No matched full-model numerical comparison was run here. This evidence does not accept the Q2_0 gate as a default or clear the remaining Inkling release gate.",
+      "next": "Complete Q2_0 memory/context characterisation if usable GPU counters are available, then run the matched numerical comparison. Keep the gate opt-in and continue through the remaining Inkling milestones and owner acceptance.",
+      "evidence": [
+        "Testing/archives/v03d3c-performance-run-20261130.tar.gz",
+        "Testing/logs/v03d3c-model-performance-summary-20261130.json",
+        "Testing/logs/v03d3c-isolated-performance-summary-20261130.json",
+        "Testing/scripts/v03d3c-monitored-perf.py",
+        "Testing/logs/v03d3c-kernel-monitor.log",
+        "Testing/logs/v03d3b-model-trace-TF32-gate0.log",
+        "Testing/logs/v03d3b-model-trace-TF32-gate1.log"
+      ],
+      "diagram": [
+        "Four matched OFF/ON session pairs, each with PP128–PP1024 and TG128/TG256 workloads",
+        "Smaller prompt batches show modest gains; PP1024 is nearly flat and generation stays near flat",
+        "GPU temperature and host system telemetry were sampled; utilisation and transient VRAM remained unavailable"
+      ],
+      "interactive": {
+        "title": "Full-model throughput by Q2_0 gate",
+        "unit": "Q2_0 gate state",
+        "kind": "lookup",
+        "min": 0,
+        "max": 1,
+        "step": 1,
+        "default": 0,
+        "labels": [
+          "Q2_0 OFF",
+          "Q2_0 ON"
+        ],
+        "series": [
+          {
+            "label": "PP128 (tokens/s, rounded)",
+            "value": [
+              78,
+              80
+            ]
+          },
+          {
+            "label": "PP256 (tokens/s, rounded)",
+            "value": [
+              84,
+              86
+            ]
+          },
+          {
+            "label": "PP512 (tokens/s, rounded)",
+            "value": [
+              84,
+              86
+            ]
+          },
+          {
+            "label": "PP1024 (tokens/s, rounded)",
+            "value": [
+              77,
+              78
+            ]
+          },
+          {
+            "label": "TG128 (tokens/s, rounded)",
+            "value": [
+              11,
+              11
+            ]
+          },
+          {
+            "label": "TG256 (tokens/s, rounded)",
+            "value": [
+              11,
+              11
+            ]
+          }
+        ],
+        "note": "Bars show per-gate session means rounded to the nearest whole token/s. Each gate has four independent sessions and three repetitions per workload. TF32, NVFP4 OFF, F16 KV, flash attention on, batch/ubatch 512/512. Exact means, paired changes and sample spreads appear in the performance report; this control is a visual summary, not an extra measurement."
+      },
+      "roadmap": [
+        {
+          "version": "v0.3d.3a",
+          "title": "Q2_0 source implementation and targeted cases",
+          "status": "Complete"
+        },
+        {
+          "version": "v0.3d.3b",
+          "title": "Correctness, regression and dispatch proof",
+          "status": "Complete"
+        },
+        {
+          "version": "v0.3d.3c",
+          "title": "Matched performance measured; GPU memory coverage incomplete",
+          "status": "In progress"
+        },
+        {
+          "version": "v0.3d.3d",
+          "title": "Matched numerical validation",
+          "status": "Planned"
+        },
+        {
+          "version": "v0.3d.3e",
+          "title": "Research disposition",
+          "status": "Planned"
+        },
+        {
+          "version": "v0.3d.4",
+          "title": "Combined NVFP4 and Q2_0 regression",
+          "status": "Planned"
+        }
+      ],
+      "roadmap_note": "Roadmap snapshot, 30 November 2026. Q2_0 source implementation and backend correctness/dispatch are complete for the tested cases. The matched full-model performance comparison has four sessions per gate; v0.3d.3c remains in progress because GPU utilisation/transient VRAM coverage is unavailable and memory/context characterisation is unfinished. Matched numerical validation and research disposition remain pending, followed by the combined factorial test, MXFP4, XMX, compatibility and remaining Inkling release milestones. Inkling stays the only active optimisation target through v0.4.5 owner acceptance."
     }
   ],
   "archive_inventory": [
@@ -6486,6 +6622,12 @@
       "sha256": "389e3ad75b4e3fc8395fb5842693a1c24a8ac62c7c454f279ffb401d4834308e",
       "members": 41,
       "kind": "Results / validation"
+    },
+    {
+      "name": "v03d3c-performance-run-20261130.tar.gz",
+      "sha256": "c199c773ae2127a83674841199157d4859a68de28b0a4e109c9949c50275dc94",
+      "members": 65,
+      "kind": "Results / monitored performance validation"
     }
   ],
   "benchmark_records": [
@@ -9640,6 +9782,486 @@
       "workload": "tg256",
       "mean": 11.26,
       "sd": 0.5
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-model-pilot-off.log",
+      "workload": "pp128",
+      "mean": 76.425538,
+      "sd": 0.3269,
+      "gate": "OFF",
+      "independent_sessions": 1,
+      "repetitions": 3
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-model-pilot-off.log",
+      "workload": "pp256",
+      "mean": 84.205418,
+      "sd": 1.159563,
+      "gate": "OFF",
+      "independent_sessions": 1,
+      "repetitions": 3
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-model-pilot-off.log",
+      "workload": "pp512",
+      "mean": 83.268865,
+      "sd": 1.777765,
+      "gate": "OFF",
+      "independent_sessions": 1,
+      "repetitions": 3
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-model-pilot-off.log",
+      "workload": "pp1024",
+      "mean": 78.510356,
+      "sd": 0.622147,
+      "gate": "OFF",
+      "independent_sessions": 1,
+      "repetitions": 3
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-model-pilot-off.log",
+      "workload": "tg128",
+      "mean": 11.332888,
+      "sd": 0.217775,
+      "gate": "OFF",
+      "independent_sessions": 1,
+      "repetitions": 3
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-model-pilot-off.log",
+      "workload": "tg256",
+      "mean": 11.1821,
+      "sd": 0.14802,
+      "gate": "OFF",
+      "independent_sessions": 1,
+      "repetitions": 3
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-model-model-on-01.log",
+      "workload": "pp128",
+      "mean": 79.806646,
+      "sd": 0.246665,
+      "gate": "ON",
+      "independent_sessions": 1,
+      "repetitions": 3
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-model-model-on-01.log",
+      "workload": "pp256",
+      "mean": 87.669949,
+      "sd": 0.542375,
+      "gate": "ON",
+      "independent_sessions": 1,
+      "repetitions": 3
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-model-model-on-01.log",
+      "workload": "pp512",
+      "mean": 85.8128,
+      "sd": 1.41475,
+      "gate": "ON",
+      "independent_sessions": 1,
+      "repetitions": 3
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-model-model-on-01.log",
+      "workload": "pp1024",
+      "mean": 77.725155,
+      "sd": 0.452934,
+      "gate": "ON",
+      "independent_sessions": 1,
+      "repetitions": 3
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-model-model-on-01.log",
+      "workload": "tg128",
+      "mean": 11.357755,
+      "sd": 0.115785,
+      "gate": "ON",
+      "independent_sessions": 1,
+      "repetitions": 3
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-model-model-on-01.log",
+      "workload": "tg256",
+      "mean": 11.03301,
+      "sd": 0.066811,
+      "gate": "ON",
+      "independent_sessions": 1,
+      "repetitions": 3
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-model-model-on-02.log",
+      "workload": "pp128",
+      "mean": 82.432189,
+      "sd": 2.003407,
+      "gate": "ON",
+      "independent_sessions": 1,
+      "repetitions": 3
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-model-model-on-02.log",
+      "workload": "pp256",
+      "mean": 87.512766,
+      "sd": 1.406967,
+      "gate": "ON",
+      "independent_sessions": 1,
+      "repetitions": 3
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-model-model-on-02.log",
+      "workload": "pp512",
+      "mean": 86.07454,
+      "sd": 0.452901,
+      "gate": "ON",
+      "independent_sessions": 1,
+      "repetitions": 3
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-model-model-on-02.log",
+      "workload": "pp1024",
+      "mean": 78.286462,
+      "sd": 0.593434,
+      "gate": "ON",
+      "independent_sessions": 1,
+      "repetitions": 3
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-model-model-on-02.log",
+      "workload": "tg128",
+      "mean": 11.406978,
+      "sd": 0.198494,
+      "gate": "ON",
+      "independent_sessions": 1,
+      "repetitions": 3
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-model-model-on-02.log",
+      "workload": "tg256",
+      "mean": 10.726653,
+      "sd": 0.060008,
+      "gate": "ON",
+      "independent_sessions": 1,
+      "repetitions": 3
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-model-model-off-02.log",
+      "workload": "pp128",
+      "mean": 78.224637,
+      "sd": 0.428588,
+      "gate": "OFF",
+      "independent_sessions": 1,
+      "repetitions": 3
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-model-model-off-02.log",
+      "workload": "pp256",
+      "mean": 83.150263,
+      "sd": 1.362862,
+      "gate": "OFF",
+      "independent_sessions": 1,
+      "repetitions": 3
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-model-model-off-02.log",
+      "workload": "pp512",
+      "mean": 84.130201,
+      "sd": 2.082008,
+      "gate": "OFF",
+      "independent_sessions": 1,
+      "repetitions": 3
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-model-model-off-02.log",
+      "workload": "pp1024",
+      "mean": 77.395864,
+      "sd": 0.908716,
+      "gate": "OFF",
+      "independent_sessions": 1,
+      "repetitions": 3
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-model-model-off-02.log",
+      "workload": "tg128",
+      "mean": 11.659573,
+      "sd": 0.208703,
+      "gate": "OFF",
+      "independent_sessions": 1,
+      "repetitions": 3
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-model-model-off-02.log",
+      "workload": "tg256",
+      "mean": 11.28252,
+      "sd": 0.120719,
+      "gate": "OFF",
+      "independent_sessions": 1,
+      "repetitions": 3
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-model-model-on-03.log",
+      "workload": "pp128",
+      "mean": 80.007888,
+      "sd": 1.164964,
+      "gate": "ON",
+      "independent_sessions": 1,
+      "repetitions": 3
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-model-model-on-03.log",
+      "workload": "pp256",
+      "mean": 85.066412,
+      "sd": 0.54723,
+      "gate": "ON",
+      "independent_sessions": 1,
+      "repetitions": 3
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-model-model-on-03.log",
+      "workload": "pp512",
+      "mean": 83.975799,
+      "sd": 0.57864,
+      "gate": "ON",
+      "independent_sessions": 1,
+      "repetitions": 3
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-model-model-on-03.log",
+      "workload": "pp1024",
+      "mean": 77.187042,
+      "sd": 1.299477,
+      "gate": "ON",
+      "independent_sessions": 1,
+      "repetitions": 3
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-model-model-on-03.log",
+      "workload": "tg128",
+      "mean": 11.190354,
+      "sd": 0.053989,
+      "gate": "ON",
+      "independent_sessions": 1,
+      "repetitions": 3
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-model-model-on-03.log",
+      "workload": "tg256",
+      "mean": 11.058653,
+      "sd": 0.104516,
+      "gate": "ON",
+      "independent_sessions": 1,
+      "repetitions": 3
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-model-model-off-03.log",
+      "workload": "pp128",
+      "mean": 77.948301,
+      "sd": 0.77163,
+      "gate": "OFF",
+      "independent_sessions": 1,
+      "repetitions": 3
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-model-model-off-03.log",
+      "workload": "pp256",
+      "mean": 85.271161,
+      "sd": 0.615968,
+      "gate": "OFF",
+      "independent_sessions": 1,
+      "repetitions": 3
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-model-model-off-03.log",
+      "workload": "pp512",
+      "mean": 84.108848,
+      "sd": 0.754287,
+      "gate": "OFF",
+      "independent_sessions": 1,
+      "repetitions": 3
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-model-model-off-03.log",
+      "workload": "pp1024",
+      "mean": 77.473662,
+      "sd": 0.574709,
+      "gate": "OFF",
+      "independent_sessions": 1,
+      "repetitions": 3
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-model-model-off-03.log",
+      "workload": "tg128",
+      "mean": 11.330549,
+      "sd": 0.20227,
+      "gate": "OFF",
+      "independent_sessions": 1,
+      "repetitions": 3
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-model-model-off-03.log",
+      "workload": "tg256",
+      "mean": 10.915105,
+      "sd": 0.084868,
+      "gate": "OFF",
+      "independent_sessions": 1,
+      "repetitions": 3
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-model-model-off-04.log",
+      "workload": "pp128",
+      "mean": 78.223967,
+      "sd": 0.7432,
+      "gate": "OFF",
+      "independent_sessions": 1,
+      "repetitions": 3
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-model-model-off-04.log",
+      "workload": "pp256",
+      "mean": 85.317085,
+      "sd": 1.11893,
+      "gate": "OFF",
+      "independent_sessions": 1,
+      "repetitions": 3
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-model-model-off-04.log",
+      "workload": "pp512",
+      "mean": 83.12172,
+      "sd": 1.359471,
+      "gate": "OFF",
+      "independent_sessions": 1,
+      "repetitions": 3
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-model-model-off-04.log",
+      "workload": "pp1024",
+      "mean": 76.342816,
+      "sd": 0.577208,
+      "gate": "OFF",
+      "independent_sessions": 1,
+      "repetitions": 3
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-model-model-off-04.log",
+      "workload": "tg128",
+      "mean": 11.034867,
+      "sd": 0.111827,
+      "gate": "OFF",
+      "independent_sessions": 1,
+      "repetitions": 3
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-model-model-off-04.log",
+      "workload": "tg256",
+      "mean": 10.807951,
+      "sd": 0.093998,
+      "gate": "OFF",
+      "independent_sessions": 1,
+      "repetitions": 3
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-model-model-on-04.log",
+      "workload": "pp128",
+      "mean": 78.70891,
+      "sd": 1.314893,
+      "gate": "ON",
+      "independent_sessions": 1,
+      "repetitions": 3
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-model-model-on-04.log",
+      "workload": "pp256",
+      "mean": 85.628451,
+      "sd": 1.619667,
+      "gate": "ON",
+      "independent_sessions": 1,
+      "repetitions": 3
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-model-model-on-04.log",
+      "workload": "pp512",
+      "mean": 86.707677,
+      "sd": 0.674654,
+      "gate": "ON",
+      "independent_sessions": 1,
+      "repetitions": 3
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-model-model-on-04.log",
+      "workload": "pp1024",
+      "mean": 77.361189,
+      "sd": 1.615397,
+      "gate": "ON",
+      "independent_sessions": 1,
+      "repetitions": 3
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-model-model-on-04.log",
+      "workload": "tg128",
+      "mean": 11.347986,
+      "sd": 0.120058,
+      "gate": "ON",
+      "independent_sessions": 1,
+      "repetitions": 3
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-model-model-on-04.log",
+      "workload": "tg256",
+      "mean": 10.969614,
+      "sd": 0.174874,
+      "gate": "ON",
+      "independent_sessions": 1,
+      "repetitions": 3
     }
   ],
   "operation_records": [
@@ -10230,6 +10852,326 @@
       "repetitions": 111,
       "us": 10656.96,
       "operation": "  MUL_MAT_ID(type_a=nvfp4,type_b=f32,n_mats=128,n_used=8,b=0,m=2304,n=64,k=1152,m_v=0,ids_offset=0,skip=0,scale_gran=1,scale_view=0)"
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-isolated-cb01-off.log",
+      "repetitions": 18840,
+      "us": 57.86,
+      "operation": "MUL_MAT_ID(type_a=q2_0,type_b=f32,n_mats=128,n_used=8,b=0,m=2304,n=1,k=1152,m_v=0,ids_offset=0,skip=0,scale_gran=1,scale_view=0)",
+      "gate": "OFF",
+      "precision": "TF32",
+      "nvfp4_gate": 0
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-isolated-cb01-off.log",
+      "repetitions": 9424,
+      "us": 116.2,
+      "operation": "MUL_MAT_ID(type_a=q2_0,type_b=f32,n_mats=128,n_used=8,b=0,m=2304,n=1,k=2304,m_v=0,ids_offset=0,skip=0,scale_gran=1,scale_view=0)",
+      "gate": "OFF",
+      "precision": "TF32",
+      "nvfp4_gate": 0
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-isolated-cb01-off.log",
+      "repetitions": 370,
+      "us": 2950.46,
+      "operation": "MUL_MAT_ID(type_a=q2_0,type_b=f32,n_mats=128,n_used=8,b=0,m=2304,n=64,k=1152,m_v=0,ids_offset=0,skip=0,scale_gran=1,scale_view=0)",
+      "gate": "OFF",
+      "precision": "TF32",
+      "nvfp4_gate": 0
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-isolated-cb01-off.log",
+      "repetitions": 209,
+      "us": 4976.5,
+      "operation": "MUL_MAT_ID(type_a=q2_0,type_b=f32,n_mats=128,n_used=8,b=0,m=2304,n=64,k=2304,m_v=0,ids_offset=0,skip=0,scale_gran=1,scale_view=0)",
+      "gate": "OFF",
+      "precision": "TF32",
+      "nvfp4_gate": 0
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-isolated-cb02-on.log",
+      "repetitions": 18840,
+      "us": 59.44,
+      "operation": "MUL_MAT_ID(type_a=q2_0,type_b=f32,n_mats=128,n_used=8,b=0,m=2304,n=1,k=1152,m_v=0,ids_offset=0,skip=0,scale_gran=1,scale_view=0)",
+      "gate": "ON",
+      "precision": "TF32",
+      "nvfp4_gate": 0
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-isolated-cb02-on.log",
+      "repetitions": 9424,
+      "us": 114.92,
+      "operation": "MUL_MAT_ID(type_a=q2_0,type_b=f32,n_mats=128,n_used=8,b=0,m=2304,n=1,k=2304,m_v=0,ids_offset=0,skip=0,scale_gran=1,scale_view=0)",
+      "gate": "ON",
+      "precision": "TF32",
+      "nvfp4_gate": 0
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-isolated-cb02-on.log",
+      "repetitions": 333,
+      "us": 3275.33,
+      "operation": "MUL_MAT_ID(type_a=q2_0,type_b=f32,n_mats=128,n_used=8,b=0,m=2304,n=64,k=1152,m_v=0,ids_offset=0,skip=0,scale_gran=1,scale_view=0)",
+      "gate": "ON",
+      "precision": "TF32",
+      "nvfp4_gate": 0
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-isolated-cb02-on.log",
+      "repetitions": 152,
+      "us": 6704.93,
+      "operation": "MUL_MAT_ID(type_a=q2_0,type_b=f32,n_mats=128,n_used=8,b=0,m=2304,n=64,k=2304,m_v=0,ids_offset=0,skip=0,scale_gran=1,scale_view=0)",
+      "gate": "ON",
+      "precision": "TF32",
+      "nvfp4_gate": 0
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-isolated-cb03-on.log",
+      "repetitions": 18840,
+      "us": 59.55,
+      "operation": "MUL_MAT_ID(type_a=q2_0,type_b=f32,n_mats=128,n_used=8,b=0,m=2304,n=1,k=1152,m_v=0,ids_offset=0,skip=0,scale_gran=1,scale_view=0)",
+      "gate": "ON",
+      "precision": "TF32",
+      "nvfp4_gate": 0
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-isolated-cb03-on.log",
+      "repetitions": 9424,
+      "us": 115.47,
+      "operation": "MUL_MAT_ID(type_a=q2_0,type_b=f32,n_mats=128,n_used=8,b=0,m=2304,n=1,k=2304,m_v=0,ids_offset=0,skip=0,scale_gran=1,scale_view=0)",
+      "gate": "ON",
+      "precision": "TF32",
+      "nvfp4_gate": 0
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-isolated-cb03-on.log",
+      "repetitions": 333,
+      "us": 3276.9,
+      "operation": "MUL_MAT_ID(type_a=q2_0,type_b=f32,n_mats=128,n_used=8,b=0,m=2304,n=64,k=1152,m_v=0,ids_offset=0,skip=0,scale_gran=1,scale_view=0)",
+      "gate": "ON",
+      "precision": "TF32",
+      "nvfp4_gate": 0
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-isolated-cb03-on.log",
+      "repetitions": 152,
+      "us": 6767.95,
+      "operation": "MUL_MAT_ID(type_a=q2_0,type_b=f32,n_mats=128,n_used=8,b=0,m=2304,n=64,k=2304,m_v=0,ids_offset=0,skip=0,scale_gran=1,scale_view=0)",
+      "gate": "ON",
+      "precision": "TF32",
+      "nvfp4_gate": 0
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-isolated-cb04-off.log",
+      "repetitions": 18840,
+      "us": 59.47,
+      "operation": "MUL_MAT_ID(type_a=q2_0,type_b=f32,n_mats=128,n_used=8,b=0,m=2304,n=1,k=1152,m_v=0,ids_offset=0,skip=0,scale_gran=1,scale_view=0)",
+      "gate": "OFF",
+      "precision": "TF32",
+      "nvfp4_gate": 0
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-isolated-cb04-off.log",
+      "repetitions": 9424,
+      "us": 115.01,
+      "operation": "MUL_MAT_ID(type_a=q2_0,type_b=f32,n_mats=128,n_used=8,b=0,m=2304,n=1,k=2304,m_v=0,ids_offset=0,skip=0,scale_gran=1,scale_view=0)",
+      "gate": "OFF",
+      "precision": "TF32",
+      "nvfp4_gate": 0
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-isolated-cb04-off.log",
+      "repetitions": 74,
+      "us": 17767.03,
+      "operation": "MUL_MAT_ID(type_a=q2_0,type_b=f32,n_mats=128,n_used=8,b=0,m=2304,n=64,k=1152,m_v=0,ids_offset=0,skip=0,scale_gran=1,scale_view=0)",
+      "gate": "OFF",
+      "precision": "TF32",
+      "nvfp4_gate": 0
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-isolated-cb04-off.log",
+      "repetitions": 209,
+      "us": 5048.78,
+      "operation": "MUL_MAT_ID(type_a=q2_0,type_b=f32,n_mats=128,n_used=8,b=0,m=2304,n=64,k=2304,m_v=0,ids_offset=0,skip=0,scale_gran=1,scale_view=0)",
+      "gate": "OFF",
+      "precision": "TF32",
+      "nvfp4_gate": 0
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-isolated-cb05-on.log",
+      "repetitions": 18840,
+      "us": 57.72,
+      "operation": "MUL_MAT_ID(type_a=q2_0,type_b=f32,n_mats=128,n_used=8,b=0,m=2304,n=1,k=1152,m_v=0,ids_offset=0,skip=0,scale_gran=1,scale_view=0)",
+      "gate": "ON",
+      "precision": "TF32",
+      "nvfp4_gate": 0
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-isolated-cb05-on.log",
+      "repetitions": 9424,
+      "us": 113.75,
+      "operation": "MUL_MAT_ID(type_a=q2_0,type_b=f32,n_mats=128,n_used=8,b=0,m=2304,n=1,k=2304,m_v=0,ids_offset=0,skip=0,scale_gran=1,scale_view=0)",
+      "gate": "ON",
+      "precision": "TF32",
+      "nvfp4_gate": 0
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-isolated-cb05-on.log",
+      "repetitions": 333,
+      "us": 3333.91,
+      "operation": "MUL_MAT_ID(type_a=q2_0,type_b=f32,n_mats=128,n_used=8,b=0,m=2304,n=64,k=1152,m_v=0,ids_offset=0,skip=0,scale_gran=1,scale_view=0)",
+      "gate": "ON",
+      "precision": "TF32",
+      "nvfp4_gate": 0
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-isolated-cb05-on.log",
+      "repetitions": 152,
+      "us": 6831.2,
+      "operation": "MUL_MAT_ID(type_a=q2_0,type_b=f32,n_mats=128,n_used=8,b=0,m=2304,n=64,k=2304,m_v=0,ids_offset=0,skip=0,scale_gran=1,scale_view=0)",
+      "gate": "ON",
+      "precision": "TF32",
+      "nvfp4_gate": 0
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-isolated-cb06-off.log",
+      "repetitions": 18840,
+      "us": 58.74,
+      "operation": "MUL_MAT_ID(type_a=q2_0,type_b=f32,n_mats=128,n_used=8,b=0,m=2304,n=1,k=1152,m_v=0,ids_offset=0,skip=0,scale_gran=1,scale_view=0)",
+      "gate": "OFF",
+      "precision": "TF32",
+      "nvfp4_gate": 0
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-isolated-cb06-off.log",
+      "repetitions": 8246,
+      "us": 129.92,
+      "operation": "MUL_MAT_ID(type_a=q2_0,type_b=f32,n_mats=128,n_used=8,b=0,m=2304,n=1,k=2304,m_v=0,ids_offset=0,skip=0,scale_gran=1,scale_view=0)",
+      "gate": "OFF",
+      "precision": "TF32",
+      "nvfp4_gate": 0
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-isolated-cb06-off.log",
+      "repetitions": 333,
+      "us": 3025.86,
+      "operation": "MUL_MAT_ID(type_a=q2_0,type_b=f32,n_mats=128,n_used=8,b=0,m=2304,n=64,k=1152,m_v=0,ids_offset=0,skip=0,scale_gran=1,scale_view=0)",
+      "gate": "OFF",
+      "precision": "TF32",
+      "nvfp4_gate": 0
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-isolated-cb06-off.log",
+      "repetitions": 209,
+      "us": 5016.01,
+      "operation": "MUL_MAT_ID(type_a=q2_0,type_b=f32,n_mats=128,n_used=8,b=0,m=2304,n=64,k=2304,m_v=0,ids_offset=0,skip=0,scale_gran=1,scale_view=0)",
+      "gate": "OFF",
+      "precision": "TF32",
+      "nvfp4_gate": 0
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-isolated-cb07-off.log",
+      "repetitions": 18840,
+      "us": 58.65,
+      "operation": "MUL_MAT_ID(type_a=q2_0,type_b=f32,n_mats=128,n_used=8,b=0,m=2304,n=1,k=1152,m_v=0,ids_offset=0,skip=0,scale_gran=1,scale_view=0)",
+      "gate": "OFF",
+      "precision": "TF32",
+      "nvfp4_gate": 0
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-isolated-cb07-off.log",
+      "repetitions": 9424,
+      "us": 116.14,
+      "operation": "MUL_MAT_ID(type_a=q2_0,type_b=f32,n_mats=128,n_used=8,b=0,m=2304,n=1,k=2304,m_v=0,ids_offset=0,skip=0,scale_gran=1,scale_view=0)",
+      "gate": "OFF",
+      "precision": "TF32",
+      "nvfp4_gate": 0
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-isolated-cb07-off.log",
+      "repetitions": 333,
+      "us": 3005.11,
+      "operation": "MUL_MAT_ID(type_a=q2_0,type_b=f32,n_mats=128,n_used=8,b=0,m=2304,n=64,k=1152,m_v=0,ids_offset=0,skip=0,scale_gran=1,scale_view=0)",
+      "gate": "OFF",
+      "precision": "TF32",
+      "nvfp4_gate": 0
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-isolated-cb07-off.log",
+      "repetitions": 209,
+      "us": 4957.55,
+      "operation": "MUL_MAT_ID(type_a=q2_0,type_b=f32,n_mats=128,n_used=8,b=0,m=2304,n=64,k=2304,m_v=0,ids_offset=0,skip=0,scale_gran=1,scale_view=0)",
+      "gate": "OFF",
+      "precision": "TF32",
+      "nvfp4_gate": 0
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-isolated-cb08-on.log",
+      "repetitions": 18840,
+      "us": 58.91,
+      "operation": "MUL_MAT_ID(type_a=q2_0,type_b=f32,n_mats=128,n_used=8,b=0,m=2304,n=1,k=1152,m_v=0,ids_offset=0,skip=0,scale_gran=1,scale_view=0)",
+      "gate": "ON",
+      "precision": "TF32",
+      "nvfp4_gate": 0
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-isolated-cb08-on.log",
+      "repetitions": 9424,
+      "us": 114.2,
+      "operation": "MUL_MAT_ID(type_a=q2_0,type_b=f32,n_mats=128,n_used=8,b=0,m=2304,n=1,k=2304,m_v=0,ids_offset=0,skip=0,scale_gran=1,scale_view=0)",
+      "gate": "ON",
+      "precision": "TF32",
+      "nvfp4_gate": 0
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-isolated-cb08-on.log",
+      "repetitions": 333,
+      "us": 3289.61,
+      "operation": "MUL_MAT_ID(type_a=q2_0,type_b=f32,n_mats=128,n_used=8,b=0,m=2304,n=64,k=1152,m_v=0,ids_offset=0,skip=0,scale_gran=1,scale_view=0)",
+      "gate": "ON",
+      "precision": "TF32",
+      "nvfp4_gate": 0
+    },
+    {
+      "archive": "v03d3c-performance-run-20261130.tar.gz",
+      "file": "v03d3c-isolated-cb08-on.log",
+      "repetitions": 152,
+      "us": 6757.07,
+      "operation": "MUL_MAT_ID(type_a=q2_0,type_b=f32,n_mats=128,n_used=8,b=0,m=2304,n=64,k=2304,m_v=0,ids_offset=0,skip=0,scale_gran=1,scale_view=0)",
+      "gate": "ON",
+      "precision": "TF32",
+      "nvfp4_gate": 0
     }
   ],
   "kl_records": [
@@ -11826,6 +12768,76 @@
           "n": 4
         }
       }
+    },
+    {
+      "name": "v0.3d.3c TF32 Q2_0 gate OFF (NVFP4 OFF)",
+      "workloads": {
+        "pp128": {
+          "mean": 77.70561075,
+          "sd": 0.8632431586447211,
+          "n": 4
+        },
+        "pp256": {
+          "mean": 84.48598175000001,
+          "sd": 1.0279590886325496,
+          "n": 4
+        },
+        "pp512": {
+          "mean": 83.6574085,
+          "sd": 0.5370470465552016,
+          "n": 4
+        },
+        "pp1024": {
+          "mean": 77.43067450000001,
+          "sd": 0.8854768872441948,
+          "n": 4
+        },
+        "tg128": {
+          "mean": 11.33946925,
+          "sd": 0.255193929643549,
+          "n": 4
+        },
+        "tg256": {
+          "mean": 11.046918999999999,
+          "sd": 0.2223078717919515,
+          "n": 4
+        }
+      }
+    },
+    {
+      "name": "v0.3d.3c TF32 Q2_0 gate ON (NVFP4 OFF)",
+      "workloads": {
+        "pp128": {
+          "mean": 80.23890825,
+          "sd": 1.569670464567719,
+          "n": 4
+        },
+        "pp256": {
+          "mean": 86.46939449999999,
+          "sd": 1.3172573856288183,
+          "n": 4
+        },
+        "pp512": {
+          "mean": 85.642704,
+          "sd": 1.1730522508774595,
+          "n": 4
+        },
+        "pp1024": {
+          "mean": 77.639962,
+          "sd": 0.4858226731287861,
+          "n": 4
+        },
+        "tg128": {
+          "mean": 11.32576825,
+          "sd": 0.09389501795223262,
+          "n": 4
+        },
+        "tg256": {
+          "mean": 10.9469825,
+          "sd": 0.15157869758973364,
+          "n": 4
+        }
+      }
     }
   ],
   "latest_kl": [
@@ -11909,5 +12921,132 @@
       "on": 2107.0299999999997,
       "speedup": 4.968021338092007
     }
-  ]
+  ],
+  "q2_performance": {
+    "sessions_per_gate": 4,
+    "repetitions_per_workload": 3,
+    "order": [
+      "OFF",
+      "ON",
+      "ON",
+      "OFF",
+      "ON",
+      "OFF",
+      "OFF",
+      "ON"
+    ],
+    "workloads": {
+      "pp128": {
+        "off_mean": 77.70561075,
+        "off_session_sd": 0.8632431586447211,
+        "on_mean": 80.23890825,
+        "on_session_sd": 1.569670464567719,
+        "paired_change_mean_pct": 3.266262765681999,
+        "paired_change_sample_sd_pct": 2.0972788220957743,
+        "paired_changes_pct": [
+          4.424055215679346,
+          5.37880667953754,
+          2.6422474557848297,
+          0.6199417117262795
+        ]
+      },
+      "pp256": {
+        "off_mean": 84.48598175000001,
+        "off_session_sd": 1.0279590886325496,
+        "on_mean": 86.46939449999999,
+        "on_session_sd": 1.3172573856288183,
+        "paired_change_mean_pct": 2.371436474084401,
+        "paired_change_sample_sd_pct": 2.7172409971379747,
+        "paired_changes_pct": [
+          4.114380145942631,
+          5.246529406647826,
+          -0.24011517797911663,
+          0.36495152172626444
+        ]
+      },
+      "pp512": {
+        "off_mean": 83.6574085,
+        "off_session_sd": 0.5370470465552016,
+        "on_mean": 85.642704,
+        "on_session_sd": 1.1730522508774595,
+        "paired_change_mean_pct": 2.380527323106568,
+        "paired_change_sample_sd_pct": 1.8835811091580557,
+        "paired_changes_pct": [
+          3.0550854752253276,
+          2.311107042285565,
+          -0.15818668685130266,
+          4.314103461766683
+        ]
+      },
+      "pp1024": {
+        "off_mean": 77.43067450000001,
+        "off_session_sd": 0.8854768872441948,
+        "on_mean": 77.639962,
+        "on_session_sd": 0.4858226731287861,
+        "paired_change_mean_pct": 0.27864254781516384,
+        "paired_change_sample_sd_pct": 1.1445651101369128,
+        "paired_changes_pct": [
+          -1.0001241110153658,
+          1.150704900716648,
+          -0.36995798649610556,
+          1.3339473880554786
+        ]
+      },
+      "tg128": {
+        "off_mean": 11.33946925,
+        "off_session_sd": 0.255193929643549,
+        "on_mean": 11.32576825,
+        "on_session_sd": 0.09389501795223262,
+        "paired_change_mean_pct": -0.08669261816518781,
+        "paired_change_sample_sd_pct": 2.1828155132182654,
+        "paired_changes_pct": [
+          0.21942332792841412,
+          -2.166417243581731,
+          -1.2373186859701124,
+          2.837542128962678
+        ]
+      },
+      "tg256": {
+        "off_mean": 11.046918999999999,
+        "off_session_sd": 0.2223078717919515,
+        "on_mean": 10.9469825,
+        "on_session_sd": 0.15157869758973364,
+        "paired_change_mean_pct": -0.8622949477204378,
+        "paired_change_sample_sd_pct": 3.002428002139452,
+        "paired_changes_pct": [
+          -1.3332915999678008,
+          -4.9267982684719325,
+          1.3151316455499051,
+          1.495778432008077
+        ]
+      }
+    },
+    "limitations": [
+      "GPU utilisation and transient VRAM were unavailable; sampled per-process RSS is host memory, not VRAM.",
+      "Results are for this Inkling build, model, machine and fixed workload.",
+      "One isolated Q2_0 gate-OFF performance case had a retained severe outlier; isolated perf is reported separately."
+    ],
+    "telemetry": {
+      "samples": 850,
+      "sample_interval_seconds": "about 2",
+      "cpu_tctl_max_c": 81.1,
+      "xe_package_max_c": 54.0,
+      "xe_vram_max_c": 60.0,
+      "minimum_system_mem_available_gib": 11.211971282958984,
+      "maximum_system_swap_used_gib": 1.4355926513671875,
+      "maximum_sampled_benchmark_process_rss_gib": 8.790332794189453,
+      "rss_note": "Host process RSS includes resident file-backed/model mappings and is not equivalent to physical memory pressure or GPU VRAM.",
+      "coverage_gaps": [
+        "GPU utilisation was not available.",
+        "Transient GPU VRAM usage was not available."
+      ],
+      "gt0_frequency_min_mhz": 0,
+      "gt0_frequency_max_mhz": 2850,
+      "gt1_frequency_min_mhz": 0,
+      "gt1_frequency_max_mhz": 1200
+    },
+    "evidence_archive": "v03d3c-performance-run-20261130.tar.gz",
+    "summary": "Testing/logs/v03d3c-model-performance-summary-20261130.json",
+    "paired_method": "Pair session 1 OFF/ON, then pair the adjacent ON/OFF, ON/OFF and OFF/ON sessions; report the mean and sample SD of four paired percentage changes."
+  }
 }
