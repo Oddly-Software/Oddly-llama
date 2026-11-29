@@ -2,7 +2,7 @@
 
 Open `index.html` offline. The five live pages share `data.json`, compiled into `data.js` with `python3 build.py`. Edit the shared JSON and rebuild; do not edit generated `data.js` by hand. `report-2026-11-29.html` is an intentionally preserved historical snapshot.
 
-The 30 November 2026 snapshot includes separate v0.3d.2f and v0.3d.2f.1 TF32 NVFP4 acceptance studies, the completed v0.3d.3b backend correctness/dispatch gate (152/152 Q2-only, 936/936 MoE, 192/192 dense) and full-model trace coverage comparison; performance and numerical gates remain pending, plus the Inkling-first roadmap. See `HANDOVER.md` for evidence boundaries, provenance and check instructions.
+The 30 November 2026 snapshot includes separate v0.3d.2f and v0.3d.2f.1 TF32 NVFP4 acceptance studies, the completed v0.3d.3b backend correctness/dispatch gate (152/152 Q2-only, 936/936 MoE, 192/192 dense) and full-model trace coverage comparison; performance and numerical gates remain pending, plus the Inkling-first roadmap. On 30 November, the validation path and Q2 default-off state were reconciled; timing remains blocked until a live readable kernel monitor is available. See `HANDOVER.md` for evidence boundaries, provenance and check instructions.
 
 The devlog keeps historical entries and dated roadmap snapshots. The latest roadmap names the four queued secondary models individually and blocks them until Inkling v0.4.5 owner acceptance. Archive source labels are provenance notes, not public links. Raw logs and source archives are not redistributed. No automatic ChatGPT workspace access, deployment or publishing is configured.
 

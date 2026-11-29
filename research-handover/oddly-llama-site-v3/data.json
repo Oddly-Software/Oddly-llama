@@ -1,6 +1,6 @@
 {
   "updated": "2026-11-30",
-  "stage": "v0.3d.3b correctness, regression and dispatch proof complete; performance/memory gate pending",
+  "stage": "v0.3d.3c preparation; performance run blocked pending a live readable kernel monitor",
   "models": [
     {
       "name": "Inkling 2 Mini",
@@ -283,6 +283,12 @@
       "title": "Q2_0 backend correctness, regression and dispatch proof complete",
       "text": "Q2-only cases pass 152/152; the eight-config MoE and dense matrices pass 936/936 and 192/192. TF32 gate-on support reports 117 MUL_MAT_ID and 24 MUL_MAT cases supported. Full-model traces show 96/192 grouped prefill operations with the Q2 gate off and 136/192 with it on; Q2_0 single-token routing remains MMVQ. This is dispatch coverage, not speed or utilisation. Performance and numerical model evaluation remain pending.",
       "status": "Complete"
+    },
+    {
+      "version": "v0.3d.3c",
+      "title": "Performance preflight and monitor readiness",
+      "text": "Read-only preflight verifies cache/source/binary hashes and four matching correctness case names. No timing run started. A live readable kernel monitor is required first; none was detected.",
+      "status": "Blocked"
     }
   ],
   "devlog": [
@@ -6221,6 +6227,101 @@
         }
       ],
       "roadmap_note": "Canonical roadmap snapshot as of 30 November 2026. v0.3d.3b correctness, backend regression and full-model dispatch proof are complete: 152/152 Q2-only cases, 936/936 MoE cases, 192/192 dense cases, support results and the 96/192 to 136/192 trace. Dispatch coverage is not performance. v0.3d.3c performance/memory and v0.3d.3d numerical validation remain pending. Inkling remains the only active optimisation target through v0.4.5 and owner acceptance; secondary models remain blocked."
+    },
+    {
+      "id": "v0-3d-3c-performance-preflight",
+      "date": "2026-11-30",
+      "version": "v0.3d.3c",
+      "title": "Performance preparation: preflight passes, monitor prerequisite remains",
+      "status": "Preparation; performance run blocked",
+      "summary": "A documentation and read-only preflight update reconciles the validation protocol with the relocated build, conservative runtime defaults, test catalogue and monitor requirement. No GPU benchmark or numerical run was performed for this update.",
+      "problem": "The documented run path and preflight criteria need to match the relocated checkout, while dispatch coverage must remain clearly separate from performance evidence.",
+      "decision": "Keep Q2_0 grouped GEMM default OFF, use the current relocated build/runtime, and do not start controlled timing until a privileged kernel monitor is live and its output is readable.",
+      "result": "The latest read-only preflight at Testing/logs/v03d3c-preflight-20261130-2.json verifies cache/source/binary hashes and four matching correctness case names; the archived bundle is Testing/archives/v03d3c-preflight-20261130-2.tar.gz. The helper Testing/scripts/v03d3c-preflight.py does not run timing and does not prove actual performance-mode selection. No live kernel monitor or log was detected. xe GPU hwmon and GT frequency were readable; vmstat is available, but pidstat, intel_gpu_top and legacy VRAM counters were absent. A /proc PID CPU/RSS sampler is implemented and passed an eight-sample CPU-only synthetic self-test, but it has not been used with llama-bench. Current scaled backend catalogues contain 117 MoE and 24 dense cases per precision/gate configuration. The exact dense filter is `test-backend-ops test -b SYCL0 -o MUL_MAT -p 'scale_gran=[12]'`.",
+      "limitations": "No new benchmark, GPU run or numerical result was produced. The monitor prerequisite is unmet, so performance testing is not ready. The available preflight is read-only and cannot establish that a future performance command selects the intended path. The /proc PID CPU/RSS sampler has only a synthetic self-test, not a llama-bench run. Available telemetry lacks pidstat, intel_gpu_top, GPU utilisation and transient VRAM coverage; readable xe hwmon/GT frequency and vmstat do not replace the live kernel monitor.",
+      "next": "Arrange and verify a live kernel monitor with readable output before any controlled performance/memory run; confirm planned workload and telemetry, then proceed only under the validation protocol.",
+      "evidence": [
+        "research-handover/docs/VALIDATION.md",
+        "research-handover/docs/MASTER-ROADMAP.md",
+        "research-handover/runtime-env.sh",
+        "Testing/scripts/v03d3c-preflight.py",
+        "Testing/logs/v03d3c-preflight-20261130-2.json",
+        "Testing/logs/v03d3b-model-trace-TF32-gate0.log",
+        "Testing/logs/v03d3b-model-trace-TF32-gate1.log",
+        "Dense filter: test-backend-ops test -b SYCL0 -o MUL_MAT -p scale_gran=[12]",
+        "Testing/archives/v03d3c-preflight-20261130-2.tar.gz",
+        "Testing/scripts/v03d3c-process-cpu.py",
+        "Testing/logs/v03d3c-process-sampler-selftest.jsonl"
+      ],
+      "diagram": [
+        "Relocated build and runtime verified in documentation",
+        "Q2_0 grouped gate remains OFF by default",
+        "Read-only preflight hashes and case names checked",
+        "Performance timing waits for a live readable kernel monitor"
+      ],
+      "interactive": {
+        "title": "Grouped dispatch counts across four evidence scenarios",
+        "unit": "scenario (0–3)",
+        "kind": "lookup",
+        "min": 0,
+        "max": 3,
+        "step": 1,
+        "default": 1,
+        "series": [
+          {
+            "label": "Grouped prefill operations",
+            "value": [
+              96,
+              136,
+              150,
+              190
+            ]
+          },
+          {
+            "label": "Q2_0 grouped-device operations",
+            "value": [
+              0,
+              40,
+              0,
+              40
+            ]
+          }
+        ],
+        "note": "0: matched TF32 trace, NVFP4 OFF, Q2 OFF (measured 96/192). 1: matched TF32 trace, NVFP4 OFF, Q2 ON (measured 136/192). 2: earlier separate NVFP4-ON trace (measured 150/192; not pooled with 0/1). 3: combined NVFP4+Q2 is a 190/192 projection pending a factorial trace. Dispatch counts are neither speed nor GPU utilisation; the slider adds no new measurement."
+      },
+      "roadmap": [
+        {
+          "version": "v0.3d.3a",
+          "title": "Q2_0 source implementation and targeted cases",
+          "status": "Complete"
+        },
+        {
+          "version": "v0.3d.3b",
+          "title": "Correctness, regression and dispatch proof",
+          "status": "Complete"
+        },
+        {
+          "version": "v0.3d.3c",
+          "title": "Performance and memory; live monitor required before timing",
+          "status": "Blocked"
+        },
+        {
+          "version": "v0.3d.3d",
+          "title": "Matched numerical validation",
+          "status": "Planned"
+        },
+        {
+          "version": "v0.3d.3e",
+          "title": "Research disposition",
+          "status": "Planned"
+        },
+        {
+          "version": "v0.3d.4",
+          "title": "Combined NVFP4 and Q2_0 regression",
+          "status": "Planned"
+        }
+      ],
+      "roadmap_note": "Roadmap snapshot, 30 November 2026. v0.3d.3b backend correctness/regression and dispatch evidence remain complete. In matched TF32 traces with NVFP4 OFF, Q2 OFF measured 96/192 and Q2 ON measured 136/192. The earlier separate NVFP4-ON trace measured 150/192. Combined 190/192 remains a projection until a factorial trace. v0.3d.3c timing is blocked pending a live readable kernel monitor. No new timing or numerical run was performed in this update; Inkling remains the active target and secondary models stay queued."
     }
   ],
   "archive_inventory": [

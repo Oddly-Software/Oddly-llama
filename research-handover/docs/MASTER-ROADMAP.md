@@ -30,7 +30,7 @@ Status as of 30 November 2026. This supersedes abbreviated roadmap references in
 | v0.4.4 | Final numerical, performance and stability regression | Pending |
 | v0.4.5 | Inkling optimised release candidate | Pending; gate to phase 2 |
 
-Current measured coverage is 150/192 with NVFP4 enabled in representative prefill; Q2_0 could add 40 and MXFP4 2. These projections are not throughput or utilisation. Negative or infeasible research outcomes may close individual experiments with evidence; unresolved release-blocking stability/correctness defects cannot be waived silently. See INKLING-ACCEPTANCE.md.
+In matched TF32 Inkling prefill traces with NVFP4 OFF, grouped dispatch was 96/192 with Q2_0 OFF and 136/192 with Q2_0 ON. An earlier separate NVFP4-ON trace recorded 150/192. Combined NVFP4/Q2_0 coverage of 190/192 remains a projection until the factorial trace; MXFP4 accounts for the remaining two in that earlier trace. Dispatch counts are not throughput or utilisation. Negative or infeasible research outcomes may close individual experiments with evidence; unresolved release-blocking stability/correctness defects cannot be waived silently. See INKLING-ACCEPTANCE.md.
 
 ## Phase 2 — Secondary models (blocked until Inkling acceptance)
 
