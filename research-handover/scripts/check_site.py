@@ -65,7 +65,7 @@ def main():
             require((isinstance(v,list) and len(v)==c['max']-c['min']+1 and c['step']==1 and all(finite(x) for x in v)) if c['kind']=='lookup' else finite(v) and v>0, 'Invalid interactive value')
         require(bool(entry['roadmap_note'].strip()) and bool(entry['roadmap']), 'Missing roadmap')
         require(len({r['version'] for r in entry['roadmap']}) == len(entry['roadmap']), 'Duplicate roadmap version')
-        require(all(r['version'].strip() and r['title'].strip() and r['status'] in ('Complete','In progress','Planned','Blocked') for r in entry['roadmap']), 'Invalid roadmap')
+        require(all(r['version'].strip() and r['title'].strip() and r['status'] in ('Complete','In progress','Planned','Blocked','Deferred') for r in entry['roadmap']), 'Invalid roadmap')
     if args.rebuild:
         subprocess.run([sys.executable, str(root / 'build.py')], cwd=root, check=True)
     generated = (root / 'data.js').read_text(encoding='utf-8').strip()

@@ -14,9 +14,9 @@ Status as of 30 November 2026. This supersedes abbreviated roadmap references in
 | v0.3c.2–c2d | Native NVFP4 scale fusion | Research closed; default OFF |
 | v0.3d.1 | Dynamic precision and IQ grouped scheduling | Research complete |
 | v0.3d.2a–f.1 | NVFP4 grouped GEMM, regression, memory, numerical and stability investigations | Research closed; default OFF; dedicated ESIMD deferred |
-| v0.3d.3a | Q2_0 grouped GEMM source review and implementation | ACTIVE |
-| v0.3d.3b | Correctness, regression and dispatch proof | Pending |
-| v0.3d.3c | Isolated/full-model performance and memory | Pending |
+| v0.3d.3a | Q2_0 grouped GEMM source review and implementation | Complete; experimental and default OFF |
+| v0.3d.3b | Correctness, regression and dispatch proof | Complete for tested backend cases and traced Inkling workload; see handover |
+| v0.3d.3c | Isolated/full-model performance and memory | Pending; kernel monitor required |
 | v0.3d.3d | Matched full-model numerical validation | Pending |
 | v0.3d.3e | Research disposition | Pending |
 | v0.3d.4 | Combined NVFP4/Q2_0 factorial regression | Pending |
