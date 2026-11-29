@@ -5759,6 +5759,22 @@ static bool ggml_sycl_mul_mat_id_device_sched_eligible(const ggml_tensor * dst) 
            src1->nb[1] == sizeof(float)*src1->ne[0] && dst->nb[1] == sizeof(float)*dst->ne[0];
 }
 
+// Opt-in host dispatch tracing; no queue waits or device reads.
+static void ggml_sycl_trace_mmid(const ggml_tensor * dst, const char * path) {
+    static const bool enabled = []() {
+        const char * value = getenv("GGML_SYCL_TRACE_MMID");
+        return value && value[0] == '1' && value[1] == '\0';
+    }();
+    if (!enabled) return;
+    const ggml_tensor * w = dst->src[0];
+    const ggml_tensor * ids = dst->src[2];
+    const ggml_tensor * scale = ggml_get_src_scale(dst, 0);
+    GGML_LOG_INFO("[mmid-path] path=%s type=%s scaled=%d k=%lld m=%lld experts=%lld used=%lld tokens=%lld weight=%s\n",
+                  path, ggml_type_name(w->type), int(scale != nullptr),
+                  (long long) w->ne[0], (long long) w->ne[1], (long long) w->ne[2],
+                  (long long) ids->ne[0], (long long) ids->ne[1], w->name);
+}
+
 static void ggml_sycl_mul_mat_id(ggml_backend_sycl_context & ctx,
                                  ggml_tensor *dst) try {
     scope_op_debug_print scope_dbg_print(__func__, dst, /*num_src=*/3);
@@ -5776,6 +5792,8 @@ static void ggml_sycl_mul_mat_id(ggml_backend_sycl_context & ctx,
 
     if (ne12 == 1) {
         if (ggml_sycl_mul_mat_id_mmvq_fused(ctx, src0, src1, ids, dst)) {
+            const auto * extra = static_cast<const ggml_tensor_extra_gpu *>(src0->extra);
+            ggml_sycl_trace_mmid(dst, extra && extra->optimized_feature.reorder ? "mmvq-reorder" : "mmvq");
             return;
         }
     }
@@ -5797,6 +5815,7 @@ static void ggml_sycl_mul_mat_id(ggml_backend_sycl_context & ctx,
         if (ggml_sycl_grouped_dequant_gemm_device(src0->type, reordered, src0->data, nb02, src1_rows,
                 ggml_sycl_src1_prec(dst), dst_rows, (const int32_t *) ids->data, ids->nb[1], n_as, n_ids,
                 ids->ne[1], ne01, ne10, ctx.pool(), stream)) {
+            ggml_sycl_trace_mmid(dst, "grouped-device");
             // the device schedule drops skipped slots (id == -1), so their dst rows are zeroed here
             const char * ids_data = (const char *) ids->data;
             const size_t ids_nb1  = ids->nb[1];
@@ -5854,6 +5873,7 @@ static void ggml_sycl_mul_mat_id(ggml_backend_sycl_context & ctx,
     dst_row.nb[2] = nb1;
     dst_row.nb[3] = nb1;
     if (ne12 == 1) {
+        ggml_sycl_trace_mmid(dst, "per-expert-decode");
         for (int64_t iid1 = 0; iid1 < ids->ne[1]; iid1++) {
             for (int64_t id = 0; id < n_ids; id++) {
                 const int32_t i02 = *(const int32_t *) (ids_host.data() + iid1*ids->nb[1] + id*ids->nb[0]);
@@ -5965,6 +5985,7 @@ static void ggml_sycl_mul_mat_id(ggml_backend_sycl_context & ctx,
                                                      ctx.mmid_tile_schedule_host, ctx.pool(), stream);
         }
 
+        ggml_sycl_trace_mmid(dst, grouped ? "grouped-host" : "per-expert-prefill");
         for (int64_t i02 = 0; i02 < n_as && !grouped; i02++) {
             const int64_t num_src1_rows = expert_row_counts[i02];
 
