@@ -5643,7 +5643,7 @@ static bool ggml_sycl_mul_mat_id_should_use_mmvq(const ggml_tensor * dst) {
 // Fused MoE TG fast path. Returns false to fall back to the per-expert loop below.
 static bool ggml_sycl_mul_mat_id_mmvq_fused(
     ggml_backend_sycl_context & ctx, const ggml_tensor * src0,
-    const ggml_tensor * src1, const ggml_tensor * ids, ggml_tensor * dst)
+    const ggml_tensor * src1, const ggml_tensor * ids, ggml_tensor * dst, bool & scale_applied)
 {
     if (!ggml_sycl_mul_mat_id_should_use_mmvq(dst)) return false;
 
@@ -5686,12 +5686,31 @@ static bool ggml_sycl_mul_mat_id_mmvq_fused(
             /*dst_row_stride=*/ dst->nb[1],
             src1_row_stride, stream);
     }
-    return ggml_sycl_mul_mat_vec_q_id(
+    // Opt-in NVFP4 epilogue, only for contiguous per-expert F32 scales.
+    static const bool fuse_scale = []() {
+        const char * value = getenv("GGML_SYCL_MMVQ_SCALE_FUSION");
+        return value && value[0] == '1' && value[1] == '\0';
+    }();
+    const ggml_tensor * scale = ggml_get_src_scale(dst, 0);
+    const auto buft = ggml_backend_sycl_buffer_type(ctx.device);
+    const float * expert_scale = nullptr;
+    if (fuse_scale && src0->type == GGML_TYPE_NVFP4 && stream->is_in_order() &&
+        scale && scale->type == GGML_TYPE_F32 && ggml_is_vector(scale) &&
+        scale->ne[0] == src0->ne[2] && ggml_is_contiguous(scale) &&
+        !(scale->ne[0] == dst->ne[0] && scale->ne[1] == src0->ne[2]) &&
+        scale->buffer && scale->buffer->buft == buft &&
+        ids->buffer && ids->buffer->buft == buft &&
+        dst->buffer && dst->buffer->buft == buft) {
+        expert_scale = static_cast<const float *>(scale->data);
+    }
+    const bool dispatched = ggml_sycl_mul_mat_vec_q_id(
         src0->type, src0->data, src1_ddq, (const int32_t *) ids->data,
         (float *) dst->data, (int) ne10, nrows, n_experts_used,
         /*expert_weight_stride=*/ src0->nb[2],
         /*dst_row_stride=*/ dst->nb[1],
-        src1_row_stride, stream);
+        src1_row_stride, stream, expert_scale);
+    scale_applied = dispatched && expert_scale != nullptr;
+    return dispatched;
 }
 
 // counting sort of the routed rows by expert id (row_id_i, as chosen by the router):
@@ -5769,14 +5788,14 @@ static void ggml_sycl_trace_mmid(const ggml_tensor * dst, const char * path) {
     const ggml_tensor * w = dst->src[0];
     const ggml_tensor * ids = dst->src[2];
     const ggml_tensor * scale = ggml_get_src_scale(dst, 0);
-    GGML_LOG_INFO("[mmid-path] path=%s type=%s scaled=%d k=%lld m=%lld experts=%lld used=%lld tokens=%lld weight=%s\n",
+    fprintf(stderr, "[mmid-path] path=%s type=%s scaled=%d k=%lld m=%lld experts=%lld used=%lld tokens=%lld weight=%s\n",
                   path, ggml_type_name(w->type), int(scale != nullptr),
                   (long long) w->ne[0], (long long) w->ne[1], (long long) w->ne[2],
                   (long long) ids->ne[0], (long long) ids->ne[1], w->name);
 }
 
 static void ggml_sycl_mul_mat_id(ggml_backend_sycl_context & ctx,
-                                 ggml_tensor *dst) try {
+                                 ggml_tensor *dst, bool & scale_applied) try {
     scope_op_debug_print scope_dbg_print(__func__, dst, /*num_src=*/3);
     const ggml_tensor *src0 = dst->src[0];
     const ggml_tensor *src1 = dst->src[1];
@@ -5791,9 +5810,10 @@ static void ggml_sycl_mul_mat_id(ggml_backend_sycl_context & ctx,
     const int64_t n_ids = ids->ne[0];
 
     if (ne12 == 1) {
-        if (ggml_sycl_mul_mat_id_mmvq_fused(ctx, src0, src1, ids, dst)) {
+        if (ggml_sycl_mul_mat_id_mmvq_fused(ctx, src0, src1, ids, dst, scale_applied)) {
             const auto * extra = static_cast<const ggml_tensor_extra_gpu *>(src0->extra);
-            ggml_sycl_trace_mmid(dst, extra && extra->optimized_feature.reorder ? "mmvq-reorder" : "mmvq");
+            ggml_sycl_trace_mmid(dst, scale_applied ? "mmvq-scale-fused" :
+                (extra && extra->optimized_feature.reorder ? "mmvq-reorder" : "mmvq"));
             return;
         }
     }
@@ -6466,8 +6486,13 @@ static bool ggml_sycl_compute_forward(ggml_backend_sycl_context & ctx, struct gg
             if (dst->src[0]->ne[3] != dst->src[1]->ne[3]) {
                 return false;
             }
-            ggml_sycl_mul_mat_id(ctx, dst);
-            ggml_sycl_apply_weight_scale(ctx, dst);
+            {
+                bool scale_applied = false;
+                ggml_sycl_mul_mat_id(ctx, dst, scale_applied);
+                if (!scale_applied) {
+                    ggml_sycl_apply_weight_scale(ctx, dst);
+                }
+            }
             break;
         case GGML_OP_OUT_PROD:
             ggml_sycl_op_out_prod(ctx, dst);
