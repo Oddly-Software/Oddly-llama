@@ -44,18 +44,3 @@ Research disposition: retain `GGML_SYCL_Q2_0_GROUPED_GEMM` as experimental and d
 
 ## Acceptance
 Record measured improvements, regressions, fallback and numerical checks. A repeatable >2% material regression merits review. Opt-in only until stronger evidence; if inconclusive, close research with limitations rather than cherry-pick. Current NVFP4 TG128 issue remains open for combined regression. Archive each stage under Testing/archives, preserve prior attempts. Include logs, timestamps, settings, source commit, trace summary, telemetry coverage and failure status.
-
-### v0.3d.3d matched full-model numerical result - 30 November 2026
-
-The saved OFF reference and four KL passes used the current v0.3d.3a Q2_0 source, TF32, NVFP4 OFF, Q2_0 order OFF/ON/ON/OFF, Inkling-2-Mini-UD-Q2_K_XL.gguf, `validation-v03b4/evaluation.txt`, 10 chunks (2,550 predicted rows), context/batch/ubatch 512/512/512, F16 KV and flash attention. Each comparison process exited successfully under live privileged kernel monitor PID 141597. No GPU reset/hang pattern was detected. The tested `llama-perplexity` binary SHA-256 is `6d272ef41baa520569fab9b091d459d21c5382c24cabb417b6a8e79800c95b40`; it reports build 13 at base commit `5eaa988`, with the recorded Q2_0 source diff equivalent to source commit `5e204ec`.
-
-| Pass | Gate | Mean KL | Maximum KL | RMS Δp | Top agreement | PPL ratio |
-|---|---|---:|---:|---:|---:|---:|
-| OFF-A | OFF | 0.001778 | 0.142272 | 1.362% | 99.333% | 1.002257 |
-| ON-A | ON | 0.002422 | 0.292638 | 1.630% | 98.667% | 1.000421 |
-| ON-B | ON | 0.002746 | 0.252313 | 1.683% | 98.784% | 1.001181 |
-| OFF-B | OFF | 0.001742 | 0.126564 | 1.264% | 99.176% | 0.999905 |
-
-All four runs satisfy the provisional aggregate limits: mean KL <= 0.005, top agreement >= 98%, absolute relative PPL change <= 1%, RMS Δp <= 2%. The two ON maximum-KL values both exceed both OFF values, so the result is not treated as unconditional acceptance. An additional Q2_0 ON save-log-probability pass compared with the OFF reference gives an approximate max at chunk 7, prediction position 338, target token 158041; its top token stayed 150433. This location is approximate because the upstream KL summary does not emit row indices and the diagnostic used a separate run with quantised saved probabilities. A separate 512-token trace recorded 40 Q2_0 `grouped-device` prefill operations and 40 Q2_0 `mmvq` single-token operations.
-
-Research disposition: retain `GGML_SYCL_Q2_0_GROUPED_GEMM` as experimental and default OFF. This gate covers TF32 batched prefill only. Fixed-token decode numerical validation, other-precision references, GPU utilisation/transient VRAM and full memory/context characterisation remain open. The original graphics-driver incident is not resolved by this monitored window. Raw evidence archive: `Testing/archives/v03d3d-validation-20261130.tar.gz` (SHA-256 `a732b1c977e6f50e7fc5b481e721d69edfe31f709c808eee5488dcdbbbc157fc`); reference and extra diagnostic logits remain local and are excluded from that archive. Full report: `Testing/logs/v03d3d-numerical-summary-20261130.md`.
