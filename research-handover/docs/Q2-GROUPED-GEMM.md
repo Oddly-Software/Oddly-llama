@@ -17,3 +17,10 @@ Latest source context archive available to ChatGPT predates NVFP4 patch; local a
 ## Gate order
 - a: source review, patch, static checks, build; b: regression plus trace OFF/ON; c: isolated and controlled full-model performance/memory; d: matched batched KL; e: research acceptance. Stop if driver reset or numerical failure. Do not activate by default merely because isolated throughput improves.
 - v0.3d.4: factorial NVFP4 OFF/ON × Q2_0 OFF/ON under matched TF32, investigate interactions and recurring TG128 regression. Evaluate production acceptance separately.
+
+
+## v0.3d.3d result and disposition - 30 November 2026
+
+The full 10-chunk Inkling corpus was compared in TF32 with NVFP4 OFF and Q2_0 OFF/ON/ON/OFF at c512/b512/ub512, F16 KV and flash attention. All four runs meet provisional aggregate limits. OFF mean KL values were 0.001778 and 0.001742; ON values were 0.002422 and 0.002746. ON top agreement was 98.667% and 98.784%; RMS Δp was 1.630% and 1.683%; PPL ratios were 1.000421 and 1.001181. However, ON maximum KL (0.292638 and 0.252313) exceeded both OFF maxima (0.142272 and 0.126564). A separate compressed-log-probability diagnostic estimates a max at chunk 7, target position 338, but not the exact row from either KL run. Retain Q2_0 as experimental, default OFF; this is not release acceptance.
+
+The full-model TF32 trace recorded 40 Q2_0 grouped-device operations for 512-token prefill and 40 MMVQ operations for single-token decode. Performance was measured in v0.3d.3c, but GPU utilisation and transient VRAM remain unavailable. Fixed-token decode numerical validation and other-precision comparisons remain pending. Evidence archive: `Testing/archives/v03d3d-validation-20261130.tar.gz`; full values and limitations are in `docs/VALIDATION.md` and `Testing/logs/v03d3d-numerical-summary-20261130.md`.
