@@ -44,3 +44,17 @@ Research disposition: retain `GGML_SYCL_Q2_0_GROUPED_GEMM` as experimental and d
 
 ## Acceptance
 Record measured improvements, regressions, fallback and numerical checks. A repeatable >2% material regression merits review. Opt-in only until stronger evidence; if inconclusive, close research with limitations rather than cherry-pick. Current NVFP4 TG128 issue remains open for combined regression. Archive each stage under Testing/archives, preserve prior attempts. Include logs, timestamps, settings, source commit, trace summary, telemetry coverage and failure status.
+
+
+### v0.3d.4 combined NVFP4/Q2_0 regression - 30 November 2026
+
+With the live privileged journal monitor present, the TF32 backend catalogue ran sequentially in four settings: both gates unset (default OFF), NVFP4 ON only, Q2_0 ON only, then both ON. For each, `test-backend-ops support` and `test` ran `MUL_MAT_ID` and `MUL_MAT` using `-b SYCL0 -p 'scale_gran=[12]'`. Each setting passed 117/117 MoE and 24/24 dense cases. Each model trace used `GGML_SYCL_TRACE_MMID=1` and `llama-bench -m "$MODEL" -ngl 99 -p 512 -n 1 -b 512 -ub 512 -fa 1 -ctk f16 -ctv f16 -r 1`. Measured grouped-prefill totals were 96/192 (OFF/OFF), 150/192 (NVFP4 only), 136/192 (Q2_0 only) and 190/192 (both). The combined trace measured 54 NVFP4 and 40 Q2_0 grouped-device operations, while single-token MMVQ remained at 54 and 40. The remaining two MXFP4 operations fell back.
+
+This was a correctness and dispatch regression. It did not run factorial full-model KL, performance, GPU utilisation or transient VRAM measurements. Both switches stay default OFF. Raw evidence is `Testing/validation/v03d4-factorial-20261130-r2/`, archive `Testing/archives/v03d4-factorial-20261130.tar.gz`, and readable summary `Testing/logs/v03d4-summary-20261130.md`.
+
+
+### v0.3d.5 MXFP4 grouped GEMM — 30 November 2026
+
+The full SYCL build completed after the requested restart at `-j 10`. Initial F32-mode attempts used fallback by design. A TF32 gate trace then showed the opt-in cached as disabled while `getenv` reported `1`; the gate now reads the runtime setting directly. The rebuilt MXFP4 SYCL0 catalogue passed 102/102 with TF32 and its opt-in; matched Inkling cases passed 2/2 OFF on fallback and 2/2 ON on grouped-device. Inkling-shaped n=64, M=2304, K=1152/2304 cases passed 2/2 and traced grouped-device; n=1 remained MMVQ. The three-format NVFP4/Q2_0/MXFP4 catalogue passed 285/285 with all gates ON. A matched Inkling trace showed 2 MXFP4 grouped-device prefill ops when ON and per-expert fallback when OFF; with all three gates ON the total was 192/192 grouped prefill ops. Single-token MXFP4 remained reordered MMVQ.
+
+Two isolated perf invocations per gate measured 2.07111 ms fallback vs 3.948155 ms grouped at K=1152, and 2.586585 ms vs 7.989045 ms at K=2304. These synthetic operation timings are not full-model throughput. The gate remains experimental/default OFF because grouped GEMM was 90.63% and 208.86% slower, respectively. The tool supplied internal run counts but no between-session spread. GPU utilisation and transient VRAM were unavailable. Kernel journal monitor PID 141597 was live through the tests; no GPU reset/hang signature appeared in the captured interval, which is not an extended stability claim. Raw logs and summary are archived at `Testing/archives/v03d5-mxfp4-20261130.tar.gz`; SHA-256 `2edcad911e02959f6caf3d128ed39e38a4893cdb7989db22c05e1e4e2291191e`.

@@ -5,8 +5,9 @@ The user requires finishing Inkling first. This gate blocks dedicated secondary-
 ## Checklist (pending unless evidence establishes otherwise)
 
 - [ ] Q2_0 implementation, actual dispatch, correctness, performance/memory and numerical research disposition.
-- [ ] Combined NVFP4/Q2_0 four-switch regression, preserving default OFF and fallback behaviour.
-- [ ] MXFP4 research and combined coverage verification.
+- [x] Combined NVFP4/Q2_0 four-switch backend regression and dispatch trace; both gates remain default OFF and disabled routes fall back.
+  - Scope is backend correctness and actual dispatch only. No full-model factorial KL or performance campaign was run.
+- [x] MXFP4 correctness, actual dispatch, isolated performance disposition and three-format combined coverage. MXFP4 remains experimental/default OFF after a measured isolated regression; see `MASTER-ROADMAP.md` and `MXFP4-GROUPED-GEMM.md`.
 - [ ] Battlemage XMX optimisation research.
 - [ ] SYCL Graph compatibility research.
 - [ ] DSpark speculative decoding compatibility/feasibility research.
@@ -26,3 +27,8 @@ Implementation, backend correctness, dispatch proof, isolated/full-model through
 ## Acceptance policy
 
 Use VALIDATION.md and live evidence. Prior provisional numerical thresholds: mean KL <=0.005, top agreement >=98%, absolute relative perplexity change <=1%, RMS probability difference <=2%; investigate max KL outliers and baseline variability. These are research thresholds, not universal accuracy guarantees. Require actual target dispatch proof, no numerical failures and no reproducible material regression in the intended release profile; investigate repeatable throughput loss around 2% or greater. Preserve original NVFP4 TG128 negative findings, unexplained driver crash and incomplete monitoring; do not claim solved without evidence. A failed experimental feature may remain disabled with documented negative result. Do not silently accept unresolved faults in the release profile. Establish and record stability duration/workloads and memory/context targets before final testing; no invented pass results. Owner approval is needed for default activation and phase transition. Secondary model work remains queued until this gate is satisfied.
+
+
+### v0.3d.4 combined regression result - 30 November 2026
+
+All four TF32 gate combinations passed 117/117 MoE and 24/24 dense backend cases. Actual Inkling traces recorded 96/192, 150/192, 136/192 and 190/192 grouped prefill operations (OFF/OFF, NVFP4 only, Q2_0 only, both). The combined trace contained 54 NVFP4 and 40 Q2_0 grouped-device operations; their single-token MMVQ routes were unchanged. Disabled formats used per-expert prefill fallback. This closes the combined correctness/dispatch sub-gate, not overall acceptance. Both features remain default OFF; Q2_0's maximum-KL tail and incomplete memory/decode coverage remain open. Evidence: `Testing/logs/v03d4-summary-20261130.md`.

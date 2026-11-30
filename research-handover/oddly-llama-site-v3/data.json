@@ -1,6 +1,6 @@
 {
   "updated": "2026-11-30",
-  "stage": "v0.3d.3d numerical comparison complete; Q2_0 remains experimental after repeatable max-KL tail, with GPU memory coverage still open",
+  "stage": "v0.3d.5 MXFP4 research complete: backend correctness and three-format dispatch passed; isolated grouped MXFP4 is slower on both Inkling shapes, so its independent gate remains experimental/default OFF. Continue Inkling-only through v0.4.5.",
   "models": [
     {
       "name": "Inkling 2 Mini",
@@ -147,13 +147,13 @@
           "name": "v0.3d.3c TF32 Q2_0 OFF",
           "pp": 83.6574085,
           "tg": 11.33946925,
-          "note": "TF32; NVFP4 OFF; PP512/TG128; 4 independent sessions \u00d7 3 repetitions; b/ub 512/512; F16 KV; flash attention on; v03d3c-performance-run-20261130.tar.gz"
+          "note": "TF32; NVFP4 OFF; PP512/TG128; 4 independent sessions × 3 repetitions; b/ub 512/512; F16 KV; flash attention on; v03d3c-performance-run-20261130.tar.gz"
         },
         {
           "name": "v0.3d.3c TF32 Q2_0 ON",
           "pp": 85.642704,
           "tg": 11.32576825,
-          "note": "TF32; NVFP4 OFF; PP512/TG128; 4 independent sessions \u00d7 3 repetitions; b/ub 512/512; F16 KV; flash attention on; v03d3c-performance-run-20261130.tar.gz"
+          "note": "TF32; NVFP4 OFF; PP512/TG128; 4 independent sessions × 3 repetitions; b/ub 512/512; F16 KV; flash attention on; v03d3c-performance-run-20261130.tar.gz"
         }
       ]
     },
@@ -197,7 +197,7 @@
     {
       "version": "v0.3b",
       "title": "Remove needless waiting",
-      "text": "5\u201310% observed generation improvement; 544 numerical test executions passed.",
+      "text": "5–10% observed generation improvement; 544 numerical test executions passed.",
       "status": "Experimental validation"
     },
     {
@@ -221,25 +221,25 @@
     {
       "version": "v0.3c.2a",
       "title": "Controlled fusion comparison",
-      "text": "F32 generation \u22122.75%; BF16 +2.37%; neither establishes a useful repeatable gain.",
+      "text": "F32 generation −2.75%; BF16 +2.37%; neither establishes a useful repeatable gain.",
       "status": "Validated research"
     },
     {
       "version": "v0.3c.2b",
       "title": "Repairing the performance harness",
-      "text": "Correctness traces passed; initial perf filter failed. Corrected harness found small isolated decode differences: F32 158.74\u2192159.18 \u00b5s; TF32 154.83\u2192152.315 \u00b5s.",
+      "text": "Correctness traces passed; initial perf filter failed. Corrected harness found small isolated decode differences: F32 158.74→159.18 µs; TF32 154.83→152.315 µs.",
       "status": "Validated research"
     },
     {
       "version": "v0.3c.2c",
       "title": "Most savings came from removing waits",
-      "text": "45 sessions: F32 mode 0 183.600 \u00b5s, mode 3 154.610 \u00b5s, fused 152.137 \u00b5s. Mode 3 accounts for about 92% of measured savings.",
+      "text": "45 sessions: F32 mode 0 183.600 µs, mode 3 154.610 µs, fused 152.137 µs. Mode 3 accounts for about 92% of measured savings.",
       "status": "Validated research"
     },
     {
       "version": "v0.3c.2d",
       "title": "Native fusion accepted as optional",
-      "text": "816/816 backend tests passed; F32 and TF32 top agreement 100% at reported precision. TF32 TG128 +0.52%, PP512 \u22120.69%, TG256 \u22120.26%; no material full-model benefit demonstrated.",
+      "text": "816/816 backend tests passed; F32 and TF32 top agreement 100% at reported precision. TF32 TG128 +0.52%, PP512 −0.69%, TG256 −0.26%; no material full-model benefit demonstrated.",
       "status": "Validated research"
     },
     {
@@ -263,14 +263,14 @@
     {
       "version": "v0.3d.2c",
       "title": "Batched NVFP4 acceleration",
-      "text": "Isolated speedup 2.38\u20134.97\u00d7. TF32 PP512 88.72\u219292.81 t/s; F16 and BF16 generation regressions observed. Reported compute workspace unchanged at 308.60 MiB.",
+      "text": "Isolated speedup 2.38–4.97×. TF32 PP512 88.72→92.81 t/s; F16 and BF16 generation regressions observed. Reported compute workspace unchanged at 308.60 MiB.",
       "status": "Validated research"
     },
     {
       "version": "v0.3d.2e",
       "title": "Graphics driver incident and runtime recovery",
       "text": "Driver cause unconfirmed. Missing shared library resolved with oneAPI environment; executable and B580 detected.",
-      "status": "Incident \u2014 cause unconfirmed"
+      "status": "Incident — cause unconfirmed"
     },
     {
       "version": "v0.3d.2e",
@@ -313,6 +313,18 @@
       "title": "Q2_0 research disposition recorded",
       "text": "Keep Q2_0 grouped GEMM opt-in and default OFF. Numerical averages meet the provisional limits, but max-KL tails are higher in both ON runs and memory coverage is incomplete. This is not production acceptance.",
       "status": "Experimental only"
+    },
+    {
+      "version": "v0.3d.4",
+      "title": "Combined NVFP4/Q2_0 regression",
+      "text": "All four TF32 gate combinations pass 117/117 MoE and 24/24 dense backend cases. The combined Inkling trace measures 190/192 grouped prefill dispatches. Correctness and dispatch only; Q2_0 remains experimental/default OFF.",
+      "status": "Complete for tested scope"
+    },
+    {
+      "version": "v0.3d.5",
+      "title": "MXFP4 grouped GEMM research",
+      "text": "MXFP4 and three-format backend regressions pass and the two Inkling prefill operations reach grouped-device. Isolated TF32 latency regresses 90.63% at K=1152 and 208.86% at K=2304. Keep the independent gate experimental/default OFF; no full-model speed claim.",
+      "status": "Complete for tested scope; negative performance result"
     }
   ],
   "devlog": [
@@ -380,7 +392,7 @@
           "status": "Planned"
         },
         {
-          "version": "v0.3b\u2013b.2",
+          "version": "v0.3b–b.2",
           "title": "Asynchronous scaling and isolation",
           "status": "Planned"
         },
@@ -522,7 +534,7 @@
           "status": "Planned"
         },
         {
-          "version": "v0.3b\u2013b.2",
+          "version": "v0.3b–b.2",
           "title": "Asynchronous scaling and isolation",
           "status": "Planned"
         },
@@ -597,7 +609,7 @@
     {
       "id": "gpu-residency",
       "date": "2026-11-29",
-      "version": "v0.2a\u2013b",
+      "version": "v0.2a–b",
       "title": "Moving the model into the fast warehouse",
       "status": "Validated",
       "summary": "The largest Inkling improvement came from keeping weights close to the graphics card.",
@@ -663,7 +675,7 @@
           "status": "Planned"
         },
         {
-          "version": "v0.3b\u2013b.2",
+          "version": "v0.3b–b.2",
           "title": "Asynchronous scaling and isolation",
           "status": "Planned"
         },
@@ -804,7 +816,7 @@
           "status": "Planned"
         },
         {
-          "version": "v0.3b\u2013b.2",
+          "version": "v0.3b–b.2",
           "title": "Asynchronous scaling and isolation",
           "status": "Planned"
         },
@@ -941,7 +953,7 @@
           "status": "Complete"
         },
         {
-          "version": "v0.3b\u2013b.2",
+          "version": "v0.3b–b.2",
           "title": "Asynchronous scaling and isolation",
           "status": "Planned"
         },
@@ -1016,7 +1028,7 @@
     {
       "id": "async-scaling",
       "date": "2026-11-29",
-      "version": "v0.3b\u2013b.2",
+      "version": "v0.3b–b.2",
       "title": "Keeping the assembly line moving",
       "status": "Experimental validation",
       "summary": "Avoid stopping the CPU after each adjustment when the GPU queue guarantees order.",
@@ -1031,7 +1043,7 @@
         "inkling-v03b2-validation.tar.gz"
       ],
       "diagram": [
-        "Before: calculate \u2192 wait \u2192 adjust \u2192 wait",
+        "Before: calculate → wait → adjust → wait",
         "After: ordered calculate and adjust",
         "Fewer CPU interruptions"
       ],
@@ -1082,7 +1094,7 @@
           "status": "Complete"
         },
         {
-          "version": "v0.3b\u2013b.2",
+          "version": "v0.3b–b.2",
           "title": "Asynchronous scaling and isolation",
           "status": "Complete"
         },
@@ -1229,7 +1241,7 @@
           "status": "Complete"
         },
         {
-          "version": "v0.3b\u2013b.2",
+          "version": "v0.3b–b.2",
           "title": "Asynchronous scaling and isolation",
           "status": "Complete"
         },
@@ -1305,7 +1317,7 @@
       "id": "kl-validation",
       "date": "2026-11-29",
       "version": "v0.3b.4",
-      "title": "Comparing the AI\u2019s individual predictions",
+      "title": "Comparing the AI’s individual predictions",
       "status": "Experimental validation",
       "summary": "Compare the full prediction distributions, not just a single average.",
       "problem": "Similar aggregate scores could conceal different individual predictions.",
@@ -1376,7 +1388,7 @@
           "status": "Complete"
         },
         {
-          "version": "v0.3b\u2013b.2",
+          "version": "v0.3b–b.2",
           "title": "Asynchronous scaling and isolation",
           "status": "Complete"
         },
@@ -1516,7 +1528,7 @@
           "status": "Complete"
         },
         {
-          "version": "v0.3b\u2013b.2",
+          "version": "v0.3b–b.2",
           "title": "Asynchronous scaling and isolation",
           "status": "Complete"
         },
@@ -1605,7 +1617,7 @@
         "inkling-v03c1-results.tar.gz"
       ],
       "diagram": [
-        "Before: calculate \u2192 store \u2192 adjust \u2192 store",
+        "Before: calculate → store → adjust → store",
         "Proposed: calculate and adjust together",
         "Store final result once"
       ],
@@ -1656,7 +1668,7 @@
           "status": "Complete"
         },
         {
-          "version": "v0.3b\u2013b.2",
+          "version": "v0.3b–b.2",
           "title": "Asynchronous scaling and isolation",
           "status": "Complete"
         },
@@ -1795,7 +1807,7 @@
           "status": "Complete"
         },
         {
-          "version": "v0.3b\u2013b.2",
+          "version": "v0.3b–b.2",
           "title": "Asynchronous scaling and isolation",
           "status": "Complete"
         },
@@ -1943,10 +1955,10 @@
       "version": "v0.3c.2a",
       "title": "Controlled fusion comparison",
       "status": "Validated research",
-      "summary": "F32 generation \u22122.75%; BF16 +2.37%; neither establishes a useful repeatable gain.",
+      "summary": "F32 generation −2.75%; BF16 +2.37%; neither establishes a useful repeatable gain.",
       "problem": "Initial regression needed independent confirmation.",
       "decision": "Interleave F32 and BF16 configurations and collect hardware telemetry.",
-      "result": "F32 generation \u22122.75%; BF16 +2.37%; neither establishes a useful repeatable gain.",
+      "result": "F32 generation −2.75%; BF16 +2.37%; neither establishes a useful repeatable gain.",
       "limitations": "Three sessions per configuration; no GPU power telemetry.",
       "next": "Profile individual operations.",
       "evidence": [
@@ -2004,7 +2016,7 @@
           "status": "Complete"
         },
         {
-          "version": "v0.3b\u2013b.2",
+          "version": "v0.3b–b.2",
           "title": "Asynchronous scaling and isolation",
           "status": "Complete"
         },
@@ -2152,10 +2164,10 @@
       "version": "v0.3c.2b",
       "title": "Repairing the performance harness",
       "status": "Validated research",
-      "summary": "Correctness traces passed; initial perf filter failed. Corrected harness found small isolated decode differences: F32 158.74\u2192159.18 \u00b5s; TF32 154.83\u2192152.315 \u00b5s.",
+      "summary": "Correctness traces passed; initial perf filter failed. Corrected harness found small isolated decode differences: F32 158.74→159.18 µs; TF32 154.83→152.315 µs.",
       "problem": "The test runner supported NVFP4 correctness but had no matching performance case.",
       "decision": "Register representative n=1 and n=64 cases in the performance catalogue.",
-      "result": "Correctness traces passed; initial perf filter failed. Corrected harness found small isolated decode differences: F32 158.74\u2192159.18 \u00b5s; TF32 154.83\u2192152.315 \u00b5s.",
+      "result": "Correctness traces passed; initial perf filter failed. Corrected harness found small isolated decode differences: F32 158.74→159.18 µs; TF32 154.83→152.315 µs.",
       "limitations": "Repeated tensor reuse differs from full-model traffic.",
       "next": "Measure all sync modes.",
       "evidence": [
@@ -2179,15 +2191,15 @@
         "default": 27,
         "series": [
           {
-            "label": "TF32 OFF (\u00b5s)",
+            "label": "TF32 OFF (µs)",
             "value": 154.83
           },
           {
-            "label": "TF32 ON (\u00b5s)",
+            "label": "TF32 ON (µs)",
             "value": 152.315
           }
         ],
-        "note": "Sum of isolated latency in \u00b5s, no overlap assumed."
+        "note": "Sum of isolated latency in µs, no overlap assumed."
       },
       "roadmap": [
         {
@@ -2216,7 +2228,7 @@
           "status": "Complete"
         },
         {
-          "version": "v0.3b\u2013b.2",
+          "version": "v0.3b–b.2",
           "title": "Asynchronous scaling and isolation",
           "status": "Complete"
         },
@@ -2364,10 +2376,10 @@
       "version": "v0.3c.2c",
       "title": "Most savings came from removing waits",
       "status": "Validated research",
-      "summary": "45 sessions: F32 mode 0 183.600 \u00b5s, mode 3 154.610 \u00b5s, fused 152.137 \u00b5s. Mode 3 accounts for about 92% of measured savings.",
+      "summary": "45 sessions: F32 mode 0 183.600 µs, mode 3 154.610 µs, fused 152.137 µs. Mode 3 accounts for about 92% of measured savings.",
       "problem": "Fusion has little room left after asynchronous scheduling.",
-      "decision": "Compare modes 0\u20133 and native fusion under three precisions.",
-      "result": "45 sessions: F32 mode 0 183.600 \u00b5s, mode 3 154.610 \u00b5s, fused 152.137 \u00b5s. Mode 3 accounts for about 92% of measured savings.",
+      "decision": "Compare modes 0–3 and native fusion under three precisions.",
+      "result": "45 sessions: F32 mode 0 183.600 µs, mode 3 154.610 µs, fused 152.137 µs. Mode 3 accounts for about 92% of measured savings.",
       "limitations": "Only three independent sessions per configuration.",
       "next": "Complete decode numerical and end-to-end acceptance.",
       "evidence": [
@@ -2389,7 +2401,7 @@
         "default": 3,
         "series": [
           {
-            "label": "F32 \u00b5s",
+            "label": "F32 µs",
             "value": [
               183.6,
               179.017,
@@ -2399,7 +2411,7 @@
             ]
           },
           {
-            "label": "TF32 \u00b5s",
+            "label": "TF32 µs",
             "value": [
               181.917,
               173.683,
@@ -2409,7 +2421,7 @@
             ]
           },
           {
-            "label": "BF16 \u00b5s",
+            "label": "BF16 µs",
             "value": [
               181.61,
               173.73,
@@ -2448,7 +2460,7 @@
           "status": "Complete"
         },
         {
-          "version": "v0.3b\u2013b.2",
+          "version": "v0.3b–b.2",
           "title": "Asynchronous scaling and isolation",
           "status": "Complete"
         },
@@ -2596,10 +2608,10 @@
       "version": "v0.3c.2d",
       "title": "Native fusion accepted as optional",
       "status": "Validated research",
-      "summary": "816/816 backend tests passed; F32 and TF32 top agreement 100% at reported precision. TF32 TG128 +0.52%, PP512 \u22120.69%, TG256 \u22120.26%; no material full-model benefit demonstrated.",
+      "summary": "816/816 backend tests passed; F32 and TF32 top agreement 100% at reported precision. TF32 TG128 +0.52%, PP512 −0.69%, TG256 −0.26%; no material full-model benefit demonstrated.",
       "problem": "A small isolated gain may not translate to the whole model.",
       "decision": "Validate fixed-sequence single-token evaluation and interleave TF32 model benchmarks.",
-      "result": "816/816 backend tests passed; F32 and TF32 top agreement 100% at reported precision. TF32 TG128 +0.52%, PP512 \u22120.69%, TG256 \u22120.26%; no material full-model benefit demonstrated.",
+      "result": "816/816 backend tests passed; F32 and TF32 top agreement 100% at reported precision. TF32 TG128 +0.52%, PP512 −0.69%, TG256 −0.26%; no material full-model benefit demonstrated.",
       "limitations": "Not proof of bitwise equivalence or formal performance equivalence.",
       "next": "Retain fusion OFF by default; prioritise grouped GEMM.",
       "evidence": [
@@ -2659,7 +2671,7 @@
           "status": "Complete"
         },
         {
-          "version": "v0.3b\u2013b.2",
+          "version": "v0.3b–b.2",
           "title": "Asynchronous scaling and isolation",
           "status": "Complete"
         },
@@ -2878,7 +2890,7 @@
           "status": "Complete"
         },
         {
-          "version": "v0.3b\u2013b.2",
+          "version": "v0.3b–b.2",
           "title": "Asynchronous scaling and isolation",
           "status": "Complete"
         },
@@ -3087,7 +3099,7 @@
           "status": "Complete"
         },
         {
-          "version": "v0.3b\u2013b.2",
+          "version": "v0.3b–b.2",
           "title": "Asynchronous scaling and isolation",
           "status": "Complete"
         },
@@ -3296,7 +3308,7 @@
           "status": "Complete"
         },
         {
-          "version": "v0.3b\u2013b.2",
+          "version": "v0.3b–b.2",
           "title": "Asynchronous scaling and isolation",
           "status": "Complete"
         },
@@ -3444,10 +3456,10 @@
       "version": "v0.3d.2c",
       "title": "Batched NVFP4 acceleration",
       "status": "Validated research",
-      "summary": "Isolated speedup 2.38\u20134.97\u00d7. TF32 PP512 88.72\u219292.81 t/s; F16 and BF16 generation regressions observed. Reported compute workspace unchanged at 308.60 MiB.",
+      "summary": "Isolated speedup 2.38–4.97×. TF32 PP512 88.72→92.81 t/s; F16 and BF16 generation regressions observed. Reported compute workspace unchanged at 308.60 MiB.",
       "problem": "A faster kernel must translate to useful application performance.",
       "decision": "Interleave OFF/ON under three precisions and inspect reserved memory.",
-      "result": "Isolated speedup 2.38\u20134.97\u00d7. TF32 PP512 88.72\u219292.81 t/s; F16 and BF16 generation regressions observed. Reported compute workspace unchanged at 308.60 MiB.",
+      "result": "Isolated speedup 2.38–4.97×. TF32 PP512 88.72→92.81 t/s; F16 and BF16 generation regressions observed. Reported compute workspace unchanged at 308.60 MiB.",
       "limitations": "Two sessions per configuration; no peak transient VRAM or sufficient thermal telemetry.",
       "next": "Defer ESIMD; validate matched full-model probabilities.",
       "evidence": [
@@ -3469,15 +3481,15 @@
         "default": 10,
         "series": [
           {
-            "label": "TF32 OFF (\u00b5s)",
+            "label": "TF32 OFF (µs)",
             "value": 10635.814999999999
           },
           {
-            "label": "TF32 ON (\u00b5s)",
+            "label": "TF32 ON (µs)",
             "value": 4471.8150000000005
           },
           {
-            "label": "F16 ON (\u00b5s)",
+            "label": "F16 ON (µs)",
             "value": 2107.0299999999997
           }
         ],
@@ -3510,7 +3522,7 @@
           "status": "Complete"
         },
         {
-          "version": "v0.3b\u2013b.2",
+          "version": "v0.3b–b.2",
           "title": "Asynchronous scaling and isolation",
           "status": "Complete"
         },
@@ -3657,7 +3669,7 @@
       "date": "2026-11-29",
       "version": "v0.3d.2e",
       "title": "Graphics driver incident and runtime recovery",
-      "status": "Incident \u2014 cause unconfirmed",
+      "status": "Incident — cause unconfirmed",
       "summary": "Driver cause unconfirmed. Missing shared library resolved with oneAPI environment; executable and B580 detected.",
       "problem": "Original KL loop reportedly crashed the display driver; a later attempt failed at startup with missing libsvml.so.",
       "decision": "Preserve logs, restore oneAPI and keep identical evaluation settings; add 15-second intervals.",
@@ -3688,7 +3700,7 @@
             "value": 0.48828125
           }
         ],
-        "note": "Hypothetical buffer size, not measured VRAM. Formula tokens \u00d7 vocabulary \u00d7 4 / 1048576."
+        "note": "Hypothetical buffer size, not measured VRAM. Formula tokens × vocabulary × 4 / 1048576."
       },
       "roadmap": [
         {
@@ -3717,7 +3729,7 @@
           "status": "Complete"
         },
         {
-          "version": "v0.3b\u2013b.2",
+          "version": "v0.3b–b.2",
           "title": "Asynchronous scaling and isolation",
           "status": "Complete"
         },
@@ -3935,7 +3947,7 @@
           "status": "Complete"
         },
         {
-          "version": "v0.3b\u2013b.2",
+          "version": "v0.3b–b.2",
           "title": "Asynchronous scaling and isolation",
           "status": "Complete"
         },
@@ -6285,7 +6297,7 @@
       ],
       "interactive": {
         "title": "Grouped dispatch counts across four evidence scenarios",
-        "unit": "scenario (0\u20133)",
+        "unit": "scenario (0–3)",
         "kind": "lookup",
         "min": 0,
         "max": 3,
@@ -6375,7 +6387,7 @@
         "Testing/logs/v03d3b-model-trace-TF32-gate1.log"
       ],
       "diagram": [
-        "Four matched OFF/ON session pairs, each with PP128\u2013PP1024 and TG128/TG256 workloads",
+        "Four matched OFF/ON session pairs, each with PP128–PP1024 and TG128/TG256 workloads",
         "Smaller prompt batches show modest gains; PP1024 is nearly flat and generation stays near flat",
         "GPU temperature and host system telemetry were sampled; utilisation and transient VRAM remained unavailable"
       ],
@@ -6490,7 +6502,7 @@
         "Testing/validation/validation-v03d3d-20261130-155709/trace-TF32-Q2-on.log"
       ],
       "diagram": [
-        "OFF reference probabilities \u2192 matched OFF/ON/ON/OFF evaluation over 10 corpus chunks",
+        "OFF reference probabilities → matched OFF/ON/ON/OFF evaluation over 10 corpus chunks",
         "Both ON runs pass aggregate limits but show a larger maximum-KL tail",
         "Q2_0 prefill selects grouped-device; one-token decode remains on MMVQ"
       ],
@@ -6628,6 +6640,310 @@
         }
       ],
       "roadmap_note": "Roadmap snapshot, 30 November 2026. Q2_0 implementation and matched numerical research are complete for the tested TF32 prefill scope; research disposition is experimental-only because the maximum-KL tail is repeatedly higher with the feature on. v0.3d.3c remains in progress because memory/context characterisation is incomplete. Combined regression and the remaining Inkling milestones lead to v0.4.5 owner review. The four secondary targets remain blocked until Inkling is accepted."
+    },
+    {
+      "id": "v0-3d-4-nvfp4-q2-factorial",
+      "date": "2026-11-30",
+      "version": "v0.3d.4",
+      "title": "Both grouped GEMM gates pass combined correctness and dispatch checks",
+      "status": "Backend regression and actual dispatch complete for tested scope",
+      "summary": "All four TF32 combinations of NVFP4 and Q2_0 gates passed the same SYCL0 backend catalogue. The combined Inkling trace measured 190 grouped prefill operations out of 192.",
+      "problem": "The NVFP4 and Q2_0 paths had been verified independently, but their simultaneous enablement had not been checked for regressions or actual Inkling dispatch.",
+      "decision": "Run support and correctness separately for both operations in all four switch combinations, then trace the full model with identical TF32, 512-token prefill and decode settings. Leave default gates unset in the OFF/OFF baseline and preserve fallback routes.",
+      "result": "Each configuration passed 117/117 MoE and 24/24 dense backend cases. Measured grouped-prefill totals were 96 with both features OFF, 150 with NVFP4 only, 136 with Q2_0 only and 190 with both. The combined trace contained 54 NVFP4 and 40 Q2_0 grouped-device operations; their 54 and 40 single-token MMVQ operations remained on the same route. Disabled formats used per-expert fallback.",
+      "limitations": "This closes correctness and dispatch for the tested catalogue, not factorial full-model KL, performance, GPU utilisation or transient VRAM. Dispatch counts do not imply throughput or utilisation. NVFP4 remains opt-in after prior generation regressions. Q2_0 remains experimental/default OFF because both ON full-model numerical runs had a higher maximum-KL tail than both OFF runs, while decode and memory checks remain open. The original driver incident is unexplained.",
+      "next": "Continue Inkling-only work with MXFP4 research, then XMX, SYCL Graph, DSpark feasibility, workload and memory optimization, and final numerical/performance/stability regression through the v0.4.5 owner gate.",
+      "evidence": [
+        "Testing/archives/v03d4-factorial-20261130.tar.gz",
+        "Testing/logs/v03d4-summary-20261130.md",
+        "Testing/validation/v03d4-factorial-20261130-r2/manifest.json",
+        "Testing/validation/v03d4-factorial-20261130-r2/trace-summary.jsonl"
+      ],
+      "diagram": [
+        "Four TF32 switch combinations: OFF/OFF, NVFP4 only, Q2_0 only, both ON",
+        "All combinations pass the same 117 MoE and 24 dense backend cases",
+        "The both-ON Inkling trace measures 190/192 grouped prefill operations; dispatch is not a speed measurement"
+      ],
+      "interactive": {
+        "title": "Grouped prefill operations by gate combination",
+        "unit": "gate combination",
+        "kind": "lookup",
+        "min": 0,
+        "max": 3,
+        "step": 1,
+        "default": 0,
+        "labels": [
+          "NVFP4 OFF / Q2_0 OFF",
+          "NVFP4 ON / Q2_0 OFF",
+          "NVFP4 OFF / Q2_0 ON",
+          "NVFP4 ON / Q2_0 ON"
+        ],
+        "series": [
+          {
+            "label": "All grouped-device prefill operations (out of 192)",
+            "value": [
+              96,
+              150,
+              136,
+              190
+            ]
+          },
+          {
+            "label": "NVFP4 grouped-device prefill operations",
+            "value": [
+              0,
+              54,
+              0,
+              54
+            ]
+          },
+          {
+            "label": "Q2_0 grouped-device prefill operations",
+            "value": [
+              0,
+              0,
+              40,
+              40
+            ]
+          }
+        ],
+        "note": "The slider selects one of four measured Inkling traces. Each backend setting passed 117/117 MoE and 24/24 dense tests. Counts show dispatch coverage only, not throughput or GPU utilisation. Both experimental feature gates remain default OFF."
+      },
+      "roadmap": [
+        {
+          "version": "v0.3d.3c",
+          "title": "Performance and memory characterisation",
+          "status": "In progress"
+        },
+        {
+          "version": "v0.3d.3d",
+          "title": "Matched full-model numerical validation",
+          "status": "Complete"
+        },
+        {
+          "version": "v0.3d.3e",
+          "title": "Q2_0 research disposition",
+          "status": "Complete"
+        },
+        {
+          "version": "v0.3d.4",
+          "title": "Combined NVFP4/Q2_0 regression",
+          "status": "Complete"
+        },
+        {
+          "version": "v0.3d.5",
+          "title": "MXFP4 grouped GEMM research",
+          "status": "Planned"
+        },
+        {
+          "version": "v0.3e",
+          "title": "Battlemage XMX optimisation",
+          "status": "Planned"
+        },
+        {
+          "version": "v0.3f",
+          "title": "SYCL Graph compatibility",
+          "status": "Planned"
+        },
+        {
+          "version": "v0.4",
+          "title": "DSpark speculative decoding feasibility",
+          "status": "Planned"
+        },
+        {
+          "version": "v0.4.1",
+          "title": "Inkling CPU/GPU workload optimisation",
+          "status": "Planned"
+        },
+        {
+          "version": "v0.4.2",
+          "title": "Inkling VRAM/RAM/context optimisation",
+          "status": "Planned"
+        },
+        {
+          "version": "v0.4.3",
+          "title": "Review deferred fusion and ESIMD work",
+          "status": "Planned"
+        },
+        {
+          "version": "v0.4.4",
+          "title": "Final numerical, performance and stability regression",
+          "status": "Planned"
+        },
+        {
+          "version": "v0.4.5",
+          "title": "Inkling release-candidate gate",
+          "status": "Planned"
+        },
+        {
+          "version": "v0.5.1",
+          "title": "Gemma-4-12B-it-qat",
+          "status": "Blocked"
+        },
+        {
+          "version": "v0.5.2",
+          "title": "Gemma-4-12b-it-UD",
+          "status": "Blocked"
+        },
+        {
+          "version": "v0.5.3",
+          "title": "Gemma4-26B-A4B",
+          "status": "Blocked"
+        },
+        {
+          "version": "v0.5.4",
+          "title": "Qwen3.8-27B",
+          "status": "Blocked"
+        }
+      ],
+      "roadmap_note": "Roadmap snapshot, 30 November 2026. v0.3d.4 correctness and dispatch passed for the four switch combinations. v0.3d.3c remains in progress while memory/context characterisation is incomplete. Inkling is the only active target through the v0.4.5 owner gate; Gemma-4-12B-it-qat, Gemma-4-12b-it-UD, Gemma4-26B-A4B and Qwen3.8-27B remain queued."
+    },
+    {
+      "id": "v0-3d-5-mxfp4-negative-performance",
+      "date": "2026-11-30",
+      "version": "v0.3d.5",
+      "title": "MXFP4 grouped dispatch works, but isolated latency regresses",
+      "status": "Research complete for tested scope; gate stays experimental and default OFF",
+      "summary": "The TF32 MXFP4 backend catalogue passed 102/102, the three-format NVFP4/Q2_0/MXFP4 catalogue passed 285/285, and Inkling traced both MXFP4 prefill operations to grouped-device when enabled. Two isolated sessions per gate showed a large latency regression at both tested K sizes.",
+      "problem": "The combined NVFP4/Q2_0 Inkling trace left two MXFP4 prefill operations on fallback. Adding them to the grouped path could improve dispatch coverage, but that does not guarantee a faster workload.",
+      "decision": "Add MXFP4 decoding for canonical blocks and reordered SoA weights behind an independent opt-in. Keep the host grouped path and single-token route unchanged. Compare identical TF32 backend and Inkling-shaped cases with the gate OFF and ON, then test all three format gates together.",
+      "result": "With all three gates ON, the full Inkling prefill trace measured 192/192 grouped operations: 54 NVFP4, 40 Q2_0, 2 MXFP4 and 96 existing IQ routes. The MXFP4 decode operations remained reordered MMVQ. Mean isolated latency was 2.071 ms fallback vs 3.948 ms grouped at K=1152, and 2.587 ms vs 7.989 ms at K=2304.",
+      "limitations": "The tested source was subsequently committed locally as 92dcbf1; the binary reports base 3596723 and was built from the identical source delta before commit. The two-session isolated result is a synthetic operation measurement; the tool reports no between-session spread. It is not full-model throughput. Backend correctness covers the tested catalogue only. GPU utilisation and transient VRAM were unavailable, and the monitored run is not an extended stability campaign.",
+      "next": "Proceed to Inkling v0.3e Battlemage XMX optimisation, then the remaining roadmap through the v0.4.5 owner acceptance gate. Keep all four secondary models queued.",
+      "evidence": [
+        "Testing/archives/v03d5-mxfp4-20261130.tar.gz",
+        "v03d5-mxfp4-full-tf32-on-20261130.log",
+        "v03d5-three-format-on-20261130.log",
+        "v03d5-model-three-format-on-20261130.log",
+        "v03d5-mxfp4-perf-off-20261130.log",
+        "v03d5-mxfp4-perf-on-20261130.log",
+        "v03d5-mxfp4-perf-off-r2-20261130.log",
+        "v03d5-mxfp4-perf-on-r2-20261130.log",
+        "v03d5-mxfp4-livegate-off-20261130.log"
+      ],
+      "diagram": [
+        "Gate OFF: the two MXFP4 prefill ops use the existing per-expert fallback; decode uses reordered MMVQ.",
+        "Gate ON: both prefill ops use grouped-device; decode still uses reordered MMVQ.",
+        "Three-format Inkling trace: 192/192 prefill ops route through grouped-device, while isolated MXFP4 timings regress at both tested K sizes."
+      ],
+      "interactive": {
+        "title": "MXFP4 isolated latency by K size",
+        "unit": "ms per MUL_MAT_ID run",
+        "kind": "lookup",
+        "min": 0,
+        "max": 1,
+        "step": 1,
+        "default": 0,
+        "labels": [
+          "K=1152",
+          "K=2304"
+        ],
+        "series": [
+          {
+            "label": "Per-expert fallback mean",
+            "value": [
+              2.07111,
+              2.586585
+            ]
+          },
+          {
+            "label": "Grouped-device mean",
+            "value": [
+              3.948155,
+              7.989045
+            ]
+          }
+        ],
+        "note": "Measured TF32 means from two perf invocations per gate, same Inkling-shaped operation (n=64, M=2304, 128 experts, 8 selected). Values are milliseconds per operation. The control compares isolated synthetic latency, not full-model throughput. Source: archived per-run logs; no between-session spread was reported."
+      },
+      "roadmap": [
+        {
+          "version": "v0.3d.3c",
+          "title": "Performance and memory characterisation",
+          "status": "In progress"
+        },
+        {
+          "version": "v0.3d.3d",
+          "title": "Matched full-model numerical validation",
+          "status": "Complete"
+        },
+        {
+          "version": "v0.3d.3e",
+          "title": "Q2_0 research disposition",
+          "status": "Complete"
+        },
+        {
+          "version": "v0.3d.4",
+          "title": "Combined NVFP4/Q2_0 regression",
+          "status": "Complete"
+        },
+        {
+          "version": "v0.3d.5",
+          "title": "MXFP4 grouped GEMM research",
+          "status": "Complete"
+        },
+        {
+          "version": "v0.3e",
+          "title": "Battlemage XMX optimisation",
+          "status": "Planned"
+        },
+        {
+          "version": "v0.3f",
+          "title": "SYCL Graph compatibility",
+          "status": "Planned"
+        },
+        {
+          "version": "v0.4",
+          "title": "DSpark speculative decoding feasibility",
+          "status": "Planned"
+        },
+        {
+          "version": "v0.4.1",
+          "title": "Inkling CPU/GPU workload optimisation",
+          "status": "Planned"
+        },
+        {
+          "version": "v0.4.2",
+          "title": "Inkling VRAM/RAM/context optimisation",
+          "status": "Planned"
+        },
+        {
+          "version": "v0.4.3",
+          "title": "Review deferred fusion and ESIMD work",
+          "status": "Planned"
+        },
+        {
+          "version": "v0.4.4",
+          "title": "Final numerical, performance and stability regression",
+          "status": "Planned"
+        },
+        {
+          "version": "v0.4.5",
+          "title": "Inkling release-candidate gate",
+          "status": "Planned"
+        },
+        {
+          "version": "v0.5.1",
+          "title": "Gemma-4-12B-it-qat",
+          "status": "Blocked"
+        },
+        {
+          "version": "v0.5.2",
+          "title": "Gemma-4-12b-it-UD",
+          "status": "Blocked"
+        },
+        {
+          "version": "v0.5.3",
+          "title": "Gemma4-26B-A4B",
+          "status": "Blocked"
+        },
+        {
+          "version": "v0.5.4",
+          "title": "Qwen3.8-27B",
+          "status": "Blocked"
+        }
+      ],
+      "roadmap_note": "Dated roadmap snapshot: 30 November 2026. v0.3d.5 is complete as a negative isolated-performance experiment; the opt-in remains OFF. v0.3d.3c memory characterisation and later Inkling milestones remain incomplete. The four secondary models remain blocked until the owner accepts the v0.4.5 Inkling gate."
     }
   ],
   "archive_inventory": [
@@ -6804,6 +7120,12 @@
       "sha256": "a732b1c977e6f50e7fc5b481e721d69edfe31f709c808eee5488dcdbbbc157fc",
       "members": 26,
       "kind": "Results / monitored numerical validation"
+    },
+    {
+      "name": "v03d4-factorial-20261130.tar.gz",
+      "kind": "backend correctness and dispatch traces",
+      "members": 23,
+      "sha256": "12b5010664d62734381db6d1a2e67fdf1aefb33fd2d9c6b20961dc8af5608a75"
     }
   ],
   "benchmark_records": [
@@ -11348,6 +11670,94 @@
       "gate": "ON",
       "precision": "TF32",
       "nvfp4_gate": 0
+    },
+    {
+      "archive": "v03d5-mxfp4-20261130.tar.gz",
+      "file": "v03d5-mxfp4-perf-off-20261130.log",
+      "repetitions": 481,
+      "us": 2106.46,
+      "operation": "MUL_MAT_ID(type_a=mxfp4,type_b=f32,n_mats=128,n_used=8,b=0,m=2304,n=64,k=1152,m_v=0,ids_offset=0,skip=0,scale_gran=1,scale_view=0)",
+      "gate": "OFF",
+      "precision": "TF32",
+      "nvfp4_gate": 0,
+      "mxfp4_gate": 0
+    },
+    {
+      "archive": "v03d5-mxfp4-20261130.tar.gz",
+      "file": "v03d5-mxfp4-perf-on-20261130.log",
+      "repetitions": 259,
+      "us": 3975.3,
+      "operation": "MUL_MAT_ID(type_a=mxfp4,type_b=f32,n_mats=128,n_used=8,b=0,m=2304,n=64,k=1152,m_v=0,ids_offset=0,skip=0,scale_gran=1,scale_view=0)",
+      "gate": "ON",
+      "precision": "TF32",
+      "nvfp4_gate": 0,
+      "mxfp4_gate": 1
+    },
+    {
+      "archive": "v03d5-mxfp4-20261130.tar.gz",
+      "file": "v03d5-mxfp4-perf-on-r2-20261130.log",
+      "repetitions": 259,
+      "us": 3921.01,
+      "operation": "MUL_MAT_ID(type_a=mxfp4,type_b=f32,n_mats=128,n_used=8,b=0,m=2304,n=64,k=1152,m_v=0,ids_offset=0,skip=0,scale_gran=1,scale_view=0)",
+      "gate": "ON",
+      "precision": "TF32",
+      "nvfp4_gate": 0,
+      "mxfp4_gate": 1
+    },
+    {
+      "archive": "v03d5-mxfp4-20261130.tar.gz",
+      "file": "v03d5-mxfp4-perf-off-r2-20261130.log",
+      "repetitions": 518,
+      "us": 2035.76,
+      "operation": "MUL_MAT_ID(type_a=mxfp4,type_b=f32,n_mats=128,n_used=8,b=0,m=2304,n=64,k=1152,m_v=0,ids_offset=0,skip=0,scale_gran=1,scale_view=0)",
+      "gate": "OFF",
+      "precision": "TF32",
+      "nvfp4_gate": 0,
+      "mxfp4_gate": 0
+    },
+    {
+      "archive": "v03d5-mxfp4-20261130.tar.gz",
+      "file": "v03d5-mxfp4-perf-off-20261130.log",
+      "repetitions": 399,
+      "us": 2569.6,
+      "operation": "MUL_MAT_ID(type_a=mxfp4,type_b=f32,n_mats=128,n_used=8,b=0,m=2304,n=64,k=2304,m_v=0,ids_offset=0,skip=0,scale_gran=1,scale_view=0)",
+      "gate": "OFF",
+      "precision": "TF32",
+      "nvfp4_gate": 0,
+      "mxfp4_gate": 0
+    },
+    {
+      "archive": "v03d5-mxfp4-20261130.tar.gz",
+      "file": "v03d5-mxfp4-perf-on-20261130.log",
+      "repetitions": 133,
+      "us": 7957.71,
+      "operation": "MUL_MAT_ID(type_a=mxfp4,type_b=f32,n_mats=128,n_used=8,b=0,m=2304,n=64,k=2304,m_v=0,ids_offset=0,skip=0,scale_gran=1,scale_view=0)",
+      "gate": "ON",
+      "precision": "TF32",
+      "nvfp4_gate": 0,
+      "mxfp4_gate": 1
+    },
+    {
+      "archive": "v03d5-mxfp4-20261130.tar.gz",
+      "file": "v03d5-mxfp4-perf-on-r2-20261130.log",
+      "repetitions": 133,
+      "us": 8020.38,
+      "operation": "MUL_MAT_ID(type_a=mxfp4,type_b=f32,n_mats=128,n_used=8,b=0,m=2304,n=64,k=2304,m_v=0,ids_offset=0,skip=0,scale_gran=1,scale_view=0)",
+      "gate": "ON",
+      "precision": "TF32",
+      "nvfp4_gate": 0,
+      "mxfp4_gate": 1
+    },
+    {
+      "archive": "v03d5-mxfp4-20261130.tar.gz",
+      "file": "v03d5-mxfp4-perf-off-r2-20261130.log",
+      "repetitions": 399,
+      "us": 2603.57,
+      "operation": "MUL_MAT_ID(type_a=mxfp4,type_b=f32,n_mats=128,n_used=8,b=0,m=2304,n=64,k=2304,m_v=0,ids_offset=0,skip=0,scale_gran=1,scale_view=0)",
+      "gate": "OFF",
+      "precision": "TF32",
+      "nvfp4_gate": 0,
+      "mxfp4_gate": 0
     }
   ],
   "kl_records": [
@@ -12363,6 +12773,83 @@
       "file": "validation/validation-v03d2a/dispatch-F32-grouped0.log",
       "passed": 1,
       "total": 1
+    },
+    {
+      "archive": "v03d4-factorial-20261130.tar.gz",
+      "file": "default-00-test-MUL_MAT_ID.log",
+      "passed": 117,
+      "total": 117,
+      "switches": "default-00"
+    },
+    {
+      "archive": "v03d4-factorial-20261130.tar.gz",
+      "file": "default-00-test-MUL_MAT.log",
+      "passed": 24,
+      "total": 24,
+      "switches": "default-00"
+    },
+    {
+      "archive": "v03d4-factorial-20261130.tar.gz",
+      "file": "nvfp4-10-test-MUL_MAT_ID.log",
+      "passed": 117,
+      "total": 117,
+      "switches": "nvfp4-10"
+    },
+    {
+      "archive": "v03d4-factorial-20261130.tar.gz",
+      "file": "nvfp4-10-test-MUL_MAT.log",
+      "passed": 24,
+      "total": 24,
+      "switches": "nvfp4-10"
+    },
+    {
+      "archive": "v03d4-factorial-20261130.tar.gz",
+      "file": "q2-01-test-MUL_MAT_ID.log",
+      "passed": 117,
+      "total": 117,
+      "switches": "q2-01"
+    },
+    {
+      "archive": "v03d4-factorial-20261130.tar.gz",
+      "file": "q2-01-test-MUL_MAT.log",
+      "passed": 24,
+      "total": 24,
+      "switches": "q2-01"
+    },
+    {
+      "archive": "v03d4-factorial-20261130.tar.gz",
+      "file": "combined-11-test-MUL_MAT_ID.log",
+      "passed": 117,
+      "total": 117,
+      "switches": "combined-11"
+    },
+    {
+      "archive": "v03d4-factorial-20261130.tar.gz",
+      "file": "combined-11-test-MUL_MAT.log",
+      "passed": 24,
+      "total": 24,
+      "switches": "combined-11"
+    },
+    {
+      "archive": "v03d5-mxfp4-20261130.tar.gz",
+      "file": "v03d5-mxfp4-full-tf32-on-20261130.log",
+      "passed": 102,
+      "total": 102,
+      "switches": "MXFP4 ON; TF32"
+    },
+    {
+      "archive": "v03d5-mxfp4-20261130.tar.gz",
+      "file": "v03d5-three-format-on-20261130.log",
+      "passed": 285,
+      "total": 285,
+      "switches": "NVFP4/Q2_0/MXFP4 ON; TF32"
+    },
+    {
+      "archive": "v03d5-mxfp4-20261130.tar.gz",
+      "file": "v03d5-mxfp4-livegate-off-20261130.log",
+      "passed": 2,
+      "total": 2,
+      "switches": "MXFP4 OFF; TF32; Inkling shapes"
     }
   ],
   "comparisons": [
@@ -13382,5 +13869,107 @@
       "The observed gate-on maximum KL is materially larger than either OFF maximum and remains an open review item."
     ],
     "disposition": "Experimental only; default OFF. Aggregate thresholds passed, but both Q2_0 ON runs had a larger maximum-KL tail than both OFF runs. GPU memory, fixed-token decode and other-precision checks remain open."
+  },
+  "mxfp4_research": {
+    "date": "2026-11-30",
+    "build_commit": "3596723 (binary base; build used the same source delta before the local commit)",
+    "precision": "TF32",
+    "model": "Inkling 2 Mini UD Q2_K_XL",
+    "device": "Intel Arc B580 / SYCL Level Zero",
+    "gate": "GGML_SYCL_MXFP4_GROUPED_GEMM",
+    "default": "OFF",
+    "scope": "Backend correctness, actual dispatch and isolated synthetic operation timing; no full-model performance comparison.",
+    "backend_tests": {
+      "mxfp4_on": {
+        "passed": 102,
+        "total": 102
+      },
+      "three_format_on": {
+        "passed": 285,
+        "total": 285
+      },
+      "mxfp4_off_inkling_shapes": {
+        "passed": 2,
+        "total": 2,
+        "dispatch": "per-expert-prefill fallback"
+      }
+    },
+    "dispatch": {
+      "mxfp4_prefill_ops": 2,
+      "mxfp4_decode_ops": "2 stayed on reordered MMVQ",
+      "all_three_grouped_prefill": 192,
+      "nvfp4_grouped_prefill": 54,
+      "q2_0_grouped_prefill": 40,
+      "mxfp4_grouped_prefill": 2,
+      "iq_grouped_prefill": 96
+    },
+    "isolated_perf": {
+      "sessions_per_gate": 2,
+      "n_tokens": 64,
+      "M": 2304,
+      "experts": 128,
+      "selected_experts": 8,
+      "timing_unit": "ms/run",
+      "workloads": {
+        "K1152": {
+          "fallback": [
+            2.10646,
+            2.03576
+          ],
+          "grouped": [
+            3.9753,
+            3.92101
+          ],
+          "fallback_mean": 2.07111,
+          "grouped_mean": 3.948155,
+          "latency_change_pct": 90.6299,
+          "internal_run_counts": {
+            "fallback": [
+              481,
+              518
+            ],
+            "grouped": [
+              259,
+              259
+            ]
+          }
+        },
+        "K2304": {
+          "fallback": [
+            2.5696,
+            2.60357
+          ],
+          "grouped": [
+            7.95771,
+            8.02038
+          ],
+          "fallback_mean": 2.586585,
+          "grouped_mean": 7.989045,
+          "latency_change_pct": 208.8646,
+          "internal_run_counts": {
+            "fallback": [
+              399,
+              399
+            ],
+            "grouped": [
+              133,
+              133
+            ]
+          }
+        }
+      },
+      "spread": "The perf utility reports internal iteration counts and mean latency but no between-session spread."
+    },
+    "disposition": "Negative isolated performance result. Retain the implementation only behind its independent opt-in for further research; default OFF and exclude from recommended release profiles.",
+    "evidence_archive": "v03d5-mxfp4-20261130.tar.gz",
+    "summary": "Testing/logs/v03d5-mxfp4-summary-20261130.md",
+    "limitations": [
+      "Only the Inkling target and Intel Arc B580 were tested.",
+      "Two isolated sessions per gate; the timing utility does not report between-session spread.",
+      "Full-model traces establish dispatch only, not full-model throughput.",
+      "GPU utilisation and transient VRAM were unavailable.",
+      "No fixed-token decode numerical comparison or extended stability claim was made."
+    ],
+    "source_commit": "92dcbf1"
   }
 }

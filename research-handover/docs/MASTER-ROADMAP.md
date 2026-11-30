@@ -19,8 +19,8 @@ Status as of 30 November 2026. This supersedes abbreviated roadmap references in
 | v0.3d.3c | Isolated/full-model performance and memory | In progress; performance measured, GPU memory characterization incomplete |
 | v0.3d.3d | Matched full-model numerical validation | Complete for TF32 batched prefill; aggregate limits pass, repeated max-KL tail remains under review |
 | v0.3d.3e | Research disposition | Complete; Q2_0 remains experimental and default OFF |
-| v0.3d.4 | Combined NVFP4/Q2_0 factorial regression | Pending |
-| v0.3d.5 | MXFP4 grouped GEMM research | Pending |
+| v0.3d.4 | Combined NVFP4/Q2_0 factorial regression | Complete for tested backend correctness and traced dispatch |
+| v0.3d.5 | MXFP4 grouped GEMM research | Complete; negative isolated performance, experimental gate remains default OFF |
 | v0.3e | Battlemage XMX optimisation | Pending |
 | v0.3f | SYCL Graph compatibility | Pending |
 | v0.4 | DSpark speculative decoding feasibility | Pending |
@@ -30,7 +30,7 @@ Status as of 30 November 2026. This supersedes abbreviated roadmap references in
 | v0.4.4 | Final numerical, performance and stability regression | Pending |
 | v0.4.5 | Inkling optimised release candidate | Pending; gate to phase 2 |
 
-In matched TF32 Inkling prefill traces with NVFP4 OFF, grouped dispatch was 96/192 with Q2_0 OFF and 136/192 with Q2_0 ON. An earlier separate NVFP4-ON trace recorded 150/192. Combined NVFP4/Q2_0 coverage of 190/192 remains a projection until the factorial trace; MXFP4 accounts for the remaining two in that earlier trace. Dispatch counts are not throughput or utilisation. Negative or infeasible research outcomes may close individual experiments with evidence; unresolved release-blocking stability/correctness defects cannot be waived silently. See INKLING-ACCEPTANCE.md.
+In the completed v0.3d.4 TF32 factorial traces, grouped dispatch was 96/192 with both gates OFF, 150/192 with NVFP4 only, 136/192 with Q2_0 only, and 190/192 with both. MXFP4 uses fallback for the remaining two operations. Dispatch counts are not throughput or utilisation. Negative or infeasible research outcomes may close individual experiments with evidence; unresolved release-blocking stability/correctness defects cannot be waived silently. See INKLING-ACCEPTANCE.md.
 
 The v0.3d.3c performance run completed on 30 November 2026 with the monitored kernel journal live. Four counterbalanced sessions per gate showed mixed isolated results: n=1 controls were near flat; at n=64,k=2304, Q2_0 ON latency was 35.32% higher (paired sample SD 1.11%). At n=64,k=1152, one OFF session was a severe 17.77 ms outlier versus roughly 3.0 ms in most sessions. Keep it in the record: paired means make ON appear faster, while medians show ON latency 8.88% higher and variability is high.
 
@@ -53,3 +53,15 @@ Use MODEL-SUPPORT-MATRIX.md. These names are user-supplied target labels, not in
 ## Phase 3 — General backend
 
 v0.6 cross-model CPU/GPU workload optimisation; v0.7 cross-model memory/context; v0.8 model/hardware-specific tuning; v0.9 reliability and compatibility testing; v1.0 production release candidate. Keep conservative fallbacks and independent experimental gates. Update all five research site pages, shared dataset, dated devlog and interactive roadmap every material update; public deployment requires approval.
+
+
+### v0.3d.4 combined regression - 30 November 2026
+
+The TF32 factorial regression covered NVFP4/Q2_0 OFF/OFF, ON/OFF, OFF/ON and ON/ON. Each configuration passed 117/117 MoE (`MUL_MAT_ID`) and 24/24 dense (`MUL_MAT`) backend cases on SYCL0. Full-model traces measured 96, 150, 136 and 190 grouped prefill operations in that order. With both gates enabled, 54 NVFP4 and 40 Q2_0 operations used grouped-device; their 54 and 40 single-token routes remained MMVQ. The two remaining MXFP4 operations fell back. This closes backend correctness and traced dispatch only; no factorial KL or performance acceptance was run. See `Testing/logs/v03d4-summary-20261130.md` and `Testing/archives/v03d4-factorial-20261130.tar.gz`.
+
+
+### v0.3d.5 MXFP4 grouped GEMM research — 30 November 2026
+
+The corrected MXFP4 decoder and reordered SoA layout built successfully. Initial F32-mode attempts used fallback by design; the TF32 trace exposed a stale cached opt-in, which was corrected to read the runtime value. Matched Inkling cases passed 2/2 OFF on fallback and 2/2 ON on grouped-device. The SYCL0 MXFP4 backend catalogue passed 102/102 with the gate enabled; the combined NVFP4/Q2_0/MXFP4 catalogue passed 285/285. Matched Inkling traces confirmed 2 MXFP4 prefill operations fall back when disabled and use `grouped-device` when enabled; decode remained reordered MMVQ. With all three format gates enabled, the Inkling trace covered 192/192 grouped prefill operations.
+
+Isolated TF32 timing was negative in two independent runs per gate. At n=64, M=2304, 128 experts/8 selected, grouped latency averaged 3.948 ms vs 2.071 ms fallback for K=1152 (+90.63%) and 7.989 ms vs 2.587 ms for K=2304 (+208.86%). Keep the independent `GGML_SYCL_MXFP4_GROUPED_GEMM` opt-in default OFF; the measured dispatch benefit is coverage only and does not justify enabling this slower path. This does not establish full-model performance, GPU utilisation, transient VRAM or extended stability. Evidence: `Testing/logs/v03d5-mxfp4-summary-20261130.md`, archive `Testing/archives/v03d5-mxfp4-20261130.tar.gz` (SHA-256 `2edcad911e02959f6caf3d128ed39e38a4893cdb7989db22c05e1e4e2291191e`). Continue with v0.3e Battlemage XMX optimisation; only Inkling is active.

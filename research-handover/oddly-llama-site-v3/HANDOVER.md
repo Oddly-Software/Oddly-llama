@@ -1,6 +1,18 @@
+# Local site handover — 30 November 2026
+
+Latest snapshot: v0.3d.5 MXFP4 grouped GEMM research is complete for the tested scope. Backend correctness and three-format combined dispatch passed; isolated grouped latency was slower at both Inkling shapes, so the gate stays experimental/default OFF. The site stores the measured two-session timing comparison and a dated roadmap through the v0.4.5 owner gate. Inkling remains the only active target; four secondary models are queued.
+
+The site is local and undeployed. Raw logs and the source archive remain in `Testing/`; the public-facing dataset contains summaries and relative evidence labels only. Follow `docs/PUBLISHING.md` for rebuild/check.
+
 ## Initial local visual check - 30 November 2026
 
 The initial five-page render used Brave headless at 1280x1200 and 400x1000; its screenshots are retained locally in `Testing/validation/v03d3-site/`. A stale dense-test status in `site.js` was corrected after visual review. These screenshots cover the initial viewport only. Later current renders and slider keyboard checks are documented below. Full keyboard, screen-reader and accessibility review remain outstanding. Official brand assets were not supplied with the archived site, so provisional styling remains. No deployment occurred.
+
+## Latest site data update - v0.3d.4 - 30 November 2026
+
+The bundled checker passed all five pages and 35 journal entries; generated data schema and JavaScript syntax passed. Current browser screenshots, keyboard behavior and accessibility are unverified. The desktop Brave session was left undisturbed; prior isolated headless capture attempts timed out.
+
+The shared snapshot now records all four NVFP4/Q2_0 TF32 backend combinations (117/117 MoE and 24/24 dense each), measured 96/150/136/190 grouped-prefill dispatch counts, and v0.3d.4 archive provenance. A devlog entry contains a four-state interactive lookup and dated roadmap through v0.4.5; secondary targets remain blocked. The live report and showcase copy reflect this limited correctness/dispatch result. No timing or quality claim was added. Rebuild with `python3 build.py`; run the bundled checker. The site remains local and undeployed.
 
 # Oddly Llama research handover - 30 November 2026
 
