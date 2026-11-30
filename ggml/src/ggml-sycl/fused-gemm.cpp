@@ -380,6 +380,20 @@ static __dpct_inline__ void fg_stage_a(const block_q2_0 * __restrict__ xrow, con
 }
 
 template <typename E>
+static __dpct_inline__ void fg_stage_a(const block_mxfp4 * __restrict__ xrow, const int kb, typename E::pair * a) {
+    static_assert(QK_MXFP4 == 32 && FG_BK == QK_MXFP4);
+    const block_mxfp4 & blk = xrow[kb];
+    const float d = ggml_sycl_e8m0_to_fp32(blk.e) * 0.5f;
+#pragma unroll
+    for (int j = 0; j < QK_MXFP4 / 4; ++j) {
+        const uint8_t q0 = blk.qs[2 * j];
+        const uint8_t q1 = blk.qs[2 * j + 1];
+        a[j] = E::make(d * kvalues_mxfp4[q0 & 0xf], d * kvalues_mxfp4[q1 & 0xf]);
+        a[QK_MXFP4 / 4 + j] = E::make(d * kvalues_mxfp4[q0 >> 4], d * kvalues_mxfp4[q1 >> 4]);
+    }
+}
+
+template <typename E>
 static __dpct_inline__ void fg_stage_a(const block_iq4_nl * __restrict__ xrow, const int kb, typename E::pair * a) {
     const block_iq4_nl blk = xrow[kb];
     const float        d   = (float) blk.d;
@@ -427,6 +441,7 @@ static __dpct_inline__ void fg_stage_a(const block_iq3_s * __restrict__ xrow, co
 template <typename block_q_t> struct fg_block_traits;
 template <> struct fg_block_traits<block_nvfp4>  { static constexpr int qk = QK_NVFP4; };
 template <> struct fg_block_traits<block_q2_0>   { static constexpr int qk = QK2_0; };
+template <> struct fg_block_traits<block_mxfp4>  { static constexpr int qk = QK_MXFP4; };
 template <> struct fg_block_traits<block_iq4_nl> { static constexpr int qk = QK4_NL; };
 template <> struct fg_block_traits<block_iq3_s>  { static constexpr int qk = QK_K; };
 template <> struct fg_block_traits<block_iq3_xxs> { static constexpr int qk = QK_K; };
@@ -780,6 +795,24 @@ template <> struct fg_soa<block_q8_0> {
     }
 };
 
+template <> struct fg_soa<block_mxfp4> {
+    static constexpr bool supported = true;
+    // [qs][e], one 32-value E2M1 block per 17-byte MXFP4 block.
+    template <typename E>
+    static __dpct_inline__ void stage(const uint8_t * x, const size_t nblocks, const size_t ib, const int,
+                                      typename E::pair * a) {
+        const uint8_t * qs = x + ib * (QK_MXFP4 / 2);
+        const float d = ggml_sycl_e8m0_to_fp32(x[nblocks * (QK_MXFP4 / 2) + ib]) * 0.5f;
+#pragma unroll
+        for (int j = 0; j < QK_MXFP4 / 4; ++j) {
+            const uint8_t q0 = qs[2 * j];
+            const uint8_t q1 = qs[2 * j + 1];
+            a[j] = E::make(d * kvalues_mxfp4[q0 & 0xf], d * kvalues_mxfp4[q1 & 0xf]);
+            a[QK_MXFP4 / 4 + j] = E::make(d * kvalues_mxfp4[q0 >> 4], d * kvalues_mxfp4[q1 >> 4]);
+        }
+    }
+};
+
 template <> struct fg_soa<block_q2_K> {
     static constexpr bool supported = true;
 
@@ -1098,7 +1131,7 @@ static void grouped_gemm_pack_b(const float * y, typename S::tsb * packed, const
 // q8_0 and the k-quants take only the grouped path. The plain kernel decodes A again for every BN columns
 // of a dense batch, and for these formats that costs more than the one dequantization of the library GEMM.
 template <typename T> static constexpr bool fg_plain_ok() {
-    return !std::is_same_v<T, block_nvfp4> && !std::is_same_v<T, block_q2_0> && !std::is_same_v<T, block_q8_0> && !std::is_same_v<T, block_q2_K> && !std::is_same_v<T, block_q3_K> &&
+    return !std::is_same_v<T, block_nvfp4> && !std::is_same_v<T, block_q2_0> && !std::is_same_v<T, block_mxfp4> && !std::is_same_v<T, block_q8_0> && !std::is_same_v<T, block_q2_K> && !std::is_same_v<T, block_q3_K> &&
            !std::is_same_v<T, block_q4_K> && !std::is_same_v<T, block_q5_K> &&
            !std::is_same_v<T, block_q6_K>;
 }
@@ -1125,6 +1158,7 @@ template <typename F> static bool fg_visit_type(ggml_type type, bool reordered, 
     switch (type) {
         case GGML_TYPE_NVFP4:   return fg_visit_layout<block_nvfp4>(reordered, f);
         case GGML_TYPE_Q2_0:    return fg_visit_layout<block_q2_0>(reordered, f);
+        case GGML_TYPE_MXFP4:   return fg_visit_layout<block_mxfp4>(reordered, f);
         case GGML_TYPE_IQ4_NL:  return fg_visit_layout<block_iq4_nl>(reordered, f);
         case GGML_TYPE_IQ3_S:   return fg_visit_layout<block_iq3_s>(reordered, f);
         case GGML_TYPE_IQ4_XS:  return fg_visit_layout<block_iq4_xs>(reordered, f);
@@ -1286,8 +1320,8 @@ bool ggml_sycl_grouped_dequant_gemm(ggml_type src0_type, bool reordered, const v
                                     const int64_t * expert_row_offsets, int64_t n_as, int64_t M, int64_t K,
                                     int64_t total_rows, std::vector<ggml_sycl_grouped_gemm_tile> & tiles,
                                     ggml_sycl_pool & pool, dpct::queue_ptr stream) {
-    // v0.3d.2a only enables NVFP4 on the device-scheduled path.
-    if (src0_type == GGML_TYPE_NVFP4 || src0_type == GGML_TYPE_Q2_0) {
+    // NVFP4, Q2_0 and MXFP4 use independent opt-in gates on the device-scheduled path.
+    if (src0_type == GGML_TYPE_NVFP4 || src0_type == GGML_TYPE_Q2_0 || src0_type == GGML_TYPE_MXFP4) {
         return false;
     }
     int64_t n_active = 0;
@@ -1506,6 +1540,17 @@ bool ggml_sycl_grouped_dequant_gemm_device_supported(ggml_type src0_type, bool r
             return value && value[0] == '1' && value[1] == '\0';
         }();
         if (!q2_enabled || reordered || n_tokens == 1 || !stream->is_in_order()) {
+            return false;
+        }
+    }
+    if (src0_type == GGML_TYPE_MXFP4) {
+        const char * value = std::getenv("GGML_SYCL_MXFP4_GROUPED_GEMM");
+        const bool enabled = value && value[0] == '1' && value[1] == '\0';
+        if (std::getenv("GGML_SYCL_TRACE_MMID")) {
+            GGML_LOG_INFO("[mmid-mxfp4-gate] enabled=%d value=%s reordered=%d tokens=%lld in_order=%d\n", int(enabled),
+                          value ? value : "<unset>", int(reordered), (long long) n_tokens, int(stream->is_in_order()));
+        }
+        if (!enabled || n_tokens == 1 || !stream->is_in_order()) {
             return false;
         }
     }

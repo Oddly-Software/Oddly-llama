@@ -13549,6 +13549,10 @@ static std::vector<std::unique_ptr<test_case>> make_test_cases_eval() {
             test_cases.emplace_back(new test_mul_mat_id(type, GGML_TYPE_F32, 128, 8, false,
                 2304, n, 1152, 0, false, false, 1));
         }
+        for (int64_t k : {1152, 2304}) {
+            test_cases.emplace_back(new test_mul_mat_id(GGML_TYPE_MXFP4, GGML_TYPE_F32, 128, 8, false,
+                2304, n, k, 0, false, false, 1));
+        }
         test_cases.emplace_back(new test_mul_mat_id(GGML_TYPE_Q2_0, GGML_TYPE_F32, 128, 8, false,
             2304, n, 2304, 0, false, false, 1));
     }
@@ -15523,11 +15527,15 @@ static std::vector<std::unique_ptr<test_case>> make_test_cases_eval() {
 static std::vector<std::unique_ptr<test_case>> make_test_cases_perf() {
     std::vector<std::unique_ptr<test_case>> test_cases;
 
-    // Inkling NVFP4 down projection: decode and batched negative control.
-    // Match the existing correctness cases, including external per-expert scales.
+    // Inkling FP4 and Q2_0 expert projections: decode and batched prefill controls.
+    // Match the correctness cases, including external per-expert scales.
     for (int64_t n : {1, 64}) {
         test_cases.emplace_back(new test_mul_mat_id(GGML_TYPE_NVFP4, GGML_TYPE_F32, 128, 8, false,
             2304, n, 1152, 0, false, false, 1));
+        for (int64_t k : {1152, 2304}) {
+            test_cases.emplace_back(new test_mul_mat_id(GGML_TYPE_MXFP4, GGML_TYPE_F32, 128, 8, false,
+                2304, n, k, 0, false, false, 1));
+        }
         for (int64_t k : {1152, 2304}) {
             test_cases.emplace_back(new test_mul_mat_id(GGML_TYPE_Q2_0, GGML_TYPE_F32, 128, 8, false,
                 2304, n, k, 0, false, false, 1));
