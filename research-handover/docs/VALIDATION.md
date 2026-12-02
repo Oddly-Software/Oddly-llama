@@ -83,13 +83,32 @@ The harness enumerated the B580 and skipped SYCL0; all four n=1 cases ran on the
 "$BIN/test-backend-ops" perf -b CPU -o MUL_MAT_ID -p 'type_a=(iq1_s|iq2_xxs|iq2_xs|iq2_s),.*n_mats=128,.*n=1,.*k=2304,.*scale_gran=1'
 ```
 
-The filtered performance mode selected all four corresponding n=1 cases on CPU; SYCL0 was skipped. The harness's CPU timings are retained in the log but excluded from the XMX findings. No GPU support, correctness, dispatch or timing tests have run for the new performance cases. The later performance comparison should retain n=1 as the route control and use n=64 for prefill. Existing device-query logs report B580 mask `0x6f`: the TF32 and BF16 modes each have one listed joint-matrix shape, while F16 has multiple listed shapes. GPU validation is pending a readable live kernel monitor. These build and CPU checks do not establish XMX performance or numerical acceptance. Outputs: `Testing/logs/v03e-xmx-iq-cpu-fixture-n1-20261130.log`, `Testing/logs/v03e-xmx-iq-cpu-fixture-n64-20261130.log` and `Testing/logs/v03e-xmx-iq-perf-catalog-cpu-n1-20261130.log`.
+The filtered performance mode selected all four corresponding n=1 cases on CPU; SYCL0 was skipped. The harness's CPU timings are retained in the log but excluded from the XMX findings. No GPU support or correctness run is recorded in this section; the GPU comparison that followed is in the F16 joint-matrix section below. The comparison retained n=1 as the route control and used n=64 for prefill. Existing device-query logs report B580 mask `0x6f`: the TF32 and BF16 modes each have one listed joint-matrix shape, while F16 has multiple listed shapes. These build and CPU checks do not establish XMX performance or numerical acceptance. Outputs: `Testing/logs/v03e-xmx-iq-cpu-fixture-n1-20261130.log`, `Testing/logs/v03e-xmx-iq-cpu-fixture-n64-20261130.log` and `Testing/logs/v03e-xmx-iq-perf-catalog-cpu-n1-20261130.log`.
 
-#### Planned F16 joint-matrix comparison (not run)
+#### F16 joint-matrix comparison - executed 2 to 3 December 2026
 
 On the recorded B580 availability mask `0x6f`, the F16 alternatives are combination 0 (`8x16x16`, subgroup 16) and combination 1 (`16x16x16`, subgroup 16). `GGML_SYCL_XMX_GATHER_SHAPES=1` allows only combination 0; value `2` allows only combination 1. Keep `GGML_SYCL_DYNAMIC_PRECISION=F16` for both and set `GGML_SYCL_MMID_ESIMD=0`; the latter disables ESIMD selection/remapping for grouped GEMM, so the shape mask isolates the joint-matrix candidate. Do not use `GGML_SYCL_ENABLE_ESIMD` as the sole control: the grouped path also checks `GGML_SYCL_MMID_ESIMD`.
 
-Once a readable live kernel monitor is available, run support and CPU-comparison correctness for each mask with the exact Inkling n=1/n=64 filter below, then trace and verify `fg_pick_combo` selects the requested tile, n=1 remains on MMVQ and n=64 uses `grouped-device`. Do not time a setting that fails correctness or dispatch.
+A readable kernel monitor was started for this campaign, and support, correctness, dispatch and timing ran on the B580. `build-b580-v03d3-current` was unchanged from the 30 November IQ catalogue build; `tests/test-backend-ops.cpp` predates the binary. `Testing/scripts/v03e-xmx-iq-f16-tile-campaign.sh` drives the eight sessions and `Testing/scripts/v03e-xmx-iq-f16-tile-summary.py` reads them; run the campaign script with `bash`, not under `set -u`, because oneAPI `setvars.sh` reads unset variables such as `OCL_ICD_FILENAMES` and aborts with status 127.
+
+Results:
+
+- Support: all eight filtered cases reported `SUPPORTED` on SYCL0 under both masks.
+- Correctness and dispatch: 8/8 passed under each mask. The trace reported `XMX dequant-GEMM combinations available 0x6f, allowed 0x1` with `f16xf16 8x16x16 sg16` for mask 1, and `allowed 0x2` with `f16xf16 16x16x16 sg16` for mask 2. All four IQ types routed `grouped-device` at n=64, and all four n=1 controls routed `mmvq` in both runs.
+- Default selection: with `GGML_SYCL_XMX_GATHER_SHAPES` at the shipped `0xff`, `fg_pick_combo` chose combination 0 (`8x16x16`). The default F16 F32-src1 path therefore already uses the smaller tile.
+
+Timing used n=64 only, four independent sessions per mask in the counterbalanced order `1,2,2,1,2,1,1,2`, with tracing unset. Values are microseconds per run, mean plus or minus sample SD across four sessions:
+
+| IQ type | Mask 1 (8x16x16) | Mask 2 (16x16x16) | Change |
+|---|---:|---:|---:|
+| iq1_s | 2937.977 ± 12.755 | 2888.013 ± 9.367 | -1.70% |
+| iq2_xxs | 3584.863 ± 10.630 | 3555.468 ± 34.175 | -0.82% |
+| iq2_xs | 3978.350 ± 17.776 | 3948.733 ± 17.147 | -0.74% |
+| iq2_s | 3859.128 ± 30.158 | 3814.730 ± 36.874 | -1.15% |
+
+Every mask 2 session was faster than every mask 1 session for `iq1_s`. For `iq2_xxs` and `iq2_s` the session ranges overlap, so those three smaller deltas rest on the mean rather than a clean separation.
+
+Disposition: the `16x16x16` tile is consistently but marginally faster for these four IQ grouped shapes at n=64, k=2304, M=2304, by 0.74% to 1.70%. Keep the shipped default, which selects `8x16x16`; a sub-2% isolated operation change on one shape family does not justify altering a device-wide default, and no other shapes, token counts or full-model workloads were measured. This is an isolated synthetic operation result, not whole-model throughput. The kernel monitor was readable throughout and no reset, hang or GPU error signature appeared in the captured interval, which is not an extended stability claim. Evidence archive `Testing/archives/v03e-xmx-iq-f16-tile-20261202.tar.gz` (SHA-256 `a922673d8e5d6b3521bcce7c13e90c27af1f5e087a9dd7ccb50cf0d37c15376d`).
 
 ```sh
 source research-handover/runtime-env.sh
@@ -110,7 +129,7 @@ GGML_SYCL_DYNAMIC_PRECISION=F16 GGML_SYCL_MMID_ESIMD=0 GGML_SYCL_XMX_GATHER_SHAP
   "$BIN/test-backend-ops" perf -b SYCL0 -o MUL_MAT_ID -p "$PERF_FILTER"
 ```
 
-Keep CPU timings separate; these candidate shapes are an F16 grouped-GEMM comparison, not the default TF32 profile. All commands above are a reproducible plan, not evidence that the GPU campaign has run.
+Keep CPU timings separate; these candidate shapes are an F16 grouped-GEMM comparison, not the default TF32 profile. These commands produced the results above on 2 and 3 December 2026; the logs are `Testing/logs/v03e-xmx-iq-f16-*` and the summary is `Testing/logs/v03e-xmx-iq-f16-tile-summary-20261202.json`.
 
 Two isolated perf invocations per gate measured 2.07111 ms fallback vs 3.948155 ms grouped at K=1152, and 2.586585 ms vs 7.989045 ms at K=2304. These synthetic operation timings are not full-model throughput. The gate remains experimental/default OFF because grouped GEMM was 90.63% and 208.86% slower, respectively. The tool supplied internal run counts but no between-session spread. GPU utilisation and transient VRAM were unavailable. Kernel journal monitor PID 141597 was live through the tests; no GPU reset/hang signature appeared in the captured interval, which is not an extended stability claim. Raw logs and summary are archived at `Testing/archives/v03d5-mxfp4-20261130.tar.gz`; SHA-256 `2edcad911e02959f6caf3d128ed39e38a4893cdb7989db22c05e1e4e2291191e`.
 

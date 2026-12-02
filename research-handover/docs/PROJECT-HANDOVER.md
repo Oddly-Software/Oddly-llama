@@ -1,10 +1,18 @@
-# Project handover — 30 November 2026 (AWST)
+# Project handover — 3 December 2026 (AWST)
+
+## Active work update - v0.3e F16 tile comparison measured
+
+The F16 joint-matrix comparison ran on the B580 with a readable kernel monitor started in a separate terminal. Support reported all eight filtered IQ cases supported under both masks. Correctness passed 8/8 under each mask, and the dispatch trace confirmed mask 1 selecting `f16xf16 8x16x16 sg16` and mask 2 selecting `f16xf16 16x16x16 sg16`, with all four IQ types on `grouped-device` at n=64 and all four n=1 controls on MMVQ. With the shipped `GGML_SYCL_XMX_GATHER_SHAPES=0xff`, `fg_pick_combo` already chooses the `8x16x16` tile.
+
+Four counterbalanced sessions per mask (`1,2,2,1,2,1,1,2`, n=64 only) measured the `16x16x16` tile faster by 1.70% (`iq1_s`), 0.82% (`iq2_xxs`), 0.74% (`iq2_xs`) and 1.15% (`iq2_s`). Every mask 2 session beat every mask 1 session for `iq1_s`; the `iq2_xxs` and `iq2_s` session ranges overlap. This is an isolated synthetic operation result below the threshold for changing a device-wide default, so no default changed. The monitor was readable throughout with no reset, hang or GPU error signature. Evidence: `Testing/logs/v03e-xmx-iq-f16-*`, summary `Testing/logs/v03e-xmx-iq-f16-tile-summary-20261202.json`, archive `Testing/archives/v03e-xmx-iq-f16-tile-20261202.tar.gz` (SHA-256 `a922673d8e5d6b3521bcce7c13e90c27af1f5e087a9dd7ccb50cf0d37c15376d`).
+
+The campaign scripts are `Testing/scripts/v03e-xmx-iq-f16-tile-campaign.sh` and `v03e-xmx-iq-f16-tile-summary.py`. Run the campaign with plain `bash`: under `set -u` the oneAPI `setvars.sh` aborts with status 127 on an unset `OCL_ICD_FILENAMES`. Remaining v0.3e work is a full-model F16 grouped comparison and any other shape family worth testing; GPU work still needs a fresh readable monitor per session.
 
 ## Active work update - v0.3e XMX catalogue build
 
 Added eight Inkling IQ `MUL_MAT_ID` performance cases to `tests/test-backend-ops.cpp`: `IQ1_S`, `IQ2_XXS`, `IQ2_XS` and `IQ2_S`, each at n=1 and n=64, M=K=2304, 128 experts, 8 selected, broadcast input and scale granularity 1. The broadcast setting matches existing exact-shape correctness fixtures. The first draft used non-broadcast input and was corrected before GPU execution. The final configured build completed with `-j 10`, exit code 0; exact output is `Testing/logs/v03e-xmx-iq-perf-catalog-build-j10-r2-20261130.log`. All eight n=1/n=64 fixture checks passed on CPU, and CPU perf mode selected all four n=1 catalogue entries; SYCL0 was skipped. CPU timing results are retained but excluded from XMX findings. No GPU support/correctness/dispatch/timing tests for the new cases have run. Evidence: `Testing/logs/v03e-xmx-iq-cpu-fixture-n1-20261130.log`, `Testing/logs/v03e-xmx-iq-cpu-fixture-n64-20261130.log` and `Testing/logs/v03e-xmx-iq-perf-catalog-cpu-n1-20261130.log`.
 
-Existing B580 logs report matrix mask `0x6f`, with TF32 and BF16 each limited to one listed shape and F16 offering multiple shapes. A controlled F16 tile comparison is the remaining XMX tuning opportunity. GPU work is waiting on a readable live kernel log: the root-owned monitor PID is alive, but its output is inaccessible and the saved log is stale. The v0.4.5 gate remains open; secondary models remain queued.
+Existing B580 logs report matrix mask `0x6f`, with TF32 and BF16 each limited to one listed shape and F16 offering multiple shapes. A controlled F16 tile comparison was the remaining XMX tuning opportunity; it has since run, see the 3 December update at the top. The v0.4.5 gate remains open; secondary models remain queued.
 
 The comparison is prepared in `VALIDATION.md`: F16 shape mask `1` selects joint-matrix combination 0 (`8x16x16`, subgroup 16) and mask `2` selects combination 1 (`16x16x16`, subgroup 16). Set `GGML_SYCL_MMID_ESIMD=0` so the grouped path cannot remap either candidate to ESIMD. First check n=1/n=64 support, CPU-comparison correctness and expected routes; then compare n=64 in four sessions per mask with order `1,2,2,1,2,1,1,2`. This is a run plan only; no GPU XMX result is claimed.
 
