@@ -5,12 +5,16 @@ The user requires finishing Inkling first. This gate blocks dedicated secondary-
 ## Checklist (pending unless evidence establishes otherwise)
 
 - [ ] Q2_0 implementation, actual dispatch, correctness, performance/memory and numerical research disposition.
+  - The implementation, tested backend correctness/dispatch, isolated/full-model performance and TF32 batched-prefill numerical disposition are recorded. Keep this item open: GPU utilisation/transient VRAM, fixed-token decode numerical checks and other-precision references remain incomplete; both ON max-KL tails also exceed both OFF values. The gate remains experimental/default OFF.
 - [x] Combined NVFP4/Q2_0 four-switch backend regression and dispatch trace; both gates remain default OFF and disabled routes fall back.
   - Scope is backend correctness and actual dispatch only. No full-model factorial KL or performance campaign was run.
 - [x] MXFP4 correctness, actual dispatch, isolated performance disposition and three-format combined coverage. MXFP4 remains experimental/default OFF after a measured isolated regression; see `MASTER-ROADMAP.md` and `MXFP4-GROUPED-GEMM.md`.
 - [ ] Battlemage XMX optimisation research.
+  - In progress: eight Inkling IQ performance cases (four traced IQ types x n=1/64) match the existing broadcast-input fixture and compile successfully with `-j 10`; all eight n=1/n=64 CPU fixtures pass and CPU perf mode selects all four n=1 catalogue entries. SYCL0 was skipped; GPU validation and F16 tile comparison remain pending a readable live kernel monitor. CPU timing values are not XMX evidence. See `MASTER-ROADMAP.md` and `Testing/logs/v03e-xmx-iq-perf-catalog-build-j10-r2-20261130.log`.
 - [ ] SYCL Graph compatibility research.
+  - Source preflight: graph replay was disabled (`GGML_SYCL_ENABLE_GRAPH: 0`) in prior Inkling logs although `GGML_SYCL_GRAPH=ON` is in the current CMake cache. The source compatibility scan has explicit vetoes for weight-scale nodes, multiple active devices, non-local buffers, synchronising `MUL_MAT_ID` fallback and selected oneDNN/host-wait paths. Runtime graph eligibility, correctness, dispatch, stability and performance remain untested. See `MASTER-ROADMAP.md`.
 - [ ] DSpark speculative decoding compatibility/feasibility research.
+  - Source feasibility is confirmed: this checkout documents Inkling 2 `--dspark` conversion and `draft-dspark` runtime support. The local directory has the target GGUF but no HF checkpoint, `mtp.safetensors` or converted draft GGUF; runtime feasibility, correctness, acceptance and speed remain untested. No model was downloaded. See `MASTER-ROADMAP.md`.
 - [ ] Review deferred native Q2_0/IQ scale fusion and NVFP4 ESIMD; implement only if justified.
 - [ ] Inkling CPU/GPU workload optimisation.
 - [ ] Inkling VRAM/RAM/context optimisation, including transient peak measurement where possible.
@@ -19,6 +23,20 @@ The user requires finishing Inkling first. This gate blocks dedicated secondary-
 - [ ] Reproducible end-to-end performance, including TG128/TG256, using independent counterbalanced sessions and all observations.
 - [ ] Final Inkling release candidate with tested conservative defaults and documented experimental profiles.
 - [ ] Complete evidence, website, devlog, roadmap and handover; owner review before transition.
+
+## Release readiness map for v0.4.1-v0.4.5
+
+These are proposed planning milestones from `MASTER-ROADMAP.md`. Their evidence requirements do not replace the open v0.3e GPU gate or authorise secondary-model work.
+
+| Milestone | Evidence already available | Still required before acceptance |
+|---|---|---|
+| v0.4.1 workload optimisation | Four-session full-model Q2_0 OFF/ON comparison for PP128/256/512/1024 and TG128/256; prior isolated tests and IQ/XMX case catalogue. See `VALIDATION.md` and the v0.3d.3c archive. | Complete the v0.3e IQ/XMX checks, define the intended conservative Inkling profile, then compare any selected workload changes against that profile with matched CPU/GPU workloads and actual dispatch. Existing Q2_0 results are not a general CPU/GPU tuning acceptance. |
+| v0.4.2 memory/context | 97.3% weight residency from v0.2b; v0.3d.3c system telemetry includes available RAM, swap and temperatures. | Set context and memory targets; measure current persistent and transient VRAM plus system RAM/swap under representative prefill and decode. GPU utilisation/transient VRAM were unavailable in the recorded telemetry. |
+| v0.4.3 deferred-feature review | MXFP4 isolated regression is documented and remains default OFF. | Review Q2_0 and IQ scale-fusion proposals and dedicated NVFP4 ESIMD. Record a keep-deferred or evidence-backed trial decision for each; do not implement solely to close the milestone. |
+| v0.4.4 final regression | TF32 batched-prefill numerical comparison and selected performance campaigns are recorded. | Run the release-profile numerical matrix including fixed-token decode and required precision references; complete matched performance and memory checks; establish a monitored stability duration/workload and preserve complete logs. Resolve or explicitly disposition release-blocking faults. |
+| v0.4.5 release candidate | Conservative defaults and experimental gates are documented; roadmap, site and handover exist locally. | Verify final build/source identity, all required correctness/dispatch/numerical/performance/memory/stability evidence, reproducible instructions and site artifacts. Present the concrete candidate to the owner; phase 2 remains blocked until the owner accepts it. |
+
+Current sequencing remains at v0.3e because the new IQ performance cases have not had GPU support, correctness, dispatch or timing checks under a readable live kernel monitor. The v0.3f and v0.4 source preflights are preparation only and do not satisfy those runtime gates.
 
 ### v0.3d.3 status
 

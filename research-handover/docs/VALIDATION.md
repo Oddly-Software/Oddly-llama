@@ -15,7 +15,15 @@ Run test-backend-ops `support`, `test`, `perf` separately, check help. Example f
 Test F32, TF32, BF16, F16 with Q2 gate OFF/ON, NVFP4 OFF initially; the current scaled catalogue has 117 MoE and 24 dense cases per configuration; report actual counts and skips, and recheck if the catalogue changes. Use `GGML_SYCL_TRACE_MMID=1` for correctness/trace only. Require Q2_0 grouped-device ON for supported precision, per-expert-prefill OFF/F32, no change to single-token route. Trace full model `llama-bench -m "$MODEL" -ngl 99 -p 512 -n 1 -b 512 -ub 512 -fa 1 -ctk f16 -ctv f16 -r 1`. Confirm counts from actual trace, do not assume 192 on a different workload. Disable traces before timing.
 
 ## Performance
-Isolated `test-backend-ops perf` filter same as above (ensure registered perf cases). n1 negative control. Full model `llama-bench -m "$MODEL" -ngl 99 -p 128,256,512,1024 -n 128,256 -b 512 -ub 512 -fa 1 -ctk f16 -ctv f16 -r 3`. Compare matched precision/configurations; counterbalance OFF/ON order (0 1 1 0 1 0 0 1), separate timestamped logs, 15–30s cooldown, save all sessions. Report session means and sample SD; within-session repetitions are not independent sessions. Monitor CPU/GPU clocks, temperatures, RAM/swap, pressure, interval CPU utilisation (vmstat/pidstat if installed); retain complete timestamps. Capture the privileged kernel journal separately (`sudo journalctl -kf`), never sudo the benchmark or whole script. Before starting a controlled run, verify the monitor process is alive and its output is readable; follow it throughout the workload, stop immediately on a GPU reset or a lost monitor, and retain the log. A quiet log alone is not proof that monitoring is live. Stop if GPU reset. No automatic driver reset on desktop. Use `journalctl -k -b -1` after reboot if logs persist. Peak transient VRAM distinct from persistent buffers. Avoid unrelated applications and background package jobs where practical.
+Isolated `test-backend-ops perf` filter same as above (ensure registered perf cases). n1 negative control. Full model `llama-bench -m "$MODEL" -ngl 99 -p 128,256,512,1024 -n 128,256 -b 512 -ub 512 -fa 1 -ctk f16 -ctv f16 -r 3`. Compare matched precision/configurations; counterbalance OFF/ON order (0 1 1 0 1 0 0 1), separate timestamped logs, 15–30s cooldown, save all sessions. Report session means and sample SD; within-session repetitions are not independent sessions. Monitor CPU/GPU clocks, temperatures, RAM/swap, pressure, interval CPU utilisation (vmstat/pidstat if installed); retain complete timestamps.
+
+For a readable privileged kernel monitor, open a separate terminal at the repository root and run:
+
+```sh
+sudo journalctl -kf -o short-iso | tee Testing/logs/v03e-kernel-monitor-20261130.log
+```
+
+`sudo` applies only to `journalctl`; `tee` and the log file remain owned/readable by the project user. Leave this terminal running throughout the workload. In the benchmark terminal, verify the `journalctl -kf` process is still live and the named log is readable before starting; monitor both throughout the run. Do not run the benchmark or its harness as root. Stop immediately on a GPU reset or lost monitor and preserve the log. A quiet kernel log alone is not proof that monitoring is live. No automatic driver reset on desktop. Use `journalctl -k -b -1` after reboot if logs persist. Peak transient VRAM is distinct from persistent buffers. Avoid unrelated applications and background package jobs where practical.
 
 ### Completed v0.3d.3c run — 30 November 2026
 The run used the Q2_0 source at `5e204ec` and binary SHA-256 `f90e247b19225fedd8eef59ea1a25039949abb3837dee6128ea01c9405ea670e`, TF32, NVFP4 OFF, and counterbalanced OFF/ON order. Isolated tests used four sessions per gate. n=1 controls were near flat; n=64,k=2304 ON latency was +35.32% paired mean (sample SD 1.11%). At n=64,k=1152, retain the severe 17.77 ms OFF outlier (most sessions were around 3.0 ms): paired means appear to favour ON, but medians show ON latency +8.88%, with high variability.
@@ -57,4 +65,74 @@ This was a correctness and dispatch regression. It did not run factorial full-mo
 
 The full SYCL build completed after the requested restart at `-j 10`. Initial F32-mode attempts used fallback by design. A TF32 gate trace then showed the opt-in cached as disabled while `getenv` reported `1`; the gate now reads the runtime setting directly. The rebuilt MXFP4 SYCL0 catalogue passed 102/102 with TF32 and its opt-in; matched Inkling cases passed 2/2 OFF on fallback and 2/2 ON on grouped-device. Inkling-shaped n=64, M=2304, K=1152/2304 cases passed 2/2 and traced grouped-device; n=1 remained MMVQ. The three-format NVFP4/Q2_0/MXFP4 catalogue passed 285/285 with all gates ON. A matched Inkling trace showed 2 MXFP4 grouped-device prefill ops when ON and per-expert fallback when OFF; with all three gates ON the total was 192/192 grouped prefill ops. Single-token MXFP4 remained reordered MMVQ.
 
+### v0.3e XMX Inkling IQ performance catalogue build - 30 November 2026
+
+Added eight `MUL_MAT_ID` performance cases in `tests/test-backend-ops.cpp`: `IQ1_S`, `IQ2_XXS`, `IQ2_XS` and `IQ2_S`, each with n=1 and n=64, M=K=2304, 128 experts, 8 selected, broadcast input and scale granularity 1. These shapes match the grouped IQ types and projection dimensions in the Inkling traces and the existing exact-shape correctness cases. An initial draft used non-broadcast input; source review corrected it before GPU execution. The existing `build-b580-v03d3-current` CMake configuration re-ran and the final `-j 10` build completed with exit code 0; see `Testing/logs/v03e-xmx-iq-perf-catalog-build-j10-r2-20261130.log`.
+
+The existing exact-shape n=1 CPU fixtures for the four IQ types passed 4/4 with this command:
+
+```sh
+source research-handover/runtime-env.sh
+"$BIN/test-backend-ops" test -b CPU -o MUL_MAT_ID -p 'type_a=(iq1_s|iq2_xxs|iq2_xs|iq2_s),.*n_mats=128,.*n=1,.*k=2304,.*scale_gran=1'
+"$BIN/test-backend-ops" test -b CPU -o MUL_MAT_ID -p 'type_a=(iq1_s|iq2_xxs|iq2_xs|iq2_s),.*n_mats=128,.*n=64,.*k=2304,.*scale_gran=1'
+```
+
+The harness enumerated the B580 and skipped SYCL0; all four n=1 cases ran on the Ryzen 5 2600 CPU and passed (4/4). The four corresponding n=64 cases also passed on CPU (4/4). These runs validate CPU fixture shapes and fallback only. The performance catalogue selection was also checked with CPU backend:
+
+```sh
+"$BIN/test-backend-ops" perf -b CPU -o MUL_MAT_ID -p 'type_a=(iq1_s|iq2_xxs|iq2_xs|iq2_s),.*n_mats=128,.*n=1,.*k=2304,.*scale_gran=1'
+```
+
+The filtered performance mode selected all four corresponding n=1 cases on CPU; SYCL0 was skipped. The harness's CPU timings are retained in the log but excluded from the XMX findings. No GPU support, correctness, dispatch or timing tests have run for the new performance cases. The later performance comparison should retain n=1 as the route control and use n=64 for prefill. Existing device-query logs report B580 mask `0x6f`: the TF32 and BF16 modes each have one listed joint-matrix shape, while F16 has multiple listed shapes. GPU validation is pending a readable live kernel monitor. These build and CPU checks do not establish XMX performance or numerical acceptance. Outputs: `Testing/logs/v03e-xmx-iq-cpu-fixture-n1-20261130.log`, `Testing/logs/v03e-xmx-iq-cpu-fixture-n64-20261130.log` and `Testing/logs/v03e-xmx-iq-perf-catalog-cpu-n1-20261130.log`.
+
+#### Planned F16 joint-matrix comparison (not run)
+
+On the recorded B580 availability mask `0x6f`, the F16 alternatives are combination 0 (`8x16x16`, subgroup 16) and combination 1 (`16x16x16`, subgroup 16). `GGML_SYCL_XMX_GATHER_SHAPES=1` allows only combination 0; value `2` allows only combination 1. Keep `GGML_SYCL_DYNAMIC_PRECISION=F16` for both and set `GGML_SYCL_MMID_ESIMD=0`; the latter disables ESIMD selection/remapping for grouped GEMM, so the shape mask isolates the joint-matrix candidate. Do not use `GGML_SYCL_ENABLE_ESIMD` as the sole control: the grouped path also checks `GGML_SYCL_MMID_ESIMD`.
+
+Once a readable live kernel monitor is available, run support and CPU-comparison correctness for each mask with the exact Inkling n=1/n=64 filter below, then trace and verify `fg_pick_combo` selects the requested tile, n=1 remains on MMVQ and n=64 uses `grouped-device`. Do not time a setting that fails correctness or dispatch.
+
+```sh
+source research-handover/runtime-env.sh
+FILTER='type_a=(iq1_s|iq2_xxs|iq2_xs|iq2_s),.*n_mats=128,.*n=(1|64),.*k=2304,.*scale_gran=1'
+for mask in 1 2; do
+  GGML_SYCL_DYNAMIC_PRECISION=F16 GGML_SYCL_MMID_ESIMD=0 GGML_SYCL_XMX_GATHER_SHAPES=$mask \
+    "$BIN/test-backend-ops" support -b SYCL0 -o MUL_MAT_ID -p "$FILTER"
+  GGML_SYCL_DYNAMIC_PRECISION=F16 GGML_SYCL_MMID_ESIMD=0 GGML_SYCL_XMX_GATHER_SHAPES=$mask \
+    GGML_SYCL_TRACE_MMID=1 "$BIN/test-backend-ops" test -b SYCL0 -o MUL_MAT_ID -p "$FILTER"
+done
+```
+
+After both masks pass, compare only n=64 performance cases in four independent sessions per shape, counterbalanced by mask order `1,2,2,1,2,1,1,2`; n=1 remains a separate MMVQ route control and is not part of the tile timing. Leave `GGML_SYCL_TRACE_MMID` unset during timing. Use this command for each of the eight sessions, changing `mask` in the counterbalanced order and saving each output separately:
+
+```sh
+PERF_FILTER='type_a=(iq1_s|iq2_xxs|iq2_xs|iq2_s),.*n_mats=128,.*n=64,.*k=2304,.*scale_gran=1'
+GGML_SYCL_DYNAMIC_PRECISION=F16 GGML_SYCL_MMID_ESIMD=0 GGML_SYCL_XMX_GATHER_SHAPES=$mask \
+  "$BIN/test-backend-ops" perf -b SYCL0 -o MUL_MAT_ID -p "$PERF_FILTER"
+```
+
+Keep CPU timings separate; these candidate shapes are an F16 grouped-GEMM comparison, not the default TF32 profile. All commands above are a reproducible plan, not evidence that the GPU campaign has run.
+
 Two isolated perf invocations per gate measured 2.07111 ms fallback vs 3.948155 ms grouped at K=1152, and 2.586585 ms vs 7.989045 ms at K=2304. These synthetic operation timings are not full-model throughput. The gate remains experimental/default OFF because grouped GEMM was 90.63% and 208.86% slower, respectively. The tool supplied internal run counts but no between-session spread. GPU utilisation and transient VRAM were unavailable. Kernel journal monitor PID 141597 was live through the tests; no GPU reset/hang signature appeared in the captured interval, which is not an extended stability claim. Raw logs and summary are archived at `Testing/archives/v03d5-mxfp4-20261130.tar.gz`; SHA-256 `2edcad911e02959f6caf3d128ed39e38a4893cdb7989db22c05e1e4e2291191e`.
+
+### v0.3f SYCL Graph compatibility source preflight - 30 November 2026
+
+The current `build-b580-v03d3-current/CMakeCache.txt` has `GGML_SYCL_GRAPH:BOOL=ON`, so graph code is compiled into this build. Prior Inkling run logs report `GGML_SYCL_ENABLE_GRAPH: 0`; those runs therefore do not test runtime graph capture or replay.
+
+Source review of `ggml/src/ggml-sycl/ggml-sycl.cpp` found these runtime eligibility checks in `check_graph_compatibility()`:
+
+- Any graph node with source weight-scale metadata rejects graph capture.
+- More than one active SYCL device or any computed node/source outside the selected local device buffer rejects capture.
+- `MUL_MAT_ID` rejects capture when `ggml_sycl_mul_mat_id_needs_sync()` selects a fallback that waits on the host. The graph checker may prepare reordered expert weights before recording.
+- `MUL_MAT` requires async memory operations; selected oneDNN paths reject capture unless the graph/oneDNN compatibility define is available.
+- `OUT_PROD`, `CONV_3D` and `SOLVE_TRI` reject capture because their paths call oneMKL and wait on the host. Flash-attention oneDNN use is also rejected without the compatibility define.
+- The graph is keyed by the first node and checked against graph UID/node properties. Replay begins only after stable warmup; changed properties reset warmup and return to ordinary graph compute.
+
+These are source facts, not proof that the current Inkling graph hits any particular veto or succeeds in capture. Existing run logs have runtime graph off, so there is no measured graph-on Inkling result. The next controlled graph campaign requires a readable live kernel monitor, a graph-off baseline, graph-on support/correctness and trace evidence, and matched performance/stability sessions. For both settings, first record device aspects, active-device count, actual graph enablement logs, weight-scale-node presence, and the `MUL_MAT_ID` dispatch/synchronisation path. Preserve automatic fallback when the graph scan rejects a graph. Do not interpret a compiled graph feature or eligibility message as proof of replay or speedup.
+
+### v0.4 DSpark feasibility source review - 30 November 2026
+
+Source/documentation inspection found an Inkling 2 DSpark route in `docs/speculative.md`: the local Hugging Face checkpoint is exported with `python convert_hf_to_gguf.py <checkpoint-dir> --dspark --outtype bf16 --outfile <draft.gguf>`, then paired with the Inkling target GGUF using `--spec-type draft-dspark --spec-draft-n-max 3 -fa on --jinja`. `--spec-draft-sampling probabilistic` is documented for Inkling 2 at positive request temperature. In `common/speculative.cpp`, the DSpark driver is selected from the draft model variant; it requires a DSpark Markov head. The converter source gates `--dspark` to supported architectures including Inkling 2.
+
+A read-only inventory of the configured Inkling model directory found the 9,138,716,608-byte `Inkling-2-Mini-UD-Q2_K_XL.gguf`. It did not find a local HF checkpoint directory, `mtp.safetensors`, or a converted DSpark draft GGUF. An unconfirmed `.crdownload` file is present; its contents and relation to the target are unknown, and it is not treated as a usable checkpoint. The names-and-sizes-only record is `Testing/logs/v04-dspark-local-inventory-20261130.txt`. No files were downloaded, converted, removed or modified. No runtime load, numerical check, acceptance-rate measurement, speed comparison or GPU test was run.
+
+Conclusion: Inkling 2 DSpark is feasible in the current source tree, but cannot be exercised from the inventoried model files. To continue, use the matching local HF checkpoint and export a draft to `Testing/`; then verify tokenizer/head metadata and target-draft pairing, run a short greedy and positive-temperature correctness check, record accepted tokens per drafted block, and compare target-only versus DSpark end-to-end TG throughput over independent sessions. Keep the draft and target memory footprint within the measured B580/RAM budget. Runtime work also requires a readable live kernel monitor. This source review does not establish compatibility of the UD Q2_K target GGUF with any particular external DSpark checkpoint.

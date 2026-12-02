@@ -1,6 +1,6 @@
 {
   "updated": "2026-11-30",
-  "stage": "v0.3d.5 MXFP4 research complete: backend correctness and three-format dispatch passed; isolated grouped MXFP4 is slower on both Inkling shapes, so its independent gate remains experimental/default OFF. Continue Inkling-only through v0.4.5.",
+  "stage": "Current milestone v0.3e: Inkling IQ XMX GPU validation remains pending a readable live kernel monitor. Source-only preflights now document v0.3f SYCL Graph vetoes and v0.4 Inkling 2 DSpark support; neither has runtime validation, and later milestones do not replace the open XMX gate. Inkling remains the only active target through v0.4.5.",
   "models": [
     {
       "name": "Inkling 2 Mini",
@@ -325,6 +325,24 @@
       "title": "MXFP4 grouped GEMM research",
       "text": "MXFP4 and three-format backend regressions pass and the two Inkling prefill operations reach grouped-device. Isolated TF32 latency regresses 90.63% at K=1152 and 208.86% at K=2304. Keep the independent gate experimental/default OFF; no full-model speed claim.",
       "status": "Complete for tested scope; negative performance result"
+    },
+    {
+      "version": "v0.3e",
+      "title": "Battlemage XMX optimisation",
+      "text": "Eight Inkling IQ performance cases compile and CPU fixtures pass; GPU validation pending readable kernel monitoring.",
+      "status": "In progress"
+    },
+    {
+      "version": "v0.3f",
+      "title": "SYCL Graph compatibility",
+      "text": "Source preflight maps runtime eligibility vetoes; Inkling GPU compatibility remains untested.",
+      "status": "In progress"
+    },
+    {
+      "version": "v0.4",
+      "title": "DSpark speculative decoding feasibility",
+      "text": "Inkling 2 source support confirmed; runtime artifacts unavailable locally.",
+      "status": "Source feasible; runtime unverified"
     }
   ],
   "devlog": [
@@ -6944,6 +6962,394 @@
         }
       ],
       "roadmap_note": "Dated roadmap snapshot: 30 November 2026. v0.3d.5 is complete as a negative isolated-performance experiment; the opt-in remains OFF. v0.3d.3c memory characterisation and later Inkling milestones remain incomplete. The four secondary models remain blocked until the owner accepts the v0.4.5 Inkling gate."
+    },
+    {
+      "id": "v0-3e-xmx-iq-catalogue-build",
+      "date": "2026-11-30",
+      "version": "v0.3e",
+      "title": "Added Inkling IQ cases for XMX tuning",
+      "status": "In progress - build passed; GPU validation pending",
+      "summary": "The performance catalogue lacked Inkling grouped IQ expert projections. Eight cases now cover the four traced IQ formats at n=1 and n=64. The final case shape matches the existing Inkling correctness fixture, including broadcast input, and compiled successfully with -j 10. All eight exact-shape CPU fixtures passed; CPU perf mode selected the four n=1 entries, while SYCL0 was skipped.",
+      "problem": "Existing Inkling XMX timing evidence covered other quantised formats, but the full-model trace shows four IQ formats using grouped-device. Without representative IQ cases, tile comparisons would not target those routed operations.",
+      "decision": "Add performance cases for IQ1_S, IQ2_XXS, IQ2_XS and IQ2_S using 128 experts, 8 selected, M=K=2304, broadcast input, scale granularity 1, with n=1 decode controls and n=64 prefill targets. Keep runtime precision and XMX shape selection under existing switches.",
+      "result": "The first compiled draft used a non-broadcast input. Source review found that the existing exact-shape Inkling IQ correctness fixture uses broadcast input, so the cases were corrected before GPU execution and rebuilt. The final -j 10 build finished with exit code 0. Existing n=1 and n=64 exact-shape CPU fixtures passed 8/8, and the filtered CPU performance mode selected all four corresponding n=1 entries; the harness skipped SYCL0. Existing Arc B580 logs report matrix availability mask 0x6f and the TF32 selector chooses 8x16x8 sg16. CPU timings are not used as XMX evidence; no GPU result is implied.",
+      "limitations": "The CPU-only fixture and catalogue checks do not validate XMX. SYCL0 was skipped, and no GPU correctness, support, dispatch or timing run was made for the new performance cases. CPU latency numbers are excluded from the Arc B580 comparison. The root-owned kernel monitor is not readable from this account, and its saved log is stale. No XMX speed or numerical claim is made.",
+      "next": "Make the live kernel log readable, then run filtered IQ SYCL support/correctness checks and counterbalanced n=64 F16 shape comparisons; retain n=1 as the route control. Continue the Inkling roadmap through v0.4.5; secondary models stay queued.",
+      "evidence": [
+        "Testing/logs/v03e-xmx-iq-perf-catalog-build-j10-r2-20261130.log",
+        "Testing/validation/validation-v03d1/grouped-dispatch-summary.txt",
+        "Testing/logs/v03d3c-isolated-cb02-on.log",
+        "ggml/src/ggml-sycl/fused-gemm.cpp",
+        "tests/test-backend-ops.cpp",
+        "Testing/logs/v03e-xmx-iq-cpu-fixture-n1-20261130.log",
+        "Testing/logs/v03e-xmx-iq-perf-catalog-cpu-n1-20261130.log",
+        "Testing/logs/v03e-xmx-iq-cpu-fixture-n64-20261130.log"
+      ],
+      "diagram": [
+        "Before: Inkling traces route IQ1_S, IQ2_XXS, IQ2_XS and IQ2_S through grouped-device, but the performance catalogue has no matching Inkling IQ expert cases.",
+        "Now: the catalogue contains n=1 controls and n=64 prefill cases for all four formats at M=K=2304, 128 experts and 8 selected, with broadcast input matching the existing correctness fixture.",
+        "Next: validate the cases and compare available F16 XMX shapes after a readable kernel monitor is available; the compiled catalogue is not a GPU result."
+      ],
+      "interactive": {
+        "title": "Joint-matrix shapes listed by the Arc B580",
+        "unit": "availability (1=yes, 0=no)",
+        "kind": "lookup",
+        "min": 0,
+        "max": 7,
+        "step": 1,
+        "default": 5,
+        "labels": [
+          "0: f16 8x16x16 sg16",
+          "1: f16 16x16x16 sg16",
+          "2: f16 32x64x16 sg16",
+          "3: f16 32x64x32 sg16",
+          "4: f16 8x8x16 sg8",
+          "5: tf32 8x16x8 sg16",
+          "6: bf16 8x16x16 sg16",
+          "7: bf16 8x8x16 sg8"
+        ],
+        "series": [
+          {
+            "label": "Listed by device (mask 0x6f)",
+            "value": [
+              1,
+              1,
+              1,
+              1,
+              0,
+              1,
+              1,
+              0
+            ]
+          }
+        ],
+        "note": "Prior SYCL device-query logs reported mask 0x6f: indices 0-3, 5 and 6 were listed; indices 4 and 7 were not. This is device capability evidence, not timing. The current TF32 profile has only index 5 available, so F16 is the only mode with multiple listed shapes to compare. Source: Testing/logs/v03d3c-isolated-cb02-on.log and fused-gemm.cpp."
+      },
+      "roadmap": [
+        {
+          "version": "v0.3d.3c",
+          "title": "Performance and memory characterisation",
+          "status": "In progress"
+        },
+        {
+          "version": "v0.3d.3d",
+          "title": "Matched full-model numerical validation",
+          "status": "Complete"
+        },
+        {
+          "version": "v0.3d.3e",
+          "title": "Q2_0 research disposition",
+          "status": "Complete"
+        },
+        {
+          "version": "v0.3d.4",
+          "title": "Combined NVFP4/Q2_0 regression",
+          "status": "Complete"
+        },
+        {
+          "version": "v0.3d.5",
+          "title": "MXFP4 grouped GEMM research",
+          "status": "Complete"
+        },
+        {
+          "version": "v0.3e",
+          "title": "Battlemage XMX optimisation",
+          "status": "In progress"
+        },
+        {
+          "version": "v0.3f",
+          "title": "SYCL Graph compatibility",
+          "status": "Planned"
+        },
+        {
+          "version": "v0.4",
+          "title": "DSpark speculative decoding feasibility",
+          "status": "Planned"
+        },
+        {
+          "version": "v0.4.1",
+          "title": "Inkling CPU/GPU workload optimisation",
+          "status": "Planned"
+        },
+        {
+          "version": "v0.4.2",
+          "title": "Inkling VRAM/RAM/context optimisation",
+          "status": "Planned"
+        },
+        {
+          "version": "v0.4.3",
+          "title": "Review deferred fusion and ESIMD work",
+          "status": "Planned"
+        },
+        {
+          "version": "v0.4.4",
+          "title": "Final numerical, performance and stability regression",
+          "status": "Planned"
+        },
+        {
+          "version": "v0.4.5",
+          "title": "Inkling release-candidate gate",
+          "status": "Planned"
+        },
+        {
+          "version": "v0.5.1",
+          "title": "Gemma-4-12B-it-qat",
+          "status": "Blocked"
+        },
+        {
+          "version": "v0.5.2",
+          "title": "Gemma-4-12b-it-UD",
+          "status": "Blocked"
+        },
+        {
+          "version": "v0.5.3",
+          "title": "Gemma4-26B-A4B",
+          "status": "Blocked"
+        },
+        {
+          "version": "v0.5.4",
+          "title": "Qwen3.8-27B",
+          "status": "Blocked"
+        }
+      ],
+      "roadmap_note": "Dated roadmap snapshot: 30 November 2026. The corrected v0.3e performance catalogue compiles; all eight n=1/n=64 CPU fixtures pass and CPU perf mode selects the four n=1 catalogue cases. No GPU test or timing has run. v0.3d.3c memory acceptance and later Inkling milestones remain open. Four secondary models remain queued until owner acceptance of v0.4.5."
+    },
+    {
+      "id": "v0-3f-sycl-graph-source-preflight",
+      "date": "2026-11-30",
+      "version": "v0.3f",
+      "title": "SYCL Graph source review identifies Inkling compatibility checks",
+      "status": "Source preflight; runtime pending",
+      "summary": "Source review mapped the graph capture vetoes and replay warmup. The current build compiles graph support, while prior Inkling runs left runtime graph replay disabled. No graph-on GPU result exists.",
+      "problem": "The roadmap needs an Inkling-specific graph compatibility investigation, but existing benchmark logs cannot establish graph behaviour because runtime graph enablement was off.",
+      "decision": "Use the existing eligibility scan and logs to define the controlled experiment. Keep runtime graph off until readable live kernel monitoring is available and compare graph OFF/ON on the same Inkling workload.",
+      "result": "The source rejects graph capture for weight-scale nodes, multiple active devices, non-local buffers, synchronising MUL_MAT_ID fallback and selected oneDNN/host-wait paths. MUL_MAT also requires async memory operations. Replay needs stable graph properties after warmup. These are source facts only; no Inkling graph eligibility, correctness, replay, speed or stability result was measured.",
+      "limitations": "GGML_SYCL_GRAPH is ON in the current CMake cache, but historical Inkling logs report GGML_SYCL_ENABLE_GRAPH=0. Runtime device aspects, graph contents, actual vetoes, numerical behaviour, dispatch, performance and stability remain unverified. The user-readable kernel monitor is still unavailable.",
+      "next": "Resolve readable kernel monitoring, finish v0.3e GPU correctness/dispatch and F16 tile comparison, then run matched graph OFF/ON Inkling support, correctness, trace, numerical, performance and stability checks. Keep secondary models queued.",
+      "evidence": [
+        "ggml/src/ggml-sycl/ggml-sycl.cpp",
+        "build-b580-v03d3-current/CMakeCache.txt",
+        "Testing/logs/v03d3c-model-model-on-01.log",
+        "research-handover/docs/VALIDATION.md"
+      ],
+      "diagram": [
+        "Build setting: graph code compiled (GGML_SYCL_GRAPH=ON).",
+        "Prior runtime setting: graph capture/replay disabled (GGML_SYCL_ENABLE_GRAPH=0).",
+        "Source eligibility scan: explicit graph vetoes; ordinary SYCL compute remains the fallback.",
+        "Next evidence: readable monitor, graph-on eligibility/correctness/dispatch, then matched timing and stability."
+      ],
+      "interactive": {
+        "title": "SYCL Graph source eligibility vetoes",
+        "unit": "conceptual source rule (1=veto if condition is present)",
+        "kind": "lookup",
+        "min": 0,
+        "max": 5,
+        "step": 1,
+        "default": 0,
+        "labels": [
+          "0: no listed veto identified",
+          "1: graph contains weight-scale metadata",
+          "2: more than one active SYCL device",
+          "3: computed node or source is not local to device",
+          "4: MUL_MAT_ID requires host synchronisation",
+          "5: operation selects unsupported oneDNN/oneMKL host-wait path"
+        ],
+        "series": [
+          {
+            "label": "Source scan rule (conceptual, not observed for Inkling)",
+            "value": [
+              0,
+              1,
+              1,
+              1,
+              1,
+              1
+            ]
+          }
+        ],
+        "note": "Conceptual lookup of source eligibility rules, not measured Inkling graph contents or a runtime result. The value 1 means the code rejects graph capture if that condition is present. Source: ggml/src/ggml-sycl/ggml-sycl.cpp, check_graph_compatibility()."
+      },
+      "roadmap": [
+        {
+          "version": "v0.3e",
+          "title": "Battlemage XMX optimisation",
+          "status": "In progress"
+        },
+        {
+          "version": "v0.3f",
+          "title": "SYCL Graph compatibility",
+          "status": "In progress"
+        },
+        {
+          "version": "v0.4",
+          "title": "DSpark speculative decoding feasibility",
+          "status": "Planned"
+        },
+        {
+          "version": "v0.4.1",
+          "title": "Inkling CPU/GPU workload optimisation",
+          "status": "Planned"
+        },
+        {
+          "version": "v0.4.2",
+          "title": "Inkling VRAM/RAM/context optimisation",
+          "status": "Planned"
+        },
+        {
+          "version": "v0.4.3",
+          "title": "Review deferred fusion and ESIMD work",
+          "status": "Planned"
+        },
+        {
+          "version": "v0.4.4",
+          "title": "Final numerical, performance and stability regression",
+          "status": "Planned"
+        },
+        {
+          "version": "v0.4.5",
+          "title": "Inkling release-candidate gate",
+          "status": "Planned"
+        },
+        {
+          "version": "v0.5.1",
+          "title": "Gemma-4-12B-it-qat",
+          "status": "Blocked"
+        },
+        {
+          "version": "v0.5.2",
+          "title": "Gemma-4-12b-it-UD",
+          "status": "Blocked"
+        },
+        {
+          "version": "v0.5.3",
+          "title": "Gemma4-26B-A4B",
+          "status": "Blocked"
+        },
+        {
+          "version": "v0.5.4",
+          "title": "Qwen3.8-27B",
+          "status": "Blocked"
+        }
+      ],
+      "roadmap_note": "Dated 30 November 2026. Inkling remains the only active target. Source preflight does not close v0.3f; GPU runtime validation is pending. Four secondary models remain blocked until the v0.4.5 owner gate."
+    },
+    {
+      "id": "v0-4-dspark-source-feasibility",
+      "date": "2026-11-30",
+      "version": "v0.4",
+      "title": "Inkling 2 DSpark is supported in source; local draft weights are missing",
+      "status": "Source feasibility confirmed; runtime unverified",
+      "summary": "The checkout documents an Inkling 2 DSpark converter and speculative-decoding runtime. The local model directory has the target GGUF but no HF source checkpoint, mtp.safetensors or converted DSpark draft, so no runtime trial was possible.",
+      "problem": "The roadmap needs a DSpark feasibility decision for the active Inkling target, and the installed GGUF alone does not provide the documented DSpark export inputs.",
+      "decision": "Record source feasibility separately from runtime acceptance. Keep the existing target and unconfirmed partial download untouched; do not fetch or convert weights without the matching local HF checkpoint.",
+      "result": "docs/speculative.md documents `--dspark` conversion from an Inkling 2 checkpoint and pairing with `--spec-type draft-dspark`; probabilistic sampling is available for positive temperature. The converter and runtime sources include Inkling DSpark support. A read-only inventory found the 9,138,716,608-byte target GGUF, but no HF checkpoint directory, mtp.safetensors or converted draft GGUF. No download, conversion, model load, numerical test, acceptance-rate measurement, speed test or GPU run occurred.",
+      "limitations": "This does not establish that an external draft matches the UD Q2_K target, nor runtime correctness, draft acceptance, speed, memory or stability. The unconfirmed `.crdownload` file has unknown contents and relation to Inkling; it is not treated as usable model evidence. GPU runs also await readable kernel monitoring.",
+      "next": "Use the matching local HF checkpoint to export the Inkling DSpark draft into Testing/, verify target/draft metadata and tokenizer pairing, run short correctness and acceptance checks, then compare end-to-end decode throughput and memory under live monitoring. Keep other model targets queued.",
+      "evidence": [
+        "docs/speculative.md",
+        "convert_hf_to_gguf.py",
+        "common/speculative.cpp",
+        "src/models/dflash.cpp",
+        "src/models/dspark.cpp",
+        "research-handover/docs/VALIDATION.md",
+        "Testing/logs/v04-dspark-local-inventory-20261130.txt"
+      ],
+      "diagram": [
+        "Repository support: Inkling 2 --dspark conversion and draft-dspark runtime are documented and implemented.",
+        "Local target: Inkling-2-Mini-UD-Q2_K_XL.gguf is present.",
+        "Local draft input: matching HF checkpoint, mtp.safetensors and converted draft GGUF were not found.",
+        "Conclusion: source-feasible; runtime and performance remain unverified."
+      ],
+      "interactive": {
+        "title": "DSpark source support and local artifacts",
+        "unit": "available locally (1=yes, 0=not found in expected directory)",
+        "kind": "lookup",
+        "min": 0,
+        "max": 3,
+        "step": 1,
+        "default": 0,
+        "labels": [
+          "0: Inkling target GGUF",
+          "1: matching Hugging Face checkpoint directory",
+          "2: Inkling mtp.safetensors draft input",
+          "3: converted DSpark draft GGUF"
+        ],
+        "series": [
+          {
+            "label": "Inventory of /mnt/Data/Projects/Models/Inkling (read-only)",
+            "value": [
+              1,
+              0,
+              0,
+              0
+            ]
+          }
+        ],
+        "note": "The recorded directory scan found the target GGUF and an unconfirmed .crdownload file; see the local inventory record. The partial file was not inspected or treated as the DSpark checkpoint. This inventory is not a runtime compatibility test."
+      },
+      "roadmap": [
+        {
+          "version": "v0.3e",
+          "title": "Battlemage XMX optimisation",
+          "status": "In progress"
+        },
+        {
+          "version": "v0.3f",
+          "title": "SYCL Graph compatibility",
+          "status": "In progress"
+        },
+        {
+          "version": "v0.4",
+          "title": "DSpark speculative decoding feasibility",
+          "status": "In progress"
+        },
+        {
+          "version": "v0.4.1",
+          "title": "Inkling CPU/GPU workload optimisation",
+          "status": "Planned"
+        },
+        {
+          "version": "v0.4.2",
+          "title": "Inkling VRAM/RAM/context optimisation",
+          "status": "Planned"
+        },
+        {
+          "version": "v0.4.3",
+          "title": "Review deferred fusion and ESIMD work",
+          "status": "Planned"
+        },
+        {
+          "version": "v0.4.4",
+          "title": "Final numerical, performance and stability regression",
+          "status": "Planned"
+        },
+        {
+          "version": "v0.4.5",
+          "title": "Inkling release-candidate gate",
+          "status": "Planned"
+        },
+        {
+          "version": "v0.5.1",
+          "title": "Gemma-4-12B-it-qat",
+          "status": "Blocked"
+        },
+        {
+          "version": "v0.5.2",
+          "title": "Gemma-4-12b-it-UD",
+          "status": "Blocked"
+        },
+        {
+          "version": "v0.5.3",
+          "title": "Gemma4-26B-A4B",
+          "status": "Blocked"
+        },
+        {
+          "version": "v0.5.4",
+          "title": "Qwen3.8-27B",
+          "status": "Blocked"
+        }
+      ],
+      "roadmap_note": "Dated 30 November 2026. Inkling remains the only active optimisation target. v0.4 source feasibility is established; model-artifact availability blocks runtime evidence. Secondary models remain queued pending the v0.4.5 owner gate."
     }
   ],
   "archive_inventory": [

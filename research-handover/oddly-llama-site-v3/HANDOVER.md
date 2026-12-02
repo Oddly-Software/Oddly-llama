@@ -2,11 +2,17 @@
 
 Latest snapshot: v0.3d.5 MXFP4 grouped GEMM research is complete for the tested scope. Backend correctness and three-format combined dispatch passed; isolated grouped latency was slower at both Inkling shapes, so the gate stays experimental/default OFF. The site stores the measured two-session timing comparison and a dated roadmap through the v0.4.5 owner gate. Inkling remains the only active target; four secondary models are queued.
 
+The 30 November 2026 v0.3e update adds eight Inkling IQ performance cases at traced M=K=2304 dimensions, with n=1 controls and n=64 prefill for IQ1_S, IQ2_XXS, IQ2_XS and IQ2_S. They match the existing broadcast-input correctness fixture. The final `-j 10` catalogue build passed, all eight n=1/n=64 CPU fixture checks passed, and CPU perf mode selected all four n=1 entries; SYCL0 was skipped. CPU timings are not presented as XMX measurements. No GPU test or timing is reported. The new entry's slider shows the B580's prior joint-matrix availability mask `0x6f`; it is capability data, not performance. F16 shape comparison is pending readable live kernel monitoring.
+
 The site is local and undeployed. Raw logs and the source archive remain in `Testing/`; the public-facing dataset contains summaries and relative evidence labels only. Follow `docs/PUBLISHING.md` for rebuild/check.
 
 ## Initial local visual check - 30 November 2026
 
 The initial five-page render used Brave headless at 1280x1200 and 400x1000; its screenshots are retained locally in `Testing/validation/v03d3-site/`. A stale dense-test status in `site.js` was corrected after visual review. These screenshots cover the initial viewport only. Later current renders and slider keyboard checks are documented below. Full keyboard, screen-reader and accessibility review remain outstanding. Official brand assets were not supplied with the archived site, so provisional styling remains. No deployment occurred.
+
+## v0.3e site check - 30 November 2026
+
+After adding the XMX catalogue build entry, the bundled checker passed all five pages and 37 journal entries; generated data consistency and `node --check site.js` passed. Brave headless renders were captured at 1280x1700 and 400x1400 in `Testing/validation/v03e-site-preview-20261130/`. The desktop render shows the new entry, conceptual shape-availability slider and roadmap; the narrow render covers the page header and entry index, while the entry itself falls below that viewport. Keyboard operation of this new slider, screen-reader output, reduced-motion behavior and a full accessibility review were not checked. The site remains local and undeployed.
 
 ## Latest site data update - v0.3d.4 - 30 November 2026
 
@@ -64,3 +70,15 @@ python3 scripts/check_site.py oddly-llama-site-v3 --rebuild
 ```
 
 The checker validates the site data schema, generated snapshot and five-page navigation. It does not validate numerical evidence or browser rendering. There is no automatic workspace synchronisation or deployment. Keep the site private unless publication is explicitly approved.
+
+## v0.3f source preflight - 30 November 2026
+
+The dated devlog now records the SYCL Graph compatibility source review. The current CMake cache compiles graph support, while prior Inkling logs keep runtime graph replay disabled. The entry's conceptual lookup explains source eligibility vetoes and is explicitly not measured Inkling behavior. Runtime graph eligibility, correctness, dispatch, timing and stability remain pending a readable live kernel monitor. The canonical evidence and next controlled comparison are documented in `docs/MASTER-ROADMAP.md` and `docs/VALIDATION.md`. The five-page site is local and undeployed.
+
+The bundled checker passed all five pages and 38 journal entries; shared-data rebuild consistency and `node --check site.js` passed, and `git diff --check` is clean. A fresh Brave headless screenshot attempt hung before writing an image and was terminated; current visual rendering, interactive lookup operation, keyboard behavior, screen-reader output and full accessibility remain unverified. The browser stderr is retained in `Testing/validation/v03f-site-preview-20261130/`. No deployment occurred.
+
+## v0.4 DSpark feasibility source review - 30 November 2026
+
+The new entry records the documented Inkling 2 DSpark conversion/runtime path and the local model inventory. It labels the source capability separately from runtime verification: the target GGUF is present, but no HF checkpoint, `mtp.safetensors` or converted draft GGUF was found. An unconfirmed partial download is not treated as a model artifact. No conversion, download or runtime test occurred. The interactive lookup reports local artifact presence only; the names-and-sizes evidence is `Testing/logs/v04-dspark-local-inventory-20261130.txt`. Inkling remains the sole active target and the site remains private/undeployed.
+
+`python3 build.py` completed from the site directory with `SITE_BUILD_EXIT=0` in `Testing/logs/v04-site-build-20261130-r3.log`. The bundled checker passed all five pages and 39 journal entries; generated-data consistency, JavaScript syntax and `git diff --check` passed. Visual rendering and interactive control behavior remain unverified because the preceding Brave headless attempt hung before producing a screenshot. No deployment occurred.

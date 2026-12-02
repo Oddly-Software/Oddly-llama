@@ -1,5 +1,13 @@
 # Project handover — 30 November 2026 (AWST)
 
+## Active work update - v0.3e XMX catalogue build
+
+Added eight Inkling IQ `MUL_MAT_ID` performance cases to `tests/test-backend-ops.cpp`: `IQ1_S`, `IQ2_XXS`, `IQ2_XS` and `IQ2_S`, each at n=1 and n=64, M=K=2304, 128 experts, 8 selected, broadcast input and scale granularity 1. The broadcast setting matches existing exact-shape correctness fixtures. The first draft used non-broadcast input and was corrected before GPU execution. The final configured build completed with `-j 10`, exit code 0; exact output is `Testing/logs/v03e-xmx-iq-perf-catalog-build-j10-r2-20261130.log`. All eight n=1/n=64 fixture checks passed on CPU, and CPU perf mode selected all four n=1 catalogue entries; SYCL0 was skipped. CPU timing results are retained but excluded from XMX findings. No GPU support/correctness/dispatch/timing tests for the new cases have run. Evidence: `Testing/logs/v03e-xmx-iq-cpu-fixture-n1-20261130.log`, `Testing/logs/v03e-xmx-iq-cpu-fixture-n64-20261130.log` and `Testing/logs/v03e-xmx-iq-perf-catalog-cpu-n1-20261130.log`.
+
+Existing B580 logs report matrix mask `0x6f`, with TF32 and BF16 each limited to one listed shape and F16 offering multiple shapes. A controlled F16 tile comparison is the remaining XMX tuning opportunity. GPU work is waiting on a readable live kernel log: the root-owned monitor PID is alive, but its output is inaccessible and the saved log is stale. The v0.4.5 gate remains open; secondary models remain queued.
+
+The comparison is prepared in `VALIDATION.md`: F16 shape mask `1` selects joint-matrix combination 0 (`8x16x16`, subgroup 16) and mask `2` selects combination 1 (`16x16x16`, subgroup 16). Set `GGML_SYCL_MMID_ESIMD=0` so the grouped path cannot remap either candidate to ESIMD. First check n=1/n=64 support, CPU-comparison correctness and expected routes; then compare n=64 in four sessions per mask with order `1,2,2,1,2,1,1,2`. This is a run plan only; no GPU XMX result is claimed.
+
 ## Active work update - 30 November 2026 (AWST)
 
 ### Latest status: v0.3d.5 MXFP4 research complete — negative performance
@@ -96,3 +104,25 @@ The authoritative expanded roadmap is `MASTER-ROADMAP.md`, with `INKLING-ACCEPTA
 
 ## Git checkpoints
 `9065ec8` scale sync instrumentation; `b1214ee` trace; `17a7cbb` NVFP4 native fusion; `ea48e5c` perf cases; `0f6e14c` NVFP4 grouped GEMM. Verify existing research tag and create branch `sycl-inkling-v03d3` from current verified baseline if not already created. No force operations.
+
+## v0.3f source preflight - 30 November 2026
+
+SYCL Graph source compatibility was reviewed for the next Inkling milestone. `GGML_SYCL_GRAPH` is ON in the current build cache, but historical Inkling logs show runtime graph enablement OFF. The source rejects graph capture for weight-scale nodes, multiple devices, non-local nodes, host-synchronising `MUL_MAT_ID` fallback, selected oneDNN paths and explicit oneMKL host-wait operations; `MUL_MAT` also needs async memory operations. Runtime eligibility, correctness, replay, stability and performance remain untested. Next: resolve readable live kernel monitoring, complete v0.3e GPU validation, then run matched Inkling graph OFF/ON support, correctness, dispatch, numerical, timing and stability checks. Details are in `MASTER-ROADMAP.md` and `VALIDATION.md`.
+
+## v0.4 DSpark feasibility source review - 30 November 2026
+
+This checkout has documented Inkling 2 `--dspark` conversion and `draft-dspark` runtime support, including probabilistic draft sampling. The inventoried local model directory contains the 9.14 GB target GGUF, but no HF source checkpoint, `mtp.safetensors` or converted draft GGUF. An unconfirmed `.crdownload` remains untouched and is not considered model evidence; the names-and-sizes inventory is `Testing/logs/v04-dspark-local-inventory-20261130.txt`. No download, conversion or runtime test occurred. Source-level feasibility is established; numerical correctness, acceptance rate, speed, memory and GPU stability remain open. See `MASTER-ROADMAP.md` and `VALIDATION.md`; the next step requires the matching local HF checkpoint and readable kernel monitoring.
+
+The local site shared data now has 39 dated journal entries and a conceptual artifact-availability lookup; `python3 build.py` exited 0 and the five-page bundled checker passes. JavaScript syntax and `git diff --check` pass. Brave headless rendering remains unverified after a prior capture hung. Nothing was deployed. The current GPU blocker is unchanged: kernel monitor PID 141597 is root-owned and unreadable from this account.
+
+## Kernel monitor handoff
+
+The current terminal blocker is operational: PID 141597 is a root-owned `journalctl -kf` process with no readable output file. To start a user-readable monitor before GPU work, run from the repository root in a separate terminal and keep it open:
+
+```sh
+sudo journalctl -kf -o short-iso | tee Testing/logs/v03e-kernel-monitor-20261130.log
+```
+
+Only `journalctl` runs under sudo; `tee` creates a user-owned file. Confirm the monitor process remains live and the log is readable before starting the benchmark as the normal user. The site already reports GPU validation pending a readable monitor, so this procedure update does not change its evidence or status.
+
+The acceptance file now maps the outstanding v0.4.1-v0.4.5 evidence to the existing performance, numerical and telemetry records. No gate status changed: work remains sequenced at v0.3e, with later source preflights treated as preparation. The site roadmap already represents the same statuses; the five-page checker still passes all 39 entries.
