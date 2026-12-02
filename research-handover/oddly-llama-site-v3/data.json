@@ -1,6 +1,6 @@
 {
-  "updated": "2026-11-30",
-  "stage": "Current milestone v0.3e: Inkling IQ XMX GPU validation remains pending a readable live kernel monitor. Source-only preflights now document v0.3f SYCL Graph vetoes and v0.4 Inkling 2 DSpark support; neither has runtime validation, and later milestones do not replace the open XMX gate. Inkling remains the only active target through v0.4.5.",
+  "updated": "2026-12-03",
+  "stage": "Current milestone v0.3e: the Inkling IQ F16 joint-matrix tile comparison is measured on the B580. Both F16 tiles pass support and correctness, and the larger tile is 0.74% to 1.70% faster in isolation, so the shipped 8x16x16 default is unchanged. A whole-model comparison is next. v0.3f SYCL Graph and v0.4 DSpark remain source-only, and Inkling is the only active target through v0.4.5.",
   "models": [
     {
       "name": "Inkling 2 Mini",
@@ -329,7 +329,7 @@
     {
       "version": "v0.3e",
       "title": "Battlemage XMX optimisation",
-      "text": "Eight Inkling IQ performance cases compile and CPU fixtures pass; GPU validation pending readable kernel monitoring.",
+      "text": "Both F16 IQ joint-matrix tiles pass support and correctness on the B580; four counterbalanced sessions show the 16x16x16 tile 0.74% to 1.70% faster at n=64. The shipped 8x16x16 default stays; a whole-model comparison is the next step.",
       "status": "In progress"
     },
     {
@@ -7350,6 +7350,135 @@
         }
       ],
       "roadmap_note": "Dated 30 November 2026. Inkling remains the only active optimisation target. v0.4 source feasibility is established; model-artifact availability blocks runtime evidence. Secondary models remain queued pending the v0.4.5 owner gate."
+    },
+    {
+      "id": "v0-3e-f16-tile-comparison",
+      "date": "2026-12-03",
+      "version": "v0.3e",
+      "title": "The larger XMX tile is only about 1 percent faster",
+      "status": "Measured; shipped default unchanged",
+      "summary": "The Arc B580 offers two F16 joint-matrix tiles for the Inkling IQ expert shapes. With a readable kernel monitor running, both passed support and correctness, and four counterbalanced sessions per tile put the larger 16x16x16 tile 0.74% to 1.70% ahead. The shipped default already picks the smaller 8x16x16 tile, and a gain that small does not justify changing it.",
+      "problem": "The v0.3e catalogue added Inkling IQ performance cases, but no GPU evidence could be gathered because the privileged kernel log was unreadable from the normal account. The F16 tile choice on this device was therefore an untested assumption, and starting GPU work without a readable log was ruled out after an earlier unresolved driver incident.",
+      "decision": "Start a readable kernel monitor in a separate terminal, then check support, correctness and dispatch for each tile before timing anything. Time only the n=64 prefill cases, in four independent sessions per tile in the counterbalanced order 1,2,2,1,2,1,1,2, and keep n=1 as a route control outside the timing. Change no default unless the result is large and repeatable.",
+      "result": "All eight filtered IQ cases reported supported on SYCL0 under both settings and correctness passed 8/8 for each. Traces confirmed mask 1 selecting f16xf16 8x16x16 with subgroup 16 and mask 2 selecting 16x16x16, with n=64 on grouped-device and n=1 on MMVQ. Mean microseconds per run over four sessions, 8x16x16 then 16x16x16: iq1_s 2937.977 and 2888.013 (1.70% faster), iq2_xxs 3584.863 and 3555.468 (0.82%), iq2_xs 3978.350 and 3948.733 (0.74%), iq2_s 3859.128 and 3814.730 (1.15%). Every larger-tile session beat every smaller-tile session for iq1_s. With the shipped shape mask 0xff the selector already chooses 8x16x16, so nothing needed changing.",
+      "limitations": "These are isolated synthetic operation timings for one shape family, one token count and one precision, not whole-model throughput. Two of the four deltas have overlapping session ranges, so they rest on the mean rather than clean separation. No whole-model run used the larger tile, and other shape families were not timed. The monitor was readable throughout and logged no reset, hang or GPU error, which is not an extended stability claim.",
+      "next": "Run the same two tile settings through the real Inkling model with the benchmark tool, so measured prefill and decode speed decide whether a 1 percent operation difference matters. Then continue v0.3e and the SYCL Graph work towards the v0.4.5 owner gate.",
+      "evidence": [
+        "Testing/logs/v03e-xmx-iq-f16-support-20261202.log",
+        "Testing/logs/v03e-xmx-iq-f16-mask1-correctness-20261202.log",
+        "Testing/logs/v03e-xmx-iq-f16-mask2-correctness-20261202.log",
+        "Testing/logs/v03e-xmx-iq-f16-default-shapes-trace-20261202.log",
+        "Testing/logs/v03e-xmx-iq-f16-tile-summary-20261202.json",
+        "Testing/archives/v03e-xmx-iq-f16-tile-20261202.tar.gz",
+        "Testing/logs/v03e-kernel-monitor-20261202.log",
+        "ggml/src/ggml-sycl/fused-gemm.cpp"
+      ],
+      "diagram": [
+        "Before: the B580 reports four usable joint-matrix combinations, F16 offers two tiles, and no Inkling IQ timing exists for either.",
+        "Checks: both tiles pass support and correctness and trace as 8x16x16 and 16x16x16, with n=64 on grouped-device and n=1 on MMVQ.",
+        "Timing: four sessions per tile in a counterbalanced order; the larger tile is 0.74% to 1.70% faster per IQ format.",
+        "Decision: keep the shipped default, which already picks 8x16x16, record the difference, and test it on the whole model next."
+      ],
+      "interactive": {
+        "title": "Measured IQ prefill latency by joint-matrix tile",
+        "unit": "microseconds per run, n=64",
+        "kind": "lookup",
+        "min": 0,
+        "max": 3,
+        "step": 1,
+        "default": 0,
+        "labels": [
+          "IQ1_S",
+          "IQ2_XXS",
+          "IQ2_XS",
+          "IQ2_S"
+        ],
+        "decimals": 1,
+        "series": [
+          {
+            "label": "8x16x16 (shipped default)",
+            "value": [
+              2937.977,
+              3584.863,
+              3978.35,
+              3859.128
+            ]
+          },
+          {
+            "label": "16x16x16 (candidate)",
+            "value": [
+              2888.013,
+              3555.468,
+              3948.733,
+              3814.73
+            ]
+          }
+        ],
+        "note": "K=2304, M=2304, 128 experts, 8 selected, F16 dynamic precision, ESIMD remap disabled. Each value is the mean of four independent sessions; lower is faster. Isolated operation latency, not model throughput."
+      },
+      "roadmap": [
+        {
+          "version": "v0.3e",
+          "title": "Battlemage XMX optimisation",
+          "status": "In progress"
+        },
+        {
+          "version": "v0.3f",
+          "title": "SYCL Graph compatibility",
+          "status": "In progress"
+        },
+        {
+          "version": "v0.4",
+          "title": "DSpark speculative decoding feasibility",
+          "status": "In progress"
+        },
+        {
+          "version": "v0.4.1",
+          "title": "Inkling CPU/GPU workload optimisation",
+          "status": "Planned"
+        },
+        {
+          "version": "v0.4.2",
+          "title": "Inkling VRAM/RAM/context optimisation",
+          "status": "Planned"
+        },
+        {
+          "version": "v0.4.3",
+          "title": "Review deferred fusion and ESIMD work",
+          "status": "Planned"
+        },
+        {
+          "version": "v0.4.4",
+          "title": "Final numerical, performance and stability regression",
+          "status": "Planned"
+        },
+        {
+          "version": "v0.4.5",
+          "title": "Inkling release-candidate gate",
+          "status": "Planned"
+        },
+        {
+          "version": "v0.5.1",
+          "title": "Gemma-4-12B-it-qat",
+          "status": "Blocked"
+        },
+        {
+          "version": "v0.5.2",
+          "title": "Gemma-4-12b-it-UD",
+          "status": "Blocked"
+        },
+        {
+          "version": "v0.5.3",
+          "title": "Gemma4-26B-A4B",
+          "status": "Blocked"
+        },
+        {
+          "version": "v0.5.4",
+          "title": "Qwen3.8-27B",
+          "status": "Blocked"
+        }
+      ],
+      "roadmap_note": "Dated 3 December 2026. The F16 tile comparison is complete for the isolated IQ shapes; v0.3e stays in progress because the whole-model comparison has not run. Later milestones remain plans, not results, and secondary models stay blocked until the v0.4.5 owner gate."
     }
   ],
   "archive_inventory": [
@@ -7532,6 +7661,12 @@
       "kind": "backend correctness and dispatch traces",
       "members": 23,
       "sha256": "12b5010664d62734381db6d1a2e67fdf1aefb33fd2d9c6b20961dc8af5608a75"
+    },
+    {
+      "name": "v03e-xmx-iq-f16-tile-20261202.tar.gz",
+      "sha256": "a922673d8e5d6b3521bcce7c13e90c27af1f5e087a9dd7ccb50cf0d37c15376d",
+      "members": 18,
+      "kind": "isolated XMX tile comparison logs and campaign scripts"
     }
   ],
   "benchmark_records": [
@@ -14377,5 +14512,55 @@
       "No fixed-token decode numerical comparison or extended stability claim was made."
     ],
     "source_commit": "92dcbf1"
+  },
+  "xmx_f16_tiles": {
+    "date": "2026-12-03",
+    "device": "Intel Arc B580, joint-matrix availability mask 0x6f",
+    "precision": "F16 dynamic precision, GGML_SYCL_MMID_ESIMD=0",
+    "workload": "MUL_MAT_ID, M=K=2304, 128 experts, 8 selected, n=64",
+    "sessions_per_tile": 4,
+    "order": "1,2,2,1,2,1,1,2",
+    "default_tile": "8x16x16",
+    "default_selected_by": "GGML_SYCL_XMX_GATHER_SHAPES=0xff, fg_pick_combo native-DPAS rank",
+    "correctness": "8/8 cases per tile",
+    "dispatch": "n=64 grouped-device, n=1 MMVQ",
+    "results": [
+      {
+        "type": "iq1_s",
+        "mask1_us": 2937.977,
+        "mask1_sd": 12.755,
+        "mask2_us": 2888.013,
+        "mask2_sd": 9.367,
+        "change_pct": -1.7
+      },
+      {
+        "type": "iq2_xxs",
+        "mask1_us": 3584.863,
+        "mask1_sd": 10.63,
+        "mask2_us": 3555.468,
+        "mask2_sd": 34.175,
+        "change_pct": -0.82
+      },
+      {
+        "type": "iq2_xs",
+        "mask1_us": 3978.35,
+        "mask1_sd": 17.776,
+        "mask2_us": 3948.733,
+        "mask2_sd": 17.147,
+        "change_pct": -0.74
+      },
+      {
+        "type": "iq2_s",
+        "mask1_us": 3859.128,
+        "mask1_sd": 30.158,
+        "mask2_us": 3814.73,
+        "mask2_sd": 36.874,
+        "change_pct": -1.15
+      }
+    ],
+    "disposition": "Measured; shipped default unchanged",
+    "archive": "v03e-xmx-iq-f16-tile-20261202.tar.gz",
+    "sha256": "a922673d8e5d6b3521bcce7c13e90c27af1f5e087a9dd7ccb50cf0d37c15376d",
+    "limitations": "Isolated synthetic operation timings for one shape family at one token count and precision. Not whole-model throughput. No reset, hang or GPU error appeared in the monitored interval, which is not an extended stability claim."
   }
 }

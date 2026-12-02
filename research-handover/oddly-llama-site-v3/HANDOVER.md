@@ -1,4 +1,16 @@
-# Local site handover — 30 November 2026
+# Local site handover — 3 December 2026
+
+## v0.3e F16 tile comparison - 3 December 2026
+
+The site now reports the executed F16 joint-matrix comparison. The shared snapshot carries new stage text, an updated v0.3e milestone, the journal entry `v0-3e-f16-tile-comparison`, an `xmx_f16_tiles` evidence object, and archive provenance for `v03e-xmx-iq-f16-tile-20261202.tar.gz` (SHA-256 `a922673d8e5d6b3521bcce7c13e90c27af1f5e087a9dd7ccb50cf0d37c15376d`). The home page gains a summary tile showing the best measured change, 1.70%. The entry has a four-position IQ-format slider giving microseconds per run for both tiles, plus a dated roadmap snapshot through v0.5.4.
+
+The bundled checker passed all five pages and 40 journal entries, the generated snapshot matches `data.json`, and `node --check site.js` passed. Brave headless rendered desktop and narrow screenshots into `Testing/validation/v03e-site-tiles-20261203/`, and DOM dumps confirmed the new entry, its interactive labels and measured values, twelve roadmap rows and the home page tile. Pixel inspection was not possible in this session because the agent could not view images, so first-viewport appearance is unverified by eye. Keyboard operation, screen-reader output, reduced-motion behaviour and a full accessibility review remain unchecked.
+
+The bundled checker rejected sixteen historical roadmaps that use the earlier `Deferred` status. That predates this update. The checker now accepts `Deferred` as a historical status while new entries keep the four current statuses.
+
+The site remains local and undeployed.
+
+## Earlier snapshot - 30 November 2026
 
 Latest snapshot: v0.3d.5 MXFP4 grouped GEMM research is complete for the tested scope. Backend correctness and three-format combined dispatch passed; isolated grouped latency was slower at both Inkling shapes, so the gate stays experimental/default OFF. The site stores the measured two-session timing comparison and a dated roadmap through the v0.4.5 owner gate. Inkling remains the only active target; four secondary models are queued.
 
