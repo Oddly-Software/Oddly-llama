@@ -153,3 +153,5 @@ a.out.*
 
 AGENTS.local.md
 .pi/SYSTEM.md
+/build-b580-*/
+/artifacts/b580-2026.2-jit/build-b580-2026.2-jit/
