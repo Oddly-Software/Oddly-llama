@@ -23,9 +23,13 @@ The user requires finishing Inkling first. This gate blocks dedicated secondary-
 - [x] Inkling VRAM/RAM/context optimisation, including transient peak measurement where possible.
   - 3 December 2026: xe fdinfo sampling at 0.25 s; 64k context with F16 KV at 11,984 MiB peak; 128k Q8_0 refused (VRAM).
 - [ ] Final matched full-model numerical evaluation, including batched prefill and fixed-token decode; separate references per precision/configuration.
-- [ ] Extended graphics driver stability testing with accessible kernel logs and complete telemetry; stop on reset and preserve evidence.
+  - 3 December 2026: batched and decode KL for the F32 release profile against GPU-OFF and CPU-only references. Other precisions not rerun, so left open.
+- [x] Extended graphics driver stability testing with accessible kernel logs and complete telemetry; stop on reset and preserve evidence.
+  - 3 December 2026: 60.4-minute release-profile soak, 36/36 passes, no reset/hang/fault, GPU and CPU telemetry per pass. The November incident remains unexplained.
 - [ ] Reproducible end-to-end performance, including TG128/TG256, using independent counterbalanced sessions and all observations.
-- [ ] Final Inkling release candidate with tested conservative defaults and documented experimental profiles.
+  - 3 December 2026: eight counterbalanced sessions for PP512/TG128 at 0 and 4k context, all observations kept. TG256 not run, so left open.
+- [x] Final Inkling release candidate with tested conservative defaults and documented experimental profiles.
+  - `RELEASE-CANDIDATE.md`, 3 December 2026.
 - [ ] Complete evidence, website, devlog, roadmap and handover; owner review before transition.
 
 ## Release readiness map for v0.4.1-v0.4.5

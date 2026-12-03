@@ -1,0 +1,68 @@
+# Inkling v0.4.5 release candidate - for owner review
+
+Prepared 3 December 2026 (AWST). This is the candidate for the Inkling completion gate in `INKLING-ACCEPTANCE.md`. It is not accepted until the owner says so; secondary models stay queued until then.
+
+## What the candidate is
+
+- Source: branch `main` of this repository at the commit that adds this file (see `git log`). Built tree: `build-b580-v04` (IntelLLVM 2026.2.1, Release, SYCL target INTEL, oneDNN, XMX, Level Zero API, graph support compiled but disabled at runtime). Binary hashes at test time: `Testing/logs/v041-r2-binary-sha256-20261203.txt`.
+- Hardware: Intel Arc B580 12 GB (also drives the desktop), Ryzen 5 2600, 16 GiB RAM, Debian 13, kernel 7.3.4.
+- Model: `Inkling-2-Mini-UD-Q2_K_XL.gguf` (9,138,716,608 bytes).
+- Profile: `research-handover/runtime-env.sh`. Release settings in it:
+
+| Setting | Value | Why |
+|---|---|---|
+| `GGML_SYCL_FA_INDEXED_BIAS` | 1 | Runs Inkling's attention on the GPU. PP512 +35.9%, TG128 +25.1% at short context; 64k context fits. As close to a CPU-only reference as the old path. |
+| `GGML_SYCL_DYNAMIC_PRECISION` | F32 | Conservative precision; TF32/BF16/F16 stay experimental. |
+| `GGML_SYCL_NVFP4/Q2_0/MXFP4_GROUPED_GEMM` | 0 | Experimental; no accepted whole-model benefit (NVFP4 TG regressions, Q2_0 max-KL tail, MXFP4 isolated regression). |
+| `GGML_SYCL_ENABLE_GRAPH` | 0 | Graphs cannot capture Inkling (v0.3f). |
+| `GGML_SYCL_XMX_GATHER_SHAPES` | 255 (8x16x16 F16 tile) | Larger tile shows no whole-model gain (v0.3e). |
+| KV cache | F16 | Q8_0 saves about 1 GB at 64k but decodes about 11% slower. |
+| Speculative decoding | off | DSpark works but is 11% slower on average (v0.4). |
+
+Compiled defaults are unchanged: every new or experimental switch is off unless the profile sets it.
+
+## How to run it
+
+```sh
+cd "<repository>"
+source research-handover/runtime-env.sh
+"$BIN/llama-server" -m "$MODEL" -ngl 99 -fa on -c 32768 --jinja
+```
+
+Context up to 65,536 fits with F16 KV (peak 11,984 MiB measured; little headroom with the desktop running). Optional for code-heavy use: add `-md /mnt/Data/Projects/Models/Inkling/Inkling-2-Mini-DSpark-bf16.gguf -ngld 99 --spec-type draft-dspark --spec-draft-n-max 3` (+1.6 GB VRAM).
+
+## Measured performance (release profile)
+
+Eight independent counterbalanced sessions, build `70eb4b5`, b/ub 512, F16 KV, flash attention on (`Testing/logs/v041-indexed-bias-20261203-r2/`):
+
+| Workload | tokens/s (mean +/- SD of sessions) |
+|---|---:|
+| PP512, empty context | 141.32 +/- 2.30 |
+| TG128, empty context | 16.23 +/- 0.26 |
+| PP512 after 4,096 tokens | 140.69 +/- 2.31 |
+| TG128 after 4,096 tokens | 16.31 +/- 0.28 |
+
+For comparison, the 30 November reference profile measured about 85 PP512 and 11.5 TG128, falling to 56 and 6.0 at 4k context.
+
+Context sweep, one run per point (`Testing/logs/v042-sweep-20261203-r2/`): 0 / 8k / 16k / 32k / 64k depth gave PP512 132.8 / 136.7 / 136.0 / 129.5 / 108.5 and TG32 15.75 / 16.05 / 15.88 / 14.48 / 15.28 tokens/s, peak VRAM 9,776 to 11,984 MiB.
+
+## Correctness evidence
+
+- Backend tests on SYCL0: FLASH_ATTN_EXT 4424/4424 with the profile switch on, 4390/4390 off; GET_ROWS 228/228; SCALE 6/6; indexed bias 34/34.
+- Dispatch: all 336 attention operations per run on the GPU; 2 graph splits.
+- Numerical against a CPU-only reference (`Testing/logs/v041-cpu-reference-20261203/`): batched mean KL 0.00424 (old path 0.00468), max KL 0.138 (0.412), top-token agreement 98.59% (98.59%); decode mean KL 0.00739 (0.00704), max 0.144 (0.218), top agreement 98.63% (98.43%).
+- Stability: 60.4-minute soak, 36 consecutive monitored passes (PP512 and TG128 at 0 and 8k context), all exit 0, no GPU reset/hang/fault line, no speed drift (TG128 16.33 +/- 0.30 tokens/s), peak VRAM 10,499 MiB (`Testing/logs/v044-soak-20261203/`).
+
+## Known limitations (not waived)
+
+1. Decode mean KL against a CPU-only reference is above the provisional 0.005 limit for both the new and the old GPU path (0.0074 and 0.0070). The limit was set against GPU references; the owner should decide whether to keep it or re-base it on the CPU reference.
+2. Only F32 dynamic precision was validated for the release profile. TF32/BF16/F16 references were not rerun.
+3. TG256 was not in the v0.4.1 timing campaign (TG128 only).
+4. The original November graphics-driver incident remains unexplained; no reset was seen today.
+5. Host anonymous memory grows about 40 MiB per 1,000 tokens of context (2.5 GB at 64k); not investigated.
+6. The SYCL tile flash attention accumulates in F16 for prefill; batched results are nevertheless closer to the CPU reference than the old path.
+7. Nothing has been pushed to the remote yet (agent permission refusal); the owner can push `main`.
+
+## Owner decision requested
+
+Accept this candidate (closing Phase 1 and unblocking v0.5.1 Gemma-4-12B-it-qat), or name what must change first.

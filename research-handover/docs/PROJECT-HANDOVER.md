@@ -78,6 +78,14 @@ Disposition: practical ceiling 64k with F16 KV (232 MiB headroom on a card that 
 Previous note `Testing/logs/v043-deferred-review-20261203.md` kept Q2_0 fusion, IQ fusion and NVFP4 ESIMD deferred pending hotspot evidence. Today's evidence: the largest workload problem was attention placement, not MoE kernels; with it fixed, GPU compute busy is 99% at 8k-64k depth and the graph is 2 splits. Keep all three deferred; none has evidence of a material whole-model gain, and the earlier isolated results (NVFP4 fusion 1.6% isolated, Q2_0 grouped +2-3% PP, MXFP4 grouped regression) do not justify new kernels before the release candidate. New candidates recorded for after v0.4.5: (1) f32 accumulation in the SYCL tile FA for prefill (tile accumulates in f16; batched ON is nevertheless closer to the CPU reference than OFF); (2) DSpark verification cost (multi-token target verification is much slower per token than single-token decode on this backend).
 
 
+### v0.4.4 final regression and stability
+- Numerical: v0.4.1 batched and decode KL against GPU-OFF and CPU-only references (above). F32 profile only.
+- Performance: v0.4.1 eight-session counterbalanced campaign (above). TG256 not included.
+- Stability soak, release profile, 14:05-15:06 AWST: 36 consecutive monitored `llama-bench -p 512 -n 128 -d 0,8192 -r 1` processes (`Testing/scripts/v044-soak.sh`, logs `Testing/logs/v044-soak-20261203/`, summary `soak-summary.json`). All 36 exited 0; the harness saw no reset/hang/fault line and the monitor never dropped; the monitor log has no xe reset, hang, wedged or fault line. Peak VRAM 10,499 MiB, peak anonymous RSS 767 MiB. PP512 d0 139.50 +/- 2.92 (131.27-144.63), TG128 d0 16.33 +/- 0.30, PP512 d8192 138.43 +/- 3.27, TG128 d8192 16.21 +/- 0.38 tokens/s; the first pass was the slowest (warm-up), with no downward drift. One hour on one workload is not proof against the unexplained November incident.
+
+### v0.4.5 release candidate
+`research-handover/docs/RELEASE-CANDIDATE.md` describes the candidate, the profile, the evidence and the seven open limitations. It awaits owner review; Phase 2 stays blocked until the owner accepts it.
+
 ## Active work update - v0.3f SYCL Graph compatibility (negative) and v0.4 DSpark feasibility (artifact-blocked)
 
 ### v0.3f SYCL Graph compatibility — negative/blocked for current Inkling MoE path

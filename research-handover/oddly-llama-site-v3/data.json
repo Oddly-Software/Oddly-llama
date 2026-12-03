@@ -1,6 +1,6 @@
 {
   "updated": "2026-12-03",
-  "stage": "Current milestone v0.4.4: final regression and stability for the Inkling release candidate. Attention now runs on the GPU in the release profile (PP512 141 and TG128 16.2 tokens/s at short context, 64k context fits), DSpark works but is slower on this card, and SYCL Graph stays off. Secondary models remain blocked until the owner accepts v0.4.5.",
+  "stage": "Current milestone v0.4.5: the Inkling release candidate awaits owner review. Release profile: attention on the GPU, PP512 141 and TG128 16.2 tokens/s at short context, 64k context fits, one-hour soak clean. Secondary models remain blocked until the owner accepts it.",
   "models": [
     {
       "name": "Inkling 2 Mini",
@@ -373,6 +373,18 @@
       "title": "Deferred fusion and ESIMD review",
       "text": "Q2_0 fusion, IQ fusion and NVFP4 ESIMD stay deferred: no whole-model hotspot evidence once attention moved to the GPU.",
       "status": "Complete"
+    },
+    {
+      "version": "v0.4.4",
+      "title": "Final regression and stability",
+      "text": "CPU-reference KL, eight-session timing and a 60-minute soak (36/36 passes, no reset, no drift) on the F32 release profile.",
+      "status": "Complete"
+    },
+    {
+      "version": "v0.4.5",
+      "title": "Inkling release candidate",
+      "text": "Candidate prepared with profile, evidence and seven open limitations. Awaiting owner review; gate to Phase 2.",
+      "status": "Awaiting owner review"
     }
   ],
   "devlog": [
@@ -8114,6 +8126,211 @@
         }
       ],
       "roadmap_note": "Dated 3 December 2026. v0.4 to v0.4.3 complete; v0.4.4 regression and stability in progress; secondary models stay blocked until the owner accepts v0.4.5."
+    },
+    {
+      "id": "v0-4-4-soak",
+      "date": "2026-12-03",
+      "version": "v0.4.4",
+      "title": "One hour of continuous load: no resets, no slowdown",
+      "status": "Measured; release candidate prepared",
+      "summary": "The release profile ran 36 back-to-back benchmark passes over 60 minutes under the kernel monitor. Every pass finished cleanly, the kernel log showed no GPU reset or hang, and speed held steady from the first pass to the last.",
+      "problem": "A graphics-driver crash in November was never explained, so the faster profile needed a sustained run with a readable kernel log before it could be offered as a release candidate.",
+      "decision": "Repeat prompt processing and generation at empty and 8,000-token context for one hour, each pass a separate monitored process that stops the soak on any reset line or lost monitor.",
+      "result": "36 of 36 passes exited cleanly in 60.4 minutes. Generation averaged 16.33 tokens/s (SD 0.30) at empty context and 16.21 (SD 0.38) at 8k; prompt processing 139.50 and 138.43. Peak VRAM 10,499 MiB. The first pass was the slowest, from warm-up.",
+      "limitations": "One hour on one workload is evidence, not proof: the November incident remains unexplained. Only the F32 profile was soaked. TG256 and other precisions were not rerun.",
+      "next": "The owner reviews RELEASE-CANDIDATE.md and accepts the candidate or names what must change. Phase 2 (Gemma-4-12B-it-qat first) stays blocked until then.",
+      "evidence": [
+        "Testing/logs/v044-soak-20261203/soak-summary.json",
+        "Testing/logs/v044-soak-20261203/pass*-summary.json",
+        "Testing/logs/v04-kernel-monitor-20261203.log",
+        "research-handover/docs/RELEASE-CANDIDATE.md"
+      ],
+      "diagram": [
+        "36 passes, each a separate monitored process.",
+        "Each pass: PP512 and TG128 at 0 and 8k context, GPU and CPU telemetry, kernel log check.",
+        "All clean; speed steady; candidate prepared for owner review."
+      ],
+      "interactive": {
+        "title": "Generation speed through the one-hour soak",
+        "unit": "tokens/s per pass",
+        "kind": "lookup",
+        "min": 0,
+        "max": 35,
+        "step": 1,
+        "default": 35,
+        "labels": [
+          "Pass 1",
+          "Pass 2",
+          "Pass 3",
+          "Pass 4",
+          "Pass 5",
+          "Pass 6",
+          "Pass 7",
+          "Pass 8",
+          "Pass 9",
+          "Pass 10",
+          "Pass 11",
+          "Pass 12",
+          "Pass 13",
+          "Pass 14",
+          "Pass 15",
+          "Pass 16",
+          "Pass 17",
+          "Pass 18",
+          "Pass 19",
+          "Pass 20",
+          "Pass 21",
+          "Pass 22",
+          "Pass 23",
+          "Pass 24",
+          "Pass 25",
+          "Pass 26",
+          "Pass 27",
+          "Pass 28",
+          "Pass 29",
+          "Pass 30",
+          "Pass 31",
+          "Pass 32",
+          "Pass 33",
+          "Pass 34",
+          "Pass 35",
+          "Pass 36"
+        ],
+        "decimals": 2,
+        "series": [
+          {
+            "label": "TG128 at empty context",
+            "value": [
+              15.51,
+              15.83,
+              16.13,
+              16.29,
+              15.91,
+              16.43,
+              16.43,
+              16.33,
+              16.38,
+              16.25,
+              16.58,
+              16.5,
+              16.71,
+              15.67,
+              16.44,
+              16.07,
+              16.03,
+              16.59,
+              16.62,
+              16.56,
+              16.63,
+              16.71,
+              15.88,
+              16.63,
+              16.35,
+              16.47,
+              16.16,
+              16.57,
+              16.15,
+              16.35,
+              16.25,
+              16.47,
+              16.57,
+              16.24,
+              16.37,
+              16.67
+            ]
+          },
+          {
+            "label": "TG128 at 8k context",
+            "value": [
+              15.32,
+              15.33,
+              16.1,
+              16.49,
+              16.36,
+              16.89,
+              16.41,
+              15.99,
+              16.84,
+              15.83,
+              16.18,
+              16.56,
+              16.69,
+              15.99,
+              16.4,
+              15.95,
+              16.4,
+              15.26,
+              16.47,
+              16.18,
+              15.79,
+              16.45,
+              16.47,
+              16.33,
+              16.02,
+              16.19,
+              16.23,
+              16.37,
+              16.56,
+              16.41,
+              16.46,
+              16.3,
+              16.13,
+              16.26,
+              16.29,
+              15.75
+            ]
+          }
+        ],
+        "note": "Release profile, llama-bench -p 512 -n 128 -d 0,8192 -r 1, one process per pass, 14:05-15:06 AWST. Measured."
+      },
+      "roadmap": [
+        {
+          "version": "v0.4.1",
+          "title": "Inkling CPU/GPU workload optimisation",
+          "status": "Complete"
+        },
+        {
+          "version": "v0.4.2",
+          "title": "Inkling VRAM/RAM/context optimisation",
+          "status": "Complete"
+        },
+        {
+          "version": "v0.4.3",
+          "title": "Review deferred fusion and ESIMD work",
+          "status": "Complete"
+        },
+        {
+          "version": "v0.4.4",
+          "title": "Final numerical, performance and stability regression",
+          "status": "Complete"
+        },
+        {
+          "version": "v0.4.5",
+          "title": "Inkling release-candidate gate (owner review)",
+          "status": "In progress"
+        },
+        {
+          "version": "v0.5.1",
+          "title": "Gemma-4-12B-it-qat",
+          "status": "Blocked"
+        },
+        {
+          "version": "v0.5.2",
+          "title": "Gemma-4-12b-it-UD",
+          "status": "Blocked"
+        },
+        {
+          "version": "v0.5.3",
+          "title": "Gemma4-26B-A4B",
+          "status": "Blocked"
+        },
+        {
+          "version": "v0.5.4",
+          "title": "Qwen3.8-27B",
+          "status": "Blocked"
+        }
+      ],
+      "roadmap_note": "Dated 3 December 2026, 15:10 AWST. v0.4.4 complete for the F32 release profile; v0.4.5 candidate awaits the owner. TG256 and other precisions remain open items in the acceptance checklist."
     }
   ],
   "archive_inventory": [
