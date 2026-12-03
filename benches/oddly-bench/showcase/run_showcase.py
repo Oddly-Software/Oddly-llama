@@ -97,6 +97,7 @@ def main():
     p.add_argument('--monitor-log', type=Path, required=True, help='live kernel monitor log (journalctl -kf | tee -a)')
     p.add_argument('--port', type=int, default=8091)
     p.add_argument('--max-tokens', type=int, default=28000)
+    p.add_argument('--ctx', type=int, help='context size, replacing the -c in models.json')
     p.add_argument('--seed', type=int, default=1)
     p.add_argument('--timeout', type=int, default=3600, help='seconds allowed per prompt')
     a = p.parse_args()
@@ -109,11 +110,14 @@ def main():
     if a.only and len(prompts) != len(a.only):
         sys.exit(f'unknown prompt id in {a.only}')
 
+    args = list(model['server_args'])
+    if a.ctx:
+        args[args.index('-c') + 1] = str(a.ctx)
     stamp = datetime.now().strftime('%Y%m%d-%H%M%S')
     out = a.out or ROOT / 'Testing' / 'oddly-bench' / 'showcase' / a.model / stamp
     out.mkdir(parents=True, exist_ok=True)
     server = [str(Path(os.environ['BIN']) / 'llama-server'), '-m', model['path'], '--host', '127.0.0.1',
-              '--port', str(a.port), '-np', '1', '--seed', str(a.seed)] + model['server_args']
+              '--port', str(a.port), '-np', '1', '--seed', str(a.seed)] + args
     cmd = [sys.executable, str(WRAPPER), '--prefix', str(out / 'server'), '--monitor-log', str(a.monitor_log),
            '--interval', '2', '--'] + server
     run = {'model': a.model, 'model_name': model['name'], 'model_path': model['path'], 'started': stamp,

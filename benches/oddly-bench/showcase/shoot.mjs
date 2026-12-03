@@ -17,11 +17,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const proc = spawn(browser, ['--headless=new', `--user-data-dir=${profile}`, '--remote-debugging-port=0',
   '--no-first-run', '--hide-scrollbars', '--disable-background-networking', '--disable-component-update',
   '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--autoplay-policy=no-user-gesture-required',
-  `--window-size=${width},${height}`, 'about:blank'], { stdio: 'ignore' });
+  `--window-size=${width},${height}`, 'about:blank'], { stdio: 'ignore', detached: true });
 
 const result = { images: [], console: [], error: null };
 const done = (code) => {
-  proc.kill('SIGTERM');
+  // brave-browser is a launcher script, so stop the whole process group or the browser outlives it.
+  try { process.kill(-proc.pid, 'SIGTERM'); } catch {}
   setTimeout(() => { try { rmSync(profile, { recursive: true, force: true }); } catch {} }, 500);
   console.log(JSON.stringify(result));
   setTimeout(() => process.exit(code), 800);
