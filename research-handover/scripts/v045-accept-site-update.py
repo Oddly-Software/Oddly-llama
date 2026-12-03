@@ -18,7 +18,7 @@ for e in d['devlog']:
             if r['version'] == 'v0.4.5':
                 r['status'] = 'Complete'
             if r['version'] == 'v0.5.1':
-                r['status'] = 'Next'
+                r['status'] = 'Planned'
         e['roadmap_note'] = 'Dated 3 December 2026, evening AWST. Inkling v0.4.5 accepted; Phase 1 closed; v0.5.1 next.'
 d['stage'] = ('Phase 1 complete: the owner accepted the Inkling v0.4.5 release on 3 December 2026. Release profile: attention on the GPU, '
               'PP512 140, TG128 16.2 and TG256 16.1 tokens/s at short context, 64k context fits, one-hour soak clean. '
