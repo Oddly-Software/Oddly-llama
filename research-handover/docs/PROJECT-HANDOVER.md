@@ -1,6 +1,16 @@
 # Project handover — 4 December 2026 (AWST)
 
-## RESUME HERE - next session (written 4 December 2026, early morning AWST)
+## RESUME HERE - next session (written 4 December 2026, about 03:50 AWST)
+
+Owner decision, 4 December 2026 (about 03:50 AWST): leave the other benchmarks for now, return to the original testing method (accuracy against the processor-only reference with the `VALIDATION.md` limits, plus alternating on/off timing) and move to the next model: Mellum 2.1 (v0.5) resumes at v0.5.1, the baseline (section "Mellum 2.1 (v0.5)" below). The rest of Oddly bench (private agent tasks, Aider Polyglot subset, instruction following, long-memory check, overnight full set) is paused, not dropped. Also open, until the owner raises it: workshop our own easy-to-hard set of quick-set prompts with the owner ("the suggested doesn't work for me" about the agent's first draft of 11 home-written tasks).
+
+Quick set, built 4 December 2026 (`benches/oddly-bench/quickset/`, README there). Owner decisions that morning: coding problems only (no accuracy/speed, instruction or showcase parts), from a well-known public set for now, public in the repository, one request per problem through llama-server, each run compared with the model's last accepted run; Python only, easy-to-hard ladder, Inkling thinking effort 0.1. Set: LiveCodeBench `code_generation_lite` newest part (`test6.jsonl`, 175 AtCoder and LeetCode problems, January-April 2025, 134 MB, download approved, stored in `Testing/oddly-bench/datasets/livecodebench/`, sha256 in `quickset.json`); 11 problems picked by fixed seed 20261204 (4 easy, 4 medium, 3 hard). LiveCodeBench's prompt wording and marking rules (MIT); programs run without network, 4 GB memory cap. 13 checks pass, including hand-written correct answers for 5 problems against the real hidden tests. The showcase runner now shares `benches/oddly-bench/oddly_server.py`; its 9 checks still pass.
+
+First Inkling quick-set run (`Testing/oddly-bench/quickset/inkling-2-mini/20261204-first/`, 03:06-03:46, max 6,144 tokens per answer): 6/11 solved (easy 4/4, medium 2/4, hard 0/3), 39.5 minutes, 17.39 tokens/s answers, 104.9 tokens/s reading, VRAM peak 10,483 MiB, no reset line. Five problems hit the 6,144-token limit while still thinking (about 6 minutes each, no code written). Over the 20-30 minute target; the owner was offered a 4,000-token limit (about 28 minutes), keeping 40 minutes, 9 problems, or a 16,000-token limit, and chose to pause the benchmarks instead. Not accepted as a baseline (`baselines/` is empty). When the quick set is picked up again, settle the time fit first.
+
+Research site: the quick set has no site entry yet; add it with the next site update (v0.5.1 results).
+
+## Earlier resume notes (written 4 December 2026, early morning AWST)
 
 Oddly bench, step 1 (showcase) is built and has run on Inkling 2 Mini; results are in the research site Gallery (`research-handover/oddly-llama-site-v3/gallery.html`). Owner decisions, 4 December 2026: skip rating the pages for now (rate later when more models can be compared); re-run only the lighthouse with 64k context and up to 64,000 tokens (`--ctx 65536 --max-tokens 64000`, run folder `20261204-lighthouse-64k`), keeping the cut-off run on record. Next: build the quick set (20-30 minutes, for each tweak), then the private agent tasks. Mellum 2.1 (v0.5) stays paused until the suite is built.
 

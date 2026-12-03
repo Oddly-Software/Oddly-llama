@@ -1,0 +1,30 @@
+{
+  "note": "Owner decisions 4 December 2026: Python coding problems only, taken from a public set (LiveCodeBench, newest part) until our own easy-to-hard set is workshopped; one request per problem; each run compared with the model's last accepted run.",
+  "dataset": {
+    "name": "LiveCodeBench code_generation_lite, release v6 part (test6.jsonl, problems 2025-01-04 to 2025-04-06)",
+    "source": "https://huggingface.co/datasets/livecodebench/code_generation_lite/resolve/main/test6.jsonl",
+    "sha256": "bb4c364f71921c4495a6ad15abe1a927350b720009f4933e2e71f8af0f6fd1f5",
+    "local_path": "Testing/oddly-bench/datasets/livecodebench/test6.jsonl",
+    "credit": "LiveCodeBench (Jain et al., arXiv 2403.07974), problems from AtCoder and LeetCode; prompt wording and marking rules from lcb_runner (MIT licence)",
+    "seed": 20261204
+  },
+  "settings": {
+    "max_tokens": 6144,
+    "seed": 1,
+    "test_timeout_s": 6,
+    "slower_flag_percent": 3
+  },
+  "problems": [
+    {"id": "abc399_b", "difficulty": "easy", "platform": "atcoder", "title": "Ranking with Ties"},
+    {"id": "abc394_b", "difficulty": "easy", "platform": "atcoder", "title": "cat"},
+    {"id": "3704", "difficulty": "easy", "platform": "leetcode", "title": "count-partitions-with-even-sum-difference"},
+    {"id": "3778", "difficulty": "easy", "platform": "leetcode", "title": "transform-array-by-parity"},
+    {"id": "abc388_d", "difficulty": "medium", "platform": "atcoder", "title": "Coming of Age Celebration"},
+    {"id": "abc391_d", "difficulty": "medium", "platform": "atcoder", "title": "Gravity"},
+    {"id": "3805", "difficulty": "medium", "platform": "leetcode", "title": "maximize-active-section-with-trade-i"},
+    {"id": "3737", "difficulty": "medium", "platform": "leetcode", "title": "paint-house-iv"},
+    {"id": "abc389_g", "difficulty": "hard", "platform": "atcoder", "title": "Odd Even Graph"},
+    {"id": "3783", "difficulty": "hard", "platform": "leetcode", "title": "permutations-iv"},
+    {"id": "3784", "difficulty": "hard", "platform": "leetcode", "title": "longest-common-prefix-of-k-strings-after-removal"}
+  ]
+}
