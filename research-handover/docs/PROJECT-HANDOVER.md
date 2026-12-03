@@ -8,7 +8,15 @@ Quick set, built 4 December 2026 (`benches/oddly-bench/quickset/`, README there)
 
 First Inkling quick-set run (`Testing/oddly-bench/quickset/inkling-2-mini/20261204-first/`, 03:06-03:46, max 6,144 tokens per answer): 6/11 solved (easy 4/4, medium 2/4, hard 0/3), 39.5 minutes, 17.39 tokens/s answers, 104.9 tokens/s reading, VRAM peak 10,483 MiB, no reset line. Five problems hit the 6,144-token limit while still thinking (about 6 minutes each, no code written). Over the 20-30 minute target; the owner was offered a 4,000-token limit (about 28 minutes), keeping 40 minutes, 9 problems, or a 16,000-token limit, and chose to pause the benchmarks instead. Not accepted as a baseline (`baselines/` is empty). When the quick set is picked up again, settle the time fit first.
 
-Research site: the quick set has no site entry yet; add it with the next site update (v0.5.1 results).
+Mellum v0.5.1 baseline, done 4 December 2026 (04:00-04:07 AWST; script `research-handover/scripts/v051-mellum-baseline.sh`, logs `Testing/logs/v051-mellum-baseline-20261204/`, build `build-b580-sync-20261203`, release profile, no Mellum-specific change; all 12 runs exit 0 under the kernel monitor, no reset line):
+- Dispatch (`GGML_SCHED_DEBUG=2`, PP512 and decode): 1,379 of 1,381 graph operations on SYCL0, 2 splits; only the two token-embedding GET_ROWS run on the CPU (normal). All 28 FLASH_ATTN_EXT on SYCL0, sliding-window layers included (n_swa 1024).
+- Expert route (`GGML_SYCL_TRACE_MMID=1`): decode uses `mmvq-reorder` (Q4_K, Q8_0) and `mmvq` (Q5_0); batched prompt reading uses `per-expert-prefill` for every expert type (Q4_K gate/up, Q5_0, Q8_0 down): no grouped route. This is the v0.5.3 target.
+- No NaN or infinity in any run; the F16 overflow reported upstream (#30579) does not appear here.
+- Accuracy against new CPU-only references (`cpu-ref-b512.kld` 9 chunks, `cpu-ref-ub1.kld` 2 chunks): batched mean KL 0.003099 / 0.003337 (two runs), max 0.235 / 0.236, RMS dp 1.77 / 1.90%, top agreement 98.21 / 98.13%, PPL ratio 1.0037 / 1.0043; decode mean KL 0.003311, max 0.084, RMS dp 1.21%, top 98.24%, PPL ratio 1.0058. All within the `VALIDATION.md` limits; top agreement has the least headroom.
+- Speed, four identical sessions (-r 3, F16 KV, b/ub 512): PP128 638.7 +/- 5.6, PP256 981.9 +/- 10.8, PP512 1369.9 +/- 7.9, PP1024 1387.2 +/- 7.3, TG128 86.0 +/- 2.0, TG256 85.9 +/- 1.0 tokens/s. VRAM peak 8.7 GB timing, 9.2 GB perplexity.
+- v0.5.2 (fixes): nothing found to fix. Next: v0.5.3, a grouped Q4_K (and Q5_0/Q8_0) expert route for prompt reading, with Inkling re-checked for regressions. The MTP draft download (about 1.8 GB) is still an owner decision.
+
+Research site: devlog entries `oddly-bench-quickset-2026-12-04` and `v0-5-1-mellum-baseline`, milestone v0.5.1, Mellum in the model list (`research-handover/scripts/v051-site-update.py`); checker passes 51 entries; devlog and home rendered at 1280 and 400 wide with no console errors (`Testing/validation/v051-site-20261204/`).
 
 ## Earlier resume notes (written 4 December 2026, early morning AWST)
 
