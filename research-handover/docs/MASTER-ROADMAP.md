@@ -28,7 +28,7 @@ Status as of 3 December 2026 (table); earlier text dated 30 November 2026. This 
 | v0.4.2 | Inkling VRAM/RAM/context optimisation | Complete; 16k crash fixed, ceiling 8k -> 64k with F16 KV (11,984 MiB peak), compute buffer flat at about 790 MiB |
 | v0.4.3 | Review deferred v0.3c.3 Q2_0 fusion, v0.3c.4 IQ fusion and v0.3d.2d NVFP4 ESIMD | Complete; all kept deferred (no whole-model hotspot evidence) |
 | v0.4.4 | Final numerical, performance and stability regression | Complete for the F32 release profile: CPU-reference KL, 8-session timing, 60-minute soak with no reset |
-| v0.4.5 | Inkling optimised release candidate | Open items closed (all precisions pass re-based CPU-reference limits; TG256 +25.6%); awaiting owner acceptance; gate to phase 2 |
+| v0.4.5 | Inkling optimised release candidate | Accepted by the owner 3 December 2026 (all precisions pass re-based CPU-reference limits; TG256 +25.6%; chat-server check not run). Phase 1 closed |
 
 In the completed v0.3d.4 TF32 factorial traces, grouped dispatch was 96/192 with both gates OFF, 150/192 with NVFP4 only, 136/192 with Q2_0 only, and 190/192 with both. MXFP4 uses fallback for the remaining two operations. Dispatch counts are not throughput or utilisation. Negative or infeasible research outcomes may close individual experiments with evidence; unresolved release-blocking stability/correctness defects cannot be waived silently. See INKLING-ACCEPTANCE.md.
 
@@ -58,7 +58,7 @@ This checkout documents an Inkling 2 DSpark export route and implements the `dra
 
 The local model directory inventory found `Inkling-2-Mini-UD-Q2_K_XL.gguf` but no HF checkpoint directory, `mtp.safetensors`, or converted DSpark draft GGUF. It also contains an unconfirmed `.crdownload` file, which is not treated as a usable checkpoint. No conversion, model acquisition, runtime load, correctness, acceptance-rate or speed test was performed. Feasibility is established at the source/documentation level; runtime feasibility and benefit remain unverified until the owner supplies the matching local checkpoint and the v0.3e readable-kernel-monitor blocker is resolved. Do not download weights or infer that the partial file is related. See `docs/speculative.md`, `convert_hf_to_gguf.py`, `common/speculative.cpp` and `Testing/` evidence inventory.
 
-## Phase 2 — Secondary models (blocked until Inkling acceptance)
+## Phase 2 — Secondary models (unblocked 3 December 2026; v0.5.1 next)
 
 | Milestone | Target |
 |---|---|

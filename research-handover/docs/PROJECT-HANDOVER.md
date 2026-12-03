@@ -2,7 +2,9 @@
 
 ## RESUME HERE - next session (written 3 December 2026, evening AWST)
 
-State: v0.4 to v0.4.4 complete; v0.4.5 open items closed. The only step left in Phase 1 is the owner's acceptance of `RELEASE-CANDIDATE.md`. If accepted: mark v0.4.5 complete in `MASTER-ROADMAP.md`, `INKLING-ACCEPTANCE.md` (last checklist item) and the site, then start v0.5.1 Gemma-4-12B-it-qat. If the owner names changes, do those first.
+State: Phase 1 (Inkling) is closed. The owner accepted v0.4.5 on 3 December 2026 (evening AWST). Before accepting, the owner was offered a 30-45 minute real-use check (start `llama-server` with the release command in `RELEASE-CANDIDATE.md`, hold several chats including a long one, watch VRAM/RSS and the kernel log in one long-running process) and declined it; it is recorded as untested. Offer it again if a later change touches the server path or memory.
+
+Next: v0.5.1 Gemma-4-12B-it-qat (`MASTER-ROADMAP.md` Phase 2). Local files in `/mnt/Data/Projects/Models/Gemma-4-12B-it-qat/`: `gemma-4-12B-it-qat-UD-Q4_K_XL.gguf` (6.7 GB), mmproj BF16/F16/F32, MTP draft `mtp-gemma-4-12B-it.gguf` (+Q4_0), and a README. Start by agreeing the v0.5.1 scope with the owner (plain-language questions), then a baseline: load, dispatch trace, PP512/TG128 and a CPU-only KL reference, using the Inkling method in `VALIDATION.md`.
 
 v0.4.5 open-items results (`Testing/logs/v045-open-items-20261203/`, summary `open-items-summary.json`; all 14 runs exit 0, no reset line, monitor live):
 - Precisions against the CPU-only reference, batched c512 all chunks: mean KL TF32 0.00402, BF16 0.00459, F16 0.00445 (F32 0.00424); RMS dp 2.05 / 2.16 / 2.18% (F32 2.09%); top agreement 98.63 / 98.39 / 98.51%. Decode ub1 2 chunks is bit-identical for F32/TF32/BF16/F16 (mean KL 0.00739, RMS dp 2.26%): dynamic precision only affects batched GEMM.

@@ -30,7 +30,8 @@ The user requires finishing Inkling first. This gate blocks dedicated secondary-
   - 3 December 2026: eight counterbalanced sessions for PP512/TG128 at 0 and 4k context, and a second eight for PP512/TG128/TG256 at empty context (TG256 16.14 +/- 0.25 on, 12.85 +/- 0.09 off, +25.6%). All observations kept.
 - [x] Final Inkling release candidate with tested conservative defaults and documented experimental profiles.
   - `RELEASE-CANDIDATE.md`, 3 December 2026.
-- [ ] Complete evidence, website, devlog, roadmap and handover; owner review before transition.
+- [x] Complete evidence, website, devlog, roadmap and handover; owner review before transition.
+  - 3 December 2026: owner accepted v0.4.5 (`RELEASE-CANDIDATE.md`). Chat-server and long-process memory check offered and declined; untested.
 
 ## Release readiness map for v0.4.1-v0.4.5
 

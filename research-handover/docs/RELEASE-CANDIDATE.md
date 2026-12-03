@@ -1,6 +1,6 @@
-# Inkling v0.4.5 release candidate - for owner review
+# Inkling v0.4.5 release - accepted
 
-Prepared 3 December 2026 (AWST). This is the candidate for the Inkling completion gate in `INKLING-ACCEPTANCE.md`. It is not accepted until the owner says so; secondary models stay queued until then.
+Prepared 3 December 2026 (AWST). This is the candidate for the Inkling completion gate in `INKLING-ACCEPTANCE.md`. Accepted by the owner on 3 December 2026 (evening AWST). Before accepting, the owner was told that the release profile had not been run as a chat server (`llama-server` with the command above) and that no test watched memory inside one long-running process; the owner chose to accept without that check. It remains untested.
 
 ## What the candidate is
 
@@ -64,6 +64,8 @@ Context sweep, one run per point (`Testing/logs/v042-sweep-20261203-r2/`): 0 / 8
 3. Host anonymous memory grows about 40 MiB per 1,000 tokens of context (2.5 GB at 64k); not investigated.
 4. The SYCL tile flash attention accumulates in F16 for prefill; batched results are nevertheless closer to the CPU reference than the old path.
 
-## Owner decision requested
+## Owner decision
 
-Accept this candidate (closing Phase 1 and unblocking v0.5.1 Gemma-4-12B-it-qat), or name what must change first.
+Accepted, 3 December 2026. Phase 1 is closed; v0.5.1 Gemma-4-12B-it-qat is next.
+
+5. Not run as a chat server with the release command, and no memory check inside one long-running process (owner accepted without it).
