@@ -1,6 +1,16 @@
-# Project handover — 3 December 2026 (AWST)
+# Project handover — 4 December 2026 (AWST)
 
-## RESUME HERE - next session (written 3 December 2026, evening AWST)
+## RESUME HERE - next session (written 4 December 2026, early morning AWST)
+
+Oddly bench, step 1 (showcase) is built and has run on Inkling 2 Mini; waiting for the owner to rate the pages in the research site Gallery (`research-handover/oddly-llama-site-v3/gallery.html`). Then build the quick set (20-30 minutes, for each tweak), then the private agent tasks. Mellum 2.1 (v0.5) stays paused until the suite is built.
+
+Owner decisions, 3 December 2026 (late evening): private tasks live on this computer only, outside the repository and Gitea (no backup unless the owner adds one); showcase runs are one request, one page (llama-server, not OpenCode); the gallery is a page in the research site until the Oddly Software web server exists; one run per prompt for now; Inkling showcase runs use thinking effort 0.1 (`chat_template_kwargs.reasoning_effort`, the template's "minimal" level; default 0.9). The Gitea repository needed a sign-in to view on 3 December 2026 (private).
+
+What exists (`benches/oddly-bench/`, README there): `models.json` (Inkling, Mellum), `showcase/prompts/` (Bob's six word for word with credit, fireworks = text after his `---` line; plus pelican SVG, spinning heptagon balls, Snake), `showcase.json` (one fixed closing line asks for a single HTML file or SVG), `run_showcase.py` (llama-server under `research-handover/scripts/v04-monitored-run.py`, seed 1, max 28,000 tokens, 32k context), `shoot_showcase.py` + `shoot.mjs` (headless Brave over the DevTools protocol, screenshots at 2 s and 8 s, console errors; Brave's `--screenshot` flag hangs on this machine), `build_gallery.py` (copies pages and screenshots into the site `gallery/` and writes `gallery-data.js`), `test_showcase.py` (9 checks, pass). The site checker now covers six pages including `gallery.html`.
+
+Inkling results (`Testing/oddly-bench/showcase/inkling-2-mini/20261203-effort01/`, run 21:45-00:04, 9/9 requests, no GPU reset, VRAM peak 10,541 MiB, about 13.5 tokens/s): fireworks works (8.6 min), falling sand loads its controls (9.4 min, needs painting to show), lighthouse cut off at 28,000 tokens after 40k characters of thinking (34.8 min, blank), Navier-Stokes WebGL program error (21.7 min, blank), Glowing Tide shows title and grain over near-black, no errors (18.6 min), Corvette kiosk works with UI, boxy pink car (30.8 min), pelican good (3.0 min), spinning balls and Snake stop on JavaScript syntax errors (6.5 and 5.2 min). Smoke runs: effort 0.9 pelican 17.9 min / 16,162 tokens (`smoke-20261203/`), effort 0.1 pelican 2.8 min / 2,213 tokens (`smoke-effort01-20261203/`). Not checked: the Navier-Stokes error and the dark Glowing Tide in a normal (non-headless) browser; interactive pages were not played. Open question for the owner: whether to raise the length limit (64k context) so the lighthouse can finish.
+
+## Earlier resume notes (written 3 December 2026, evening AWST)
 
 State: Phase 1 (Inkling) is closed. The owner accepted v0.4.5 on 3 December 2026 (evening AWST). Before accepting, the owner was offered a 30-45 minute real-use check (start `llama-server` with the release command in `RELEASE-CANDIDATE.md`, hold several chats including a long one, watch VRAM/RSS and the kernel log in one long-running process) and declined it; it is recorded as untested. Offer it again if a later change touches the server path or memory.
 

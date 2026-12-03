@@ -1,6 +1,6 @@
 {
-  "updated": "2026-12-03",
-  "stage": "Phase 1 complete: the owner accepted the Inkling v0.4.5 release on 3 December 2026, and the first llama.cpp update was accepted the same day. Release profile: attention on the GPU, PP512 138, TG128 17.6 and TG256 17.2 tokens/s at short context, 64k context fits. Next target: Mellum 2.1 12B-A2.5B.",
+  "updated": "2026-12-04",
+  "stage": "Phase 1 complete: the owner accepted the Inkling v0.4.5 release on 3 December 2026, and the first llama.cpp update was accepted the same day. Release profile: attention on the GPU, PP512 138, TG128 17.6 and TG256 17.2 tokens/s at short context, 64k context fits. Now building the Oddly bench suite (showcase done, see the Gallery); Mellum 2.1 12B-A2.5B is paused until it is built.",
   "models": [
     {
       "name": "Inkling 2 Mini",
@@ -8517,6 +8517,124 @@
         }
       ],
       "roadmap_note": "Dated 3 December 2026, late evening AWST. The fixed v0.5.1-v0.5.5 milestones in earlier snapshots were withdrawn on 3 December 2026; each model is now a target that takes the next version number when work starts. Backend goals carry no numbers until v1.0."
+    },
+    {
+      "id": "oddly-bench-showcase-2026-12-04",
+      "date": "2026-12-04",
+      "version": "Oddly bench 1",
+      "title": "Our own benchmark starts: nine showcase pages from Inkling 2 Mini",
+      "status": "Measured; awaiting the owner's rating",
+      "summary": "The first part of the Oddly bench suite is built: a showcase of nine one-request web pages (six Unbiased Bob showcase prompts with credit, plus a pelican SVG, balls in a spinning heptagon and Snake), screenshots taken automatically, and a new Gallery page on this site. Inkling 2 Mini is the first model through it.",
+      "problem": "Speed and accuracy numbers say nothing about what a model can actually build, and Mellum work was paused until our own quality benchmark exists. At its default thinking level Inkling spent 18 minutes and 16,162 tokens on the pelican alone.",
+      "decision": "One request per prompt, one page per answer, seed 1, no retries or hand edits, served by llama-server with the release profile under the kernel monitor. Inkling runs at thinking effort 0.1 (its template level \"minimal\"; default 0.9), the owner's choice; that cut the pelican to under 3 minutes. Pages are judged by eye from the gallery.",
+      "result": "All nine requests completed in 2 h 19 min with no GPU reset; VRAM peak 10,541 MiB; generation about 13.5 tokens/s. Fireworks, the Corvette kiosk and the pelican rendered and run; the falling sand page loads its controls (it needs painting to show anything). Lighthouse was cut off at the 28,000-token limit after long thinking. The Navier-Stokes page stops on a WebGL program error, Snake and the spinning balls on JavaScript syntax errors, and the Glowing Tide shows its title over an almost black screen without errors.",
+      "limitations": "One sample per prompt, so luck plays a part. Screenshots come from headless Brave with a software WebGL renderer; the Navier-Stokes error and the dark Glowing Tide still need a check in a normal browser. Interactive pages were not played. Thinking effort 0.1 differs from how Unbiased Bob runs models. No scores yet: the owner rates the pages.",
+      "next": "Owner rates the gallery; then the 20-30 minute quick set, then the private agent tasks.",
+      "evidence": [
+        "Testing/oddly-bench/showcase/inkling-2-mini/20261203-effort01/",
+        "Testing/oddly-bench/showcase/inkling-2-mini/smoke-20261203/",
+        "benches/oddly-bench/"
+      ],
+      "diagram": [
+        "Nine prompts, each sent once to llama-server on the B580 under the kernel monitor.",
+        "The page is cut out of each answer and screenshotted at 2 and 8 seconds, console errors recorded.",
+        "Pages and screenshots go into the Gallery page; the owner rates them by eye."
+      ],
+      "interactive": {
+        "title": "Showcase: time and length per prompt (Inkling 2 Mini, effort 0.1)",
+        "unit": "minutes / thousand tokens",
+        "kind": "lookup",
+        "min": 0,
+        "max": 8,
+        "step": 1,
+        "default": 5,
+        "labels": [
+          "Fireworks",
+          "Falling sand",
+          "Lighthouse",
+          "Navier-Stokes",
+          "Glowing Tide",
+          "Corvette",
+          "Pelican SVG",
+          "Spinning balls",
+          "Snake"
+        ],
+        "decimals": 1,
+        "series": [
+          {
+            "label": "Minutes",
+            "value": [
+              8.6,
+              9.4,
+              34.8,
+              21.7,
+              18.6,
+              30.8,
+              3.0,
+              6.5,
+              5.2
+            ]
+          },
+          {
+            "label": "Thousand tokens",
+            "value": [
+              7.08,
+              7.5,
+              28.0,
+              17.49,
+              14.92,
+              24.47,
+              2.41,
+              5.26,
+              4.17
+            ]
+          }
+        ],
+        "note": "One request each, seed 1, max 28,000 tokens, 32k context, 3-4 December 2026. Measured."
+      },
+      "roadmap_note": "Dated 3 December 2026, late evening AWST. The fixed v0.5.1-v0.5.5 milestones in earlier snapshots were withdrawn on 3 December 2026; each model is now a target that takes the next version number when work starts. Backend goals carry no numbers until v1.0.",
+      "roadmap": [
+        {
+          "version": "v0.4.5",
+          "title": "Inkling 2 Mini (optimised)",
+          "status": "Complete"
+        },
+        {
+          "version": "Sync 1",
+          "title": "First llama.cpp update",
+          "status": "Complete"
+        },
+        {
+          "version": "Target 2",
+          "title": "Mellum 2.1 12B-A2.5B",
+          "status": "Planned"
+        },
+        {
+          "version": "Target 3",
+          "title": "Gemma 4 12B (QAT and UD files)",
+          "status": "Planned"
+        },
+        {
+          "version": "Target 4",
+          "title": "Gemma 4 26B-A4B",
+          "status": "Planned"
+        },
+        {
+          "version": "Target 5",
+          "title": "Qwen 3.8 27B",
+          "status": "Planned"
+        },
+        {
+          "version": "v1.0",
+          "title": "Production release covering every optimised target",
+          "status": "Planned"
+        },
+        {
+          "version": "Oddly bench",
+          "title": "Own model benchmark suite: showcase done, quick set next",
+          "status": "In progress"
+        }
+      ]
     }
   ],
   "archive_inventory": [

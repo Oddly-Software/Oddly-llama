@@ -81,11 +81,11 @@ def main():
     generated = (root / 'data.js').read_text(encoding='utf-8').strip()
     match = re.fullmatch(r'window\.ODDLY_DATA\s*=\s*(.*);', generated, re.S)
     require(match and json.loads(match.group(1)) == data, 'Generated data.js is stale or invalid')
-    for name in ('index.html', 'benchmarks.html', 'showcase.html', 'report.html', 'devlog.html'):
+    for name in ('index.html', 'benchmarks.html', 'showcase.html', 'gallery.html', 'report.html', 'devlog.html'):
         page = (root / name).read_text(encoding='utf-8')
         for asset in ('data.js', 'site.js', 'style.css'):
             require(asset in page and (root / asset).is_file(), f'{name}: missing {asset}')
-        for link in ('index.html','benchmarks.html','showcase.html','report.html','devlog.html'):
+        for link in ('index.html','benchmarks.html','showcase.html','gallery.html','report.html','devlog.html'):
             require(f'href="{link}"' in page and (root/link).is_file(), f'{name}: missing navigation to {link}')
         print(f'PASS {name}: shared assets and navigation present')
     journal = (root/'devlog.html').read_text(encoding='utf-8')

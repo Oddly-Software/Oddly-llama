@@ -98,3 +98,7 @@ The new entry records the documented Inkling 2 DSpark conversion/runtime path an
 ## First llama.cpp update - 3 December 2026
 
 New devlog entry `upstream-sync-2026-12-03` (release build versus merged build speed lookup, model-target roadmap snapshot) and a new `stage` line. Older entries and snapshots are unchanged; the withdrawn v0.5.1-v0.5.5 plan stays in them as history. `python3 build.py` rebuilt `data.js`; the bundled checker passed all five pages and 48 journal entries. Brave headless rendered the devlog at 1400 and 420 pixels wide with the new entry first and its slider drawn; keyboard, theme and reduced-motion checks were not run.
+
+## Gallery page - 4 December 2026
+
+New sixth page `gallery.html` (script `gallery.js`, data `gallery-data.js`, files under `gallery/`), linked from every page's navigation; `check_site.py` now checks six pages. The data and files are written by `benches/oddly-bench/showcase/build_gallery.py`; do not edit `gallery-data.js` by hand. New devlog entry `oddly-bench-showcase-2026-12-04`, stage line and `updated` set to 2026-12-04. Checker passes six pages and 49 journal entries; `node --check gallery.js` passes. Brave headless (DevTools-driven, `shoot.mjs`) rendered gallery and devlog at 1280 and 400 wide with no console errors: `Testing/validation/oddly-bench-site-20261204/`. Not checked: keyboard use of the model filter, light theme, screen reader. Gallery pages run model-written code; before public deployment consider opening them in a sandboxed frame.

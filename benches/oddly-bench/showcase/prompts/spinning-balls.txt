@@ -1,0 +1,7 @@
+Write a single HTML file that shows 20 numbered balls bouncing inside a spinning heptagon.
+- All balls drop from the centre of the heptagon when the page starts.
+- The heptagon spins around its centre at a steady 360 degrees every 5 seconds.
+- The balls are affected by gravity and friction, bounce realistically off the rotating walls, and collide with each other.
+- Each ball shows its number, and the number rotates as the ball spins.
+- The heptagon is large enough to contain all the balls.
+- Write the physics and collision handling yourself in plain JavaScript on a canvas. Do not use any library.

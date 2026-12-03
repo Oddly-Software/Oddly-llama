@@ -1,0 +1,4 @@
+let's build a fireworks / particle simulator in the browser. users can click
+various types of particle effector generators, sinks, and 'fireworks' in an
+interactive display. make it engaging, fun, and beautiful. create a new folder
+in <WORKDIR>/ and keep your work there.
