@@ -105,6 +105,26 @@ enum best_fattn_kernel {
 };
 
 
+static bool ggml_sycl_fattn_kv_type_supported(ggml_type type) {
+    switch (type) {
+        case GGML_TYPE_F32:
+        case GGML_TYPE_F16:
+        case GGML_TYPE_BF16:
+            return true;
+        case GGML_TYPE_Q4_1:
+        case GGML_TYPE_Q5_0:
+        case GGML_TYPE_Q5_1:
+#ifndef GGML_SYCL_FA_ALL_QUANTS
+            return false;
+#endif // GGML_SYCL_FA_ALL_QUANTS
+        case GGML_TYPE_Q4_0:
+        case GGML_TYPE_Q8_0:
+            return true;
+        default:
+            return false;
+    }
+}
+
 static best_fattn_kernel ggml_sycl_get_best_fattn_kernel(const int device, const ggml_tensor * dst) {
 #ifndef SYCL_FLASH_ATTN
     GGML_UNUSED(dst);
@@ -133,13 +153,13 @@ static best_fattn_kernel ggml_sycl_get_best_fattn_kernel(const int device, const
     // checked iteration), so n_kv no longer needs to be a multiple of FATTN_KQ_STRIDE.
     bool gqa_opt_applies = gqa_ratio >= 2 && mask && max_bias == 0.0f;
 
-    // the tile and vec kernels add the indexed bias
-    if (ggml_flash_attn_ext_has_indexed_bias(dst)) {
+    // the tile and vec kernels add the indexed bias; a dense bias is not supported
+    if (ggml_flash_attn_ext_has_bias(dst)) {
         const bool type_ok = K->type == V->type &&
             (K->type == GGML_TYPE_F16 || K->type == GGML_TYPE_F32 || K->type == GGML_TYPE_BF16 ||
              K->type == GGML_TYPE_Q4_0 || K->type == GGML_TYPE_Q8_0);
         const bool head_ok = K->ne[0] == V->ne[0] && (K->ne[0] == 64 || K->ne[0] == 128);
-        if (!g_ggml_sycl_fa_indexed_bias || !head_ok || !type_ok || !mask || mask->ne[2] != 1 || dst->src[5] != nullptr) {
+        if (!g_ggml_sycl_fa_indexed_bias || !ggml_flash_attn_ext_bias_is_indexed(dst) || !head_ok || !type_ok || !mask || mask->ne[2] != 1 || dst->src[5] != nullptr) {
             return BEST_FATTN_KERNEL_NONE;
         }
         // single query decode on the vec kernel: it accumulates in f32, the tile kernel in f16
@@ -155,6 +175,10 @@ static best_fattn_kernel ggml_sycl_get_best_fattn_kernel(const int device, const
     if (Q->ne[1] >= 32 && !ggml_sycl_flash_attn_ext_onednn_failed(device)
         && ggml_sycl_flash_attn_ext_onednn_supported(dst)) {
         return BEST_FATTN_KERNEL_ONEDNN;
+    }
+
+    if (!ggml_sycl_fattn_kv_type_supported(K->type) || !ggml_sycl_fattn_kv_type_supported(V->type)) {
+        return BEST_FATTN_KERNEL_NONE;
     }
 
     // MKL path: XMX-accelerated GEMM for prompt processing (all KV cache types).
@@ -242,27 +266,6 @@ static best_fattn_kernel ggml_sycl_get_best_fattn_kernel(const int device, const
         return BEST_FATTN_KERNEL_NONE;
     }
 #endif // GGML_SYCL_FA_ALL_QUANTS
-
-    // V needs the same check: with mixed K/V types a V without an F16 converter reached a null function
-    for (const ggml_tensor * t : {K, V}) {
-        switch (t->type) {
-            case GGML_TYPE_F32:
-            case GGML_TYPE_F16:
-            case GGML_TYPE_BF16:
-                break;
-            case GGML_TYPE_Q4_1:
-            case GGML_TYPE_Q5_0:
-            case GGML_TYPE_Q5_1:
-#ifndef GGML_SYCL_FA_ALL_QUANTS
-                return BEST_FATTN_KERNEL_NONE;
-#endif // GGML_SYCL_FA_ALL_QUANTS
-            case GGML_TYPE_Q4_0:
-            case GGML_TYPE_Q8_0:
-                break;
-            default:
-                return BEST_FATTN_KERNEL_NONE;
-        }
-    }
 
     if (mask && mask->ne[2] != 1) {
         return BEST_FATTN_KERNEL_NONE;

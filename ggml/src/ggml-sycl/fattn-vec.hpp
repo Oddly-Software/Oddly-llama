@@ -636,7 +636,7 @@ void ggml_sycl_flash_attn_ext_vec_case(ggml_backend_sycl_context & ctx, ggml_ten
     if (Q->ne[1] == 1) {
         constexpr int cols_per_block = 1;
         if constexpr ((D == 64 || D == 128) && type_K == GGML_TYPE_F16 && type_V == GGML_TYPE_F16) {
-            if (logit_softcap == 0.0f && ggml_flash_attn_ext_has_indexed_bias(dst)) {
+            if (logit_softcap == 0.0f && ggml_flash_attn_ext_bias_is_indexed(dst)) {
                 ggml_sycl_flash_attn_ext_vec_case_impl<D, cols_per_block, type_K, type_V, false, true>(ctx, dst);
                 return;
             }

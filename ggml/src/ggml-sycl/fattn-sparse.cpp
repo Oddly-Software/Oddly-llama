@@ -115,7 +115,7 @@ static void sparse_fa_gather_mask(sycl::queue * stream,
 }
 
 static bool sparse_fa_applicable(const ggml_tensor * dst, int64_t & n_kv_g_out) {
-    if (ggml_flash_attn_ext_has_indexed_bias(dst)) {
+    if (ggml_flash_attn_ext_has_bias(dst)) {
         return false;
     }
     const ggml_tensor * Q    = dst->src[0];

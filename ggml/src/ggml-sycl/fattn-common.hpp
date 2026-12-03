@@ -1171,7 +1171,7 @@ void launch_fattn(
     // TODO other tensor dimensions after removal of WMMA kernel:
     const sycl::uint3 ne01 = init_fastdiv_values(Q->ne[1]);
 
-    const bool has_bias = ggml_flash_attn_ext_has_indexed_bias(dst);
+    const bool has_bias = ggml_flash_attn_ext_bias_is_indexed(dst);
     const ggml_tensor * bias_table   = has_bias ? dst->src[6] : nullptr;
     const ggml_tensor * bias_indices = has_bias ? dst->src[7] : nullptr;
     const fattn_indexed_bias bias = {

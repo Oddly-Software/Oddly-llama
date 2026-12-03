@@ -1202,10 +1202,10 @@ static void launch_fattn_tile_switch_ncols2(ggml_backend_sycl_context & ctx, ggm
     const bool use_gqa_opt = mask && max_bias == 0.0f && Q->ne[1] <= gqa_limit;
     GGML_SYCL_FA_TILE_DEBUG("[FA-TILE] DKQ=%d DV=%d gqa=%d q=%lld n_kv=%lld gqa_opt=%d bias=%d\n",
                             DKQ, DV, gqa_ratio, (long long) Q->ne[1], (long long) K->ne[1], (int) use_gqa_opt,
-                            (int) ggml_flash_attn_ext_has_indexed_bias(dst));
+                            (int) ggml_flash_attn_ext_bias_is_indexed(dst));
 
     if constexpr (DKQ == DV && (DKQ == 64 || DKQ == 128)) {
-        if (ggml_flash_attn_ext_has_indexed_bias(dst)) {
+        if (ggml_flash_attn_ext_bias_is_indexed(dst)) {
             launch_fattn_tile_switch_ncols1<DKQ, DV, 1, use_logit_softcap, true>(ctx, dst);
             return;
         }
