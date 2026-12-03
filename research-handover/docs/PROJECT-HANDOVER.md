@@ -4,7 +4,7 @@
 
 State: Phase 1 (Inkling) is closed. The owner accepted v0.4.5 on 3 December 2026 (evening AWST). Before accepting, the owner was offered a 30-45 minute real-use check (start `llama-server` with the release command in `RELEASE-CANDIDATE.md`, hold several chats including a long one, watch VRAM/RSS and the kernel log in one long-running process) and declined it; it is recorded as untested. Offer it again if a later change touches the server path or memory.
 
-Next: the Mellum 2.1 12B-A2.5B target (`MODEL-SUPPORT-MATRIX.md`). The first upstream update is done (see "First upstream update" below). The Gemma notes below still apply when its target comes up. Local files in `/mnt/Data/Projects/Models/Gemma-4-12B-it-qat/`: `gemma-4-12B-it-qat-UD-Q4_K_XL.gguf` (6.7 GB), mmproj BF16/F16/F32, MTP draft `mtp-gemma-4-12B-it.gguf` (+Q4_0), and a README. Start each target by agreeing its scope with the owner (plain-language questions), then a baseline: load, dispatch trace, PP512/TG128 and a CPU-only KL reference, using the Inkling method in `VALIDATION.md`.
+Next: v0.5.1, the Mellum baseline. Mellum 2.1 is in progress as v0.5; its scope was agreed on 3 December 2026 (section "Mellum 2.1 (v0.5)" below), on branch `mellum-v05`. Report to the owner after every v0.5.x step. The first upstream update is done (see "First upstream update" below). The Gemma notes below still apply when its target comes up. Local files in `/mnt/Data/Projects/Models/Gemma-4-12B-it-qat/`: `gemma-4-12B-it-qat-UD-Q4_K_XL.gguf` (6.7 GB), mmproj BF16/F16/F32, MTP draft `mtp-gemma-4-12B-it.gguf` (+Q4_0), and a README. Start each target by agreeing its scope with the owner (plain-language questions), then a baseline: load, dispatch trace, PP512/TG128 and a CPU-only KL reference, using the Inkling method in `VALIDATION.md`.
 
 v0.4.5 open-items results (`Testing/logs/v045-open-items-20261203/`, summary `open-items-summary.json`; all 14 runs exit 0, no reset line, monitor live):
 - Precisions against the CPU-only reference, batched c512 all chunks: mean KL TF32 0.00402, BF16 0.00459, F16 0.00445 (F32 0.00424); RMS dp 2.05 / 2.16 / 2.18% (F32 2.09%); top agreement 98.63 / 98.39 / 98.51%. Decode ub1 2 chunks is bit-identical for F32/TF32/BF16/F16 (mean KL 0.00739, RMS dp 2.26%): dynamic precision only affects batched GEMM.
@@ -15,6 +15,25 @@ v0.4.5 open-items results (`Testing/logs/v045-open-items-20261203/`, summary `op
 Push: done; `main` is pushed to `origin` (https://git.oddsoul.net/Oddly_Software/Oddly-llama.git). Push new commits with `git push origin main`, which `.claude/settings.local.json` allows in both `Oddly llama/` and `llama-master/` (force pushes denied). Never force push.
 
 Environment notes: build tree `build-b580-v04` (configured for the current folder name); `source research-handover/runtime-env.sh` sets the release profile. DSpark draft at `/mnt/Data/Projects/Models/Inkling/Inkling-2-Mini-DSpark-bf16.gguf`; HF checkpoint at `/mnt/Data/Projects/Models/Inkling/Inkling-2-Mini-hf/` (about 20 GB, can be deleted once no further conversion is needed). Converter venv `llama-master/.venv`. Use `tee -a` for the kernel monitor so a restart does not overwrite the log. When killing processes, do not use `pkill -f`/`pgrep -f` with a pattern that also matches the calling shell.
+
+## Mellum 2.1 (v0.5) - scope agreed 3 December 2026, late evening AWST
+
+Owner decisions (3 December 2026, three question rounds). Mellum 2.1 12B-A2.5B Instruct is target 2 and takes version v0.5; status In progress. File: `/mnt/Data/Projects/Models/JetBrains/Mellum2.1-12B-A2.5B-Instruct-Q4_K_M.gguf` (8.07 GB), architecture `mellum`, supported by this copy.
+
+- Goal: a complete model probe for baseline metrics first, then speed up reading (prompt processing) and answers (generation), then long conversations, plus other goals that fit the roadmap.
+- Steps, each measured before the next, with a report to the owner after every step:
+  1. v0.5.1 full baseline: load, dispatch trace (which operations run on SYCL0, graph splits), PP512/TG128, CPU-only KL reference with the Inkling method in `VALIDATION.md`. Check for NaN or infinity on the F16 paths (llama.cpp issue #30579 reports NaN on Apple GPUs from layer-27 values exceeding the F16 range) and that sliding-window attention runs on the card.
+  2. v0.5.2 fixes for whatever the baseline finds.
+  3. v0.5.3 speed-tuning the Q4_K expert paths (shared code: Inkling must not regress).
+  4. v0.5.4 long conversations: 64K is the everyday target, 128K measured and documented as possible but not default; F16 and 8-bit conversation memory (KV cache). Do not use `--swa-full`.
+  5. v0.5.5 best-settings sweep (batch/ubatch, threads, KV type) to choose Mellum's recommended setup from measurements.
+  6. v0.5.6 higher-quality file comparison (about 9-10 GB, for example Q5_K_M or Q6_K): speed, memory and answer quality. The download needs the owner's approval first.
+  7. v0.5.7 real coding test: some of Bob's showcase prompts and a small coding job through OpenCode on Mellum (overlaps the model quality benchmark plan).
+  8. v0.5.8 real-use server check: `llama-server` for 30-45 minutes with a long chat, watching VRAM/RSS and the kernel log.
+  9. v0.5.9 re-check Inkling (accuracy and speed) after the shared kernel changes, then owner acceptance.
+- Accuracy: the same limits as Inkling (`VALIDATION.md`): mean KL <= 0.005 batched and <= 0.010 decode, RMS probability difference <= 3%, top agreement >= 98%, |relative PPL change| <= 1%, against a CPU-only reference.
+- Speed add-on (MTP / NextN draft): this copy's `src/models/mellum.cpp` supports an MTP block, but our file has none. Look up whether JetBrains publishes one and its size, and bring it to the owner; no download without approval.
+- Recommended sampling from the JetBrains card: `--temp 0.6 --top-p 0.95 --top-k 20` (see `MODEL-CANDIDATES.md`).
 
 ## First upstream update - 3 December 2026, late evening AWST
 

@@ -5,7 +5,7 @@ Owner decision, 3 December 2026: each differently shaped model is a main goal fo
 | Order | Target | Status |
 |---:|---|---|
 | 1 | Inkling 2 Mini | Optimised: v0.1 to v0.4.5, accepted 3 December 2026 |
-| 2 | Mellum 2.1 12B-A2.5B | Not yet optimised (next) |
+| 2 | Mellum 2.1 12B-A2.5B | In progress: v0.5, scope agreed 3 December 2026 |
 | 3 | Gemma 4 12B (QAT and UD files, one target) | Not yet optimised |
 | 4 | Gemma 4 26B-A4B | Not yet optimised |
 | 5 | Qwen 3.8 27B | Not yet optimised |
@@ -27,7 +27,7 @@ Taken 3 December 2026 from the files in the local models folder, by reading each
 
 ## Notes per target
 
-- **Mellum 2.1:** a new shape for us (64-expert MoE with Q4_K experts, unlike Inkling's IQ and NVFP4 experts). Check whether its attention runs fully on the GPU, as Inkling's did not before v0.4.1. Coding workloads matter most for this model.
+- **Mellum 2.1:** a new shape for us (64-expert MoE with Q4_K experts, unlike Inkling's IQ and NVFP4 experts). Check whether its attention runs fully on the GPU, as Inkling's did not before v0.4.1. Coding workloads matter most for this model. Scope and steps v0.5.1-v0.5.9 (owner decisions, 3 December 2026) are in `PROJECT-HANDOVER.md`, section "Mellum 2.1 (v0.5)".
 - **Gemma 4 12B:** one target, both files tested within it. They share the shape but exercise different kernels (Q4_0 against K-quants). The MTP drafter and the image projector are optional parts to evaluate.
 - **Gemma 4 26B-A4B:** the file alone (12.91 GB) is slightly larger than the card's whole memory (12 GiB, 12.88 GB), and the desktop also uses the card, so some weights must stay in main memory. Owner decision: first measure the best split with this file, then compare with a smaller quantisation that fits fully on the card. Downloading that file needs the owner's approval when this target starts.
 - **Qwen 3.8 27B:** the state-space layers use operations (convolution and recurrent state updates) that Inkling and Gemma do not; check their SYCL support and placement first. About 2 GB of card memory is left for context and buffers.
