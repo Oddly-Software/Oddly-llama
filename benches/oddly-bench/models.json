@@ -1,0 +1,39 @@
+{
+  "inkling-2-mini": {
+    "name": "Inkling 2 Mini UD-Q2_K_XL",
+    "path": "/mnt/Data/Projects/Models/Inkling/Inkling-2-Mini-UD-Q2_K_XL.gguf",
+    "server_args": [
+      "-ngl",
+      "99",
+      "-fa",
+      "on",
+      "-c",
+      "32768",
+      "--jinja"
+    ],
+    "request": {
+      "chat_template_kwargs": {
+        "reasoning_effort": 0.1
+      }
+    },
+    "note": "reasoning_effort 0.1 (template level \"minimal\"; template default 0.9), owner decision 3 December 2026"
+  },
+  "mellum-2.1": {
+    "name": "Mellum 2.1 12B-A2.5B Instruct Q4_K_M",
+    "path": "/mnt/Data/Projects/Models/JetBrains/Mellum2.1-12B-A2.5B-Instruct-Q4_K_M.gguf",
+    "server_args": [
+      "-ngl",
+      "99",
+      "-fa",
+      "on",
+      "-c",
+      "32768",
+      "--jinja"
+    ],
+    "request": {
+      "temperature": 0.6,
+      "top_p": 0.95,
+      "top_k": 20
+    }
+  }
+}

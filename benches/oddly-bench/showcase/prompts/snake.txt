@@ -1,0 +1,7 @@
+Make a playable Snake game in a single HTML file using a canvas.
+- Arrow keys and WASD steer the snake. The snake cannot reverse into itself.
+- Eating food grows the snake by one segment, adds to the score and slightly increases the speed.
+- Hitting a wall or the snake's own body ends the game.
+- Show the score and the best score of this session, a start screen, a pause on the space bar, and a game over screen with a key to restart.
+- Make it look polished: a clear grid, a distinct head, and a small effect when food is eaten.
+- Use plain JavaScript with no libraries.
