@@ -10,6 +10,8 @@ Owner decision, 3 December 2026: each differently shaped model is a main goal fo
 | 4 | Gemma 4 26B-A4B | Not yet optimised |
 | 5 | Qwen 3.8 27B | Not yet optimised |
 
+Other models considered for later targets, with recommended settings, are in `MODEL-CANDIDATES.md` (desk research, 3 December 2026, nothing run).
+
 ## Inventory
 
 Taken 3 December 2026 from the files in the local models folder, by reading each GGUF header with `gguf-py` (no model was loaded or run). Sizes are file sizes in GB (10^9 bytes); the type mix is by bytes. Every architecture below is known to this repository's llama.cpp and to upstream.
