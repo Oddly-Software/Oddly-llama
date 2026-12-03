@@ -11,7 +11,7 @@ Oddly Llama is Oddly Software's research copy of llama.cpp. We tune its Intel gr
 | | |
 |---|---|
 | **Status** | Inkling 2 Mini optimised: release v0.4.5 accepted on 3 December 2026 |
-| **Now** | Mellum 2.1 12B-A2.5B (v0.5), in progress |
+| **Now** | Building our own model benchmark suite; Mellum 2.1 12B-A2.5B (v0.5) follows |
 | **Based on** | llama.cpp commit [`786da85`](https://github.com/ggml-org/llama.cpp/commit/786da85942d22520a5384a7a8f447422a6b4994e) (28 November 2026). See [Staying current with llama.cpp](#staying-current-with-llamacpp) |
 
 ## Why this exists
