@@ -8527,13 +8527,14 @@
       "summary": "The first part of the Oddly bench suite is built: a showcase of nine one-request web pages (six Unbiased Bob showcase prompts with credit, plus a pelican SVG, balls in a spinning heptagon and Snake), screenshots taken automatically, and a new Gallery page on this site. Inkling 2 Mini is the first model through it.",
       "problem": "Speed and accuracy numbers say nothing about what a model can actually build, and Mellum work was paused until our own quality benchmark exists. At its default thinking level Inkling spent 18 minutes and 16,162 tokens on the pelican alone.",
       "decision": "One request per prompt, one page per answer, seed 1, no retries or hand edits, served by llama-server with the release profile under the kernel monitor. Inkling runs at thinking effort 0.1 (its template level \"minimal\"; default 0.9), the owner's choice; that cut the pelican to under 3 minutes. Pages are judged by eye from the gallery.",
-      "result": "All nine requests completed in 2 h 19 min with no GPU reset; VRAM peak 10,541 MiB; generation about 13.5 tokens/s. Fireworks, the Corvette kiosk and the pelican rendered and run; the falling sand page loads its controls (it needs painting to show anything). Lighthouse was cut off at the 28,000-token limit after long thinking. The Navier-Stokes page stops on a WebGL program error, Snake and the spinning balls on JavaScript syntax errors, and the Glowing Tide shows its title over an almost black screen without errors.",
-      "limitations": "One sample per prompt, so luck plays a part. Screenshots come from headless Brave with a software WebGL renderer; the Navier-Stokes error and the dark Glowing Tide still need a check in a normal browser. Interactive pages were not played. Thinking effort 0.1 differs from how Unbiased Bob runs models. No scores yet: the owner rates the pages.",
+      "result": "All nine requests completed in 2 h 19 min with no GPU reset; VRAM peak 10,541 MiB; generation about 13.5 tokens/s. Fireworks, the Corvette kiosk and the pelican rendered and run; the falling sand page loads its controls (it needs painting to show anything). Lighthouse was cut off at the 28,000-token limit after long thinking. The Navier-Stokes page stops on a WebGL program error, Snake and the spinning balls on JavaScript syntax errors, and the Glowing Tide shows its title over an almost black screen without errors. A lighthouse re-run with 64k context and room for 64,000 tokens finished in 22 minutes (22,489 tokens, 17.3 tokens/s, VRAM peak 11,571 MiB) but stops at start-up on a JavaScript error, so only its timeline bar draws.",
+      "limitations": "One sample per prompt, so luck plays a part. Screenshots come from headless Brave with a software WebGL renderer; the Navier-Stokes error and the dark Glowing Tide still need a check in a normal browser. Interactive pages were not played. Thinking effort 0.1 differs from how Unbiased Bob runs models. No scores yet: the owner rates the pages. The times are about 15-17% slow: hidden browser processes left running by the screenshot tool used the processor during the run (13.5 tokens/s against 16.1-16.2 without them). The pages themselves are unaffected, because the seed is fixed. The tool is fixed.",
       "next": "Owner rates the gallery; then the 20-30 minute quick set, then the private agent tasks.",
       "evidence": [
         "Testing/oddly-bench/showcase/inkling-2-mini/20261203-effort01/",
         "Testing/oddly-bench/showcase/inkling-2-mini/smoke-20261203/",
-        "benches/oddly-bench/"
+        "benches/oddly-bench/",
+        "Testing/oddly-bench/showcase/inkling-2-mini/20261204-lighthouse-64k/"
       ],
       "diagram": [
         "Nine prompts, each sent once to llama-server on the B580 under the kernel monitor.",
@@ -8590,7 +8591,7 @@
             ]
           }
         ],
-        "note": "One request each, seed 1, max 28,000 tokens, 32k context, 3-4 December 2026. Measured."
+        "note": "One request each, seed 1, max 28,000 tokens, 32k context, 3-4 December 2026. Measured. Times slowed about 15-17% by leftover background browser processes."
       },
       "roadmap_note": "Dated 3 December 2026, late evening AWST. The fixed v0.5.1-v0.5.5 milestones in earlier snapshots were withdrawn on 3 December 2026; each model is now a target that takes the next version number when work starts. Backend goals carry no numbers until v1.0.",
       "roadmap": [

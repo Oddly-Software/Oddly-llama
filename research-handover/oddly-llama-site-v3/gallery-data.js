@@ -143,6 +143,38 @@ window.ODDLY_GALLERY = {
      "console_errors": 1
     }
    }
+  },
+  {
+   "model": "inkling-2-mini",
+   "model_name": "Inkling 2 Mini UD-Q2_K_XL",
+   "run": "20261204-lighthouse-64k",
+   "date": "2026-12-04",
+   "commit": "96ea5477b",
+   "settings": {
+    "chat_template_kwargs": {
+     "reasoning_effort": 0.1
+    }
+   },
+   "max_tokens": 64000,
+   "context": "65536",
+   "vram_peak_mib": 11571.4,
+   "gpu_reset_lines": 0,
+   "results": {
+    "lighthouse": {
+     "error": null,
+     "finish": "stop",
+     "wall_s": 1311.2,
+     "tokens": 22489,
+     "gen_tps": 17.319561707357554,
+     "extracted": "html-block",
+     "page": "gallery/inkling-2-mini/20261204-lighthouse-64k/lighthouse.html",
+     "images": [
+      "gallery/inkling-2-mini/20261204-lighthouse-64k/lighthouse-2s.png",
+      "gallery/inkling-2-mini/20261204-lighthouse-64k/lighthouse-8s.png"
+     ],
+     "console_errors": 1
+    }
+   }
   }
  ],
  "prompts": [
