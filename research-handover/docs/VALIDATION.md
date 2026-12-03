@@ -15,7 +15,24 @@ Run test-backend-ops `support`, `test`, `perf` separately, check help. Example f
 Test F32, TF32, BF16, F16 with Q2 gate OFF/ON, NVFP4 OFF initially; the current scaled catalogue has 117 MoE and 24 dense cases per configuration; report actual counts and skips, and recheck if the catalogue changes. Use `GGML_SYCL_TRACE_MMID=1` for correctness/trace only. Require Q2_0 grouped-device ON for supported precision, per-expert-prefill OFF/F32, no change to single-token route. Trace full model `llama-bench -m "$MODEL" -ngl 99 -p 512 -n 1 -b 512 -ub 512 -fa 1 -ctk f16 -ctv f16 -r 1`. Confirm counts from actual trace, do not assume 192 on a different workload. Disable traces before timing.
 
 ## Performance
-Isolated `test-backend-ops perf` filter same as above (ensure registered perf cases). n1 negative control. Full model `llama-bench -m "$MODEL" -ngl 99 -p 128,256,512,1024 -n 128,256 -b 512 -ub 512 -fa 1 -ctk f16 -ctv f16 -r 3`. Compare matched precision/configurations; counterbalance OFF/ON order (0 1 1 0 1 0 0 1), separate timestamped logs, 15–30s cooldown, save all sessions. Report session means and sample SD; within-session repetitions are not independent sessions. Monitor CPU/GPU clocks, temperatures, RAM/swap, pressure, interval CPU utilisation (vmstat/pidstat if installed); retain complete timestamps.
+Isolated `test-backend-ops perf` filter same as above (ensure registered perf cases). n1 negative control. Full model `llama-bench -m "$MODEL" -ngl 99 -p 128,256,512,1024 -n 128,256 -b 512 -ub 512 -fa 1 -ctk f16 -ctv f16 -r 3`. Compare matched precision/configurations; counterbalance OFF/ON order (0 1 1 0 1 0 0 1), separate timestamped logs, 15–30s cooldown, save all sessions. Report session means and sample SD; within-session repetitions are not independent sessions. Monitor CPU/GPU clocks, temperatures, RAM/swap, pressure, per-process CPU and GPU utilisation and VRAM (see GPU telemetry below); retain complete timestamps.
+
+### GPU telemetry (no extra packages, no root)
+
+The xe driver already reports per-process GPU use. Run the sampler against the workload PID for the whole run:
+
+```sh
+python3 Testing/scripts/xe-gpu-sampler.py --pid "$PID" --interval 1 --output Testing/logs/<run>-gpu.jsonl &
+python3 Testing/scripts/v03d3c-process-cpu.py --pid "$PID" --interval 1 --output Testing/logs/<run>-cpu.jsonl &
+```
+
+- Utilisation: `/proc/PID/fdinfo/N` for each `/dev/dri` file gives `drm-cycles-<class>` and `drm-total-cycles-<class>`; busy % = delta cycles / (delta total cycles x `drm-engine-capacity-<class>`). SYCL kernels run on `ccs`; copies on `bcs`.
+- VRAM: `drm-resident-vram0` / `drm-total-vram0` in the same files, per process. Peak is the sampled maximum, so transients shorter than the interval can be missed; quote the interval.
+- Device awake: `/sys/class/drm/card0/device/tile0/gt*/gtidle/idle_residency_ms` gives time out of RC6. Awake is not busy, and includes the desktop.
+- Interactive: `nvtop` (installed, supports xe) shows the same fdinfo data live.
+- Clocks and temperatures: `tile0/gt*/freq0/act_freq` and the xe hwmon, as in `v03d3c-monitored-perf.py`.
+
+A tracked copy of the sampler is in `research-handover/scripts/xe-gpu-sampler.py`. Earlier runs (to 3 December 2026) did not collect these counters; their "unavailable" notes are historical.
 
 For a readable privileged kernel monitor, open a separate terminal at the repository root and run:
 
@@ -30,7 +47,7 @@ The run used the Q2_0 source at `5e204ec` and binary SHA-256 `f90e247b19225fedd8
 
 Full-model testing used four independent sessions per gate with three repetitions per workload. Paired ON/OFF mean throughput changes (tokens/s; paired sample SD) were PP128 +3.27% (2.10%), PP256 +2.37% (2.72%), PP512 +2.38% (1.88%), PP1024 +0.28% (1.14%), TG128 −0.09% (2.18%) and TG256 −0.86% (3.00%). Session means and sample SDs are: PP128 77.71±0.86 / 80.24±1.57; PP256 84.49±1.03 / 86.47±1.32; PP512 83.66±0.54 / 85.64±1.17; PP1024 77.43±0.89 / 77.64±0.49; TG128 11.34±0.26 / 11.33±0.09; TG256 11.05±0.22 / 10.95±0.15 (OFF / ON, tokens/s). All sessions passed six-workload coverage checks. The monitored journal stayed live; no reset or hang pattern was detected.
 
-Telemetry recorded 850 approximately two-second samples: CPU Tctl maximum 81.1°C, xe package 54°C, VRAM temperature 60°C, minimum available RAM 11.21 GiB and maximum swap use 1.44 GiB. GPU utilisation and transient VRAM counters were unavailable. Accordingly, performance was measured, memory characterization is incomplete, and matched numerical model comparison remains pending. Full archive: `Testing/archives/v03d3c-performance-run-20261130.tar.gz` (SHA-256 `c199c773ae2127a83674841199157d4859a68de28b0a4e109c9949c50275dc94`). Summaries: `Testing/logs/v03d3c-model-performance-summary-20261130.json` and `Testing/logs/v03d3c-isolated-performance-summary-20261130.json`.
+Telemetry recorded 850 approximately two-second samples: CPU Tctl maximum 81.1°C, xe package 54°C, VRAM temperature 60°C, minimum available RAM 11.21 GiB and maximum swap use 1.44 GiB. GPU utilisation and transient VRAM were not collected in this run (the xe fdinfo method above was adopted later). Accordingly, performance was measured, memory characterization is incomplete, and matched numerical model comparison remains pending. Full archive: `Testing/archives/v03d3c-performance-run-20261130.tar.gz` (SHA-256 `c199c773ae2127a83674841199157d4859a68de28b0a4e109c9949c50275dc94`). Summaries: `Testing/logs/v03d3c-model-performance-summary-20261130.json` and `Testing/logs/v03d3c-isolated-performance-summary-20261130.json`.
 
 ## Numerical acceptance
 Same corpus, build, precision, context and microbatch for matched OFF reference and ON KL. Generate separate reference per precision, c512/b512/ub512, two chunks, F16 KV, flash attention on. Use `llama-perplexity --save-all-logits` and `--kl-divergence --kl-divergence-base` as supported by local help. Compare OFF/ON/ON/OFF; separate trace confirms grouped path with ub512. ub1 tests decode instead and cannot establish batched grouped correctness. Suggested limits mean KL <= .005, top prediction agreement >=98%, relative perplexity within ±1%, RMS probability difference <=2%, inspect maximum KL and baseline variability. These are project research criteria, not universal guarantees. Keep references locally, exclude large .bin from shared archives. Start one run at a time after any instability. No new test after a GPU reset until evidence collected.
