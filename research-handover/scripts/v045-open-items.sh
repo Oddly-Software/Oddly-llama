@@ -19,7 +19,7 @@ run() { # prefix cmd...
 for p in TF32 BF16 F16; do
   for mode in b512 ub1; do
     if [ $mode = b512 ]; then extra=(-b 512 -ub 512); chunks=(); else extra=(-b 512 -ub 1); chunks=(--chunks 2); fi
-    run kl-$p-$mode-vs-cpu env GGML_SYCL_DYNAMIC_PRECISION=$p GGML_SYCL_DYNAMIC_REQUIRED_PRECISION=$p "$BIN/llama-perplexity" -m "$MODEL" -f "$CORPUS" -c 512 "${extra[@]}" "${chunks[@]}" -ngl 99 -fa on -ctk f16 -ctv f16 --kl-divergence-base "$REF/cpu-ref-$mode.kld" --kl-divergence || exit 1
+    run kl-$p-$mode-vs-cpu env GGML_SYCL_FA_INDEXED_BIAS=1 GGML_SYCL_DYNAMIC_PRECISION=$p GGML_SYCL_DYNAMIC_REQUIRED_PRECISION=$p "$BIN/llama-perplexity" -m "$MODEL" -f "$CORPUS" -c 512 "${extra[@]}" "${chunks[@]}" -ngl 99 -fa on -ctk f16 -ctv f16 --kl-divergence-base "$REF/cpu-ref-$mode.kld" --kl-divergence || exit 1
   done
 done
 s=0
