@@ -14,4 +14,7 @@ export GGML_SYCL_XMX_GATHER_TYPES=-1 GGML_SYCL_XMX_GATHER_SHAPES=255 GGML_SYCL_E
 export GGML_SYCL_DYNAMIC_PRECISION=F32 GGML_SYCL_DYNAMIC_REQUIRED_PRECISION=F32 GGML_SYCL_NVFP4_GROUPED_GEMM=0
 # Experimental Q2_0 grouped GEMM remains disabled by default.
 export GGML_SYCL_Q2_0_GROUPED_GEMM=0
+# Inkling release profile (v0.4.1, 3 Dec 2026): run the relative position bias inside SYCL flash attention.
+# Without it every attention layer runs on the CPU. Compiled default stays 0; set 0 here to compare.
+export GGML_SYCL_FA_INDEXED_BIAS=${GGML_SYCL_FA_INDEXED_BIAS:-1}
 unset GGML_SYCL_TRACE_MMID LLAMA_TRACE_WEIGHT_PLACEMENT GGML_TRACE_SCHED_COPIES
