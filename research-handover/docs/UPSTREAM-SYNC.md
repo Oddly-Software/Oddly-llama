@@ -7,10 +7,9 @@ Oddly Llama is a copy of [llama.cpp](https://github.com/ggml-org/llama.cpp) with
 | Date | llama.cpp commit | Upstream date | How it got here | Checked against |
 |---|---|---|---|---|
 | 28 November 2026 | [`786da85`](https://github.com/ggml-org/llama.cpp/commit/786da85942d22520a5384a7a8f447422a6b4994e) | 28 November 2026 | Original copy (commits `398fe0d` and `5ea025b`). Identified on 3 December 2026 by comparing files: apart from our own changes, the copy differs from this commit only by three files it left out (`build-xcframework.sh`, one benchmark log and one Xcode settings file) | - |
+| 3 December 2026 | [`c1d3746`](https://github.com/ggml-org/llama.cpp/commit/c1d374661) | 3 December 2026 | First update, 130 commits, branch `upstream-sync-20261203`. Histories linked at `786da85`. Conflicts: `AGENTS.md`, `CONTRIBUTING.md` (kept ours); SYCL flash attention K/V type check (upstream `c7a9208f7` replaces our `abcc847`); SYCL flash attention support check after upstream's bias API cleanup `aa631e031` (indexed bias only, opt-in; dense bias rejected); new `test-backend-ops` cases (kept both). Accepted by the owner | Inkling v0.4.5 release build, `Testing/logs/sync-20261203/`: all backend tests pass, 336/336 attention operations on the GPU, decode KL unchanged, batched mean KL 0.0045 (release 0.0041-0.0043, limit 0.005), TG128 +7.1%, TG256 +5.1%, PP512 unchanged, 15-minute soak clean |
 
-On 3 December 2026 the original project was 129 commits ahead of this point.
-
-Our history did not start as a git clone, so git does not yet know that `786da85` is our starting point. The first update must link the two histories (step 3).
+The histories were linked by the first update (3 December 2026), so step 3 is not needed again.
 
 ## When to update
 
@@ -72,7 +71,6 @@ These fix problems that exist in the original project too. Offering them upstrea
 |---|---|
 | `8d8230b` | SYCL float `GET_ROWS` launch range overflowed `int` (crash at 16k context) |
 | `0dfea13` | SYCL tile flash attention selected for DKQ 576 with GQA 2, reaching an abort |
-| `abcc847` | SYCL flash attention accepted K=F16 with V=F8_E4M3 and called a missing converter |
 | `16d25d8` | `llama-speculative` crashed when the target or draft model failed to load |
 | `c15498b`, `70eb4b5` | Indexed relative-position bias in SYCL flash attention (tile and vec kernels) |
 | `f7cefdf` | SYCL `SCALE` with a strided f32 source |

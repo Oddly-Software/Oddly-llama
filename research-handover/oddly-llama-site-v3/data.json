@@ -1,6 +1,6 @@
 {
   "updated": "2026-12-03",
-  "stage": "Phase 1 complete: the owner accepted the Inkling v0.4.5 release on 3 December 2026. Release profile: attention on the GPU, PP512 140, TG128 16.2 and TG256 16.1 tokens/s at short context, 64k context fits, one-hour soak clean. Next: v0.5.1 Gemma-4-12B-it-qat.",
+  "stage": "Phase 1 complete: the owner accepted the Inkling v0.4.5 release on 3 December 2026, and the first llama.cpp update was accepted the same day. Release profile: attention on the GPU, PP512 138, TG128 17.6 and TG256 17.2 tokens/s at short context, 64k context fits. Next target: Mellum 2.1 12B-A2.5B.",
   "models": [
     {
       "name": "Inkling 2 Mini",
@@ -8422,6 +8422,101 @@
         }
       ],
       "roadmap_note": "Dated 3 December 2026, evening AWST. Inkling v0.4.5 accepted; Phase 1 closed; v0.5.1 next."
+    },
+    {
+      "id": "upstream-sync-2026-12-03",
+      "date": "2026-12-03",
+      "version": "Upstream sync 1",
+      "title": "First llama.cpp update: 130 upstream changes, decoding 7% faster",
+      "status": "Measured; accepted by the owner",
+      "summary": "The fork took in 130 llama.cpp commits (786da85 to c1d374661), the first update under the new rule that upstream changes come in after each accepted target. The Inkling release profile still passes every check, and token generation got faster.",
+      "problem": "Upstream reworked the flash attention bias interface that the Inkling GPU attention path is built on, added a dense bias kind our SYCL kernels do not handle, and independently fixed the same flash attention V-type crash we had fixed.",
+      "decision": "Keep upstream's K/V type check and drop ours; move our kernels to the new bias helpers; accept only the indexed bias on SYCL, and only with GGML_SYCL_FA_INDEXED_BIAS on, so a dense bias falls back to the CPU instead of being ignored. Then compare the merged build with the accepted release build in alternating sessions.",
+      "result": "Backend tests on SYCL0: FLASH_ATTN_EXT 4428/4428 (switch off) and 4462/4462 (on), MUL_MAT 2691/2691, MUL_MAT_ID 1397/1397, GET_ROWS 228/228, SCALE 6/6. All 336 attention operations on the GPU, 2 graph splits. Eight alternating sessions, release build versus merged build: TG128 16.46 to 17.63 tokens/s (+7.1%), TG256 16.34 to 17.17 (+5.1%), PP512 137.95 to 138.48 (+0.4%, within noise); every merged-build TG session beat every release-build session. Decode accuracy against the CPU-only reference is unchanged (mean KL 0.00739, top agreement 98.63%). Batched mean KL 0.00454 and 0.00446 in two runs against 0.00408 and 0.00428 for the release build re-run the same day; all within the 0.005 limit. 15-minute soak: 9/9 passes, no reset.",
+      "limitations": "Batched accuracy sits slightly closer to its limit than before; the upstream change responsible was not isolated. Maximum KL varies between identical runs (release build 0.138 to 0.284), so single maximum values are not compared. The cause of the generation speed-up was not isolated. Only Inkling was checked; it is the only optimised target.",
+      "next": "Mellum 2.1 12B-A2.5B, the next model target.",
+      "evidence": [
+        "Testing/logs/sync-20261203/",
+        "Testing/scripts/sync-20261203-checks.sh",
+        "research-handover/docs/UPSTREAM-SYNC.md"
+      ],
+      "diagram": [
+        "Link our history to llama.cpp at 786da85, then merge 130 upstream commits on a branch.",
+        "Resolve five conflicts: two Oddly documents, the K/V type check, the bias support check, new tests.",
+        "Fresh build; tests, dispatch, accuracy, eight alternating timing sessions against the release build, soak; owner accepts."
+      ],
+      "interactive": {
+        "title": "Speed: accepted release build versus merged build",
+        "unit": "tokens/s, mean of four sessions",
+        "kind": "lookup",
+        "min": 0,
+        "max": 2,
+        "step": 1,
+        "default": 1,
+        "labels": [
+          "PP512",
+          "TG128",
+          "TG256"
+        ],
+        "decimals": 2,
+        "series": [
+          {
+            "label": "Release build (v0.4.5)",
+            "value": [
+              137.95,
+              16.46,
+              16.34
+            ]
+          },
+          {
+            "label": "After the llama.cpp update",
+            "value": [
+              138.48,
+              17.63,
+              17.17
+            ]
+          }
+        ],
+        "note": "llama-bench -p 512 -n 128,256 -r 2, empty context, release profile, order release/merged 0,1,1,0,1,0,0,1, 3 December 2026. Measured."
+      },
+      "roadmap": [
+        {
+          "version": "v0.4.5",
+          "title": "Inkling 2 Mini (optimised)",
+          "status": "Complete"
+        },
+        {
+          "version": "Sync 1",
+          "title": "First llama.cpp update",
+          "status": "Complete"
+        },
+        {
+          "version": "Target 2",
+          "title": "Mellum 2.1 12B-A2.5B",
+          "status": "Planned"
+        },
+        {
+          "version": "Target 3",
+          "title": "Gemma 4 12B (QAT and UD files)",
+          "status": "Planned"
+        },
+        {
+          "version": "Target 4",
+          "title": "Gemma 4 26B-A4B",
+          "status": "Planned"
+        },
+        {
+          "version": "Target 5",
+          "title": "Qwen 3.8 27B",
+          "status": "Planned"
+        },
+        {
+          "version": "v1.0",
+          "title": "Production release covering every optimised target",
+          "status": "Planned"
+        }
+      ],
+      "roadmap_note": "Dated 3 December 2026, late evening AWST. The fixed v0.5.1-v0.5.5 milestones in earlier snapshots were withdrawn on 3 December 2026; each model is now a target that takes the next version number when work starts. Backend goals carry no numbers until v1.0."
     }
   ],
   "archive_inventory": [
