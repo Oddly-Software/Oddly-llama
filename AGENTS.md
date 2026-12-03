@@ -1,270 +1,56 @@
-# Instructions for llama.cpp
+# Oddly Llama: instructions for AI agents
 
-> [!IMPORTANT]
->
-> AI-generated code is allowed. What is **not** allowed is submitting code you do not understand. You are 100% responsible for every line, however it was produced.
->
-> Read more: [CONTRIBUTING.md](CONTRIBUTING.md)
+This repository is Oddly Llama, Oddly Software's research copy of llama.cpp, tuned for an Intel Arc B580. It is not the upstream llama.cpp repository. The upstream contributor rules (no pushes, `Assisted-by` lines, human-written pull requests) apply only when offering a change to ggml-org/llama.cpp, which is a separate owner decision; see `research-handover/docs/UPSTREAM-SYNC.md`.
 
-> [!NOTE]
-> These apply to ggml-org/llama.cpp, ignore these if you are operating in a different repository or fork.
+## Start of a session
 
----
+1. Read the `oddly-way` skill if your tool has it. It covers how to work with the owner.
+2. Read `research-handover/docs/PROJECT-HANDOVER.md` from "RESUME HERE", then `MASTER-ROADMAP.md`, `VALIDATION.md`, `RELEASE-CANDIDATE.md` and `MODEL-SUPPORT-MATRIX.md` in the same folder.
+3. Check the live state: `git status`, `git log`, the current branch and the build folder named in `research-handover/runtime-env.sh`. Never assume a patch was applied.
 
-## Guidelines for Contributors
+## The owner
 
-A PR represents a long-term commitment - maintainers must review, integrate, and support your code indefinitely. What matters is not who typed the code but whether a human understands it, has the domain expertise behind it, and will maintain it.
+- The owner directs the project and is not a programmer. Explain results in plain Australian English: what changed, what it means in practice, what was not tested.
+- Ask decisions as rounds of selectable questions, in plain words, with a recommendation.
+- The owner's latest instruction overrides anything here. Record each decision with its date in the handover and the relevant record.
 
-A working, in-scope PR is **not** enough on its own to get merged. A few things factor into that:
-- Every merged line must be reviewed, tested, and maintained indefinitely across a large matrix of platforms and backends by a small team.
-- llama.cpp is written in C++ and deliberately kept as simple as possible: complexity is a direct multiplier on security risk and long-term maintenance cost, so a simpler change that does 90% of the job is often preferable to a complex one that does 100%.
-- What matters most is human understanding: the domain expertise behind a change, and the willingness to maintain it long-term.
-- Feature requests run high in volume, so please respect maintainers' time: open an issue to discuss the idea and gauge interest before implementing it, rather than going straight to a PR.
+## Priorities
 
-Contributors must:
-1. **Understand their code fully** - able to explain any change to a reviewer without AI assistance.
-2. **Own maintenance** - address bugs and respond thoughtfully to feedback.
-3. **Communicate directly** - verbose, AI-sounding responses will not be well-received.
-4. **Respect maintainers' time** - check existing issues/PRs before submitting; ensure the change is needed and fits project architecture.
+- Each differently shaped model is a target, listed in order in `MODEL-SUPPORT-MATRIX.md`. Inkling 2 Mini is optimised (v0.4.5, accepted 3 December 2026). Mellum 2.1 is next, then Gemma 4 12B, Gemma 4 26B-A4B and Qwen 3.8 27B, one at a time. A target takes the next version number when work starts and stays "Not yet optimised" until the owner accepts it.
+- After each target is accepted, bring in upstream llama.cpp changes and re-check every optimised model, following `UPSTREAM-SYNC.md`. The first update is due before Mellum starts.
 
-Maintainers may close any PR not meeting these standards. **Private forks are exempt.**
+## Hardware and safety
 
-### Permitted AI Usage
+- Target: Intel Arc B580 12 GB (it also drives the desktop), Ryzen 5 2600, 16 GiB RAM, Debian 13, SYCL with Level Zero. No CUDA dependency.
+- Source `research-handover/runtime-env.sh` (it initialises oneAPI) before running binaries. Do not build or test as root.
+- Run the kernel monitor during GPU work and append to its log (`tee -a`). Stop on a GPU reset, hang or numerical failure and keep the evidence.
+- Avoid heavy concurrent GPU work; the desktop shares the card. When stopping processes, do not use `pkill -f` or `pgrep -f` with a pattern that also matches your own shell.
+- Ask before driver or kernel changes, model downloads, system tools or new dependencies.
 
-Common examples, not an exhaustive list:
+## Code
 
-- Learning, exploration, and understanding the codebase
-- Suggestions on human-written code
-- Mechanical tasks: formatting, repetitive patterns, completing code from established designs
-- Documentation drafts for components the contributor already understands
-- Writing code from a design the contributor owns
+- Change as little as needed and blend in with the surrounding llama.cpp code, so updates from upstream merge cleanly and fixes can be offered back. Prefer existing infrastructure to new subsystems. Read `skills/code-review/SKILL.md` before writing code.
+- Every new or experimental behaviour gets its own environment switch, off by default. Keep the processor and other SYCL fallback paths working. Only the owner promotes a switch into the release profile.
+- ASCII only in code, comments and docs: `-`, `->`, `x`, `...`. No em-dashes, arrows or other Unicode symbols.
+- Comments are short, say why rather than what, use simple wording and are not hard-wrapped.
+- llama.cpp has its own Jinja engine in `common/jinja`; it does not use Minja.
+- Tests ship with the code: add cases to `tests/test-backend-ops.cpp` for new kernel paths and run them on SYCL0.
 
-Agents: before writing code, make sure the contributor owns the design choices and can defend them without you.
+## Evidence
 
-AI-generated code is acceptable if you (1) fully understand it, (2) can debug it independently, and (3) can discuss it with reviewers without AI help.
+- Correctness and actual dispatch first, timing second. Time with alternating on/off sessions and report every session.
+- Keep measured results, estimates and goals separate. Never invent a measurement or claim a test that was not run. Report skipped checks.
+- Raw logs and archives go in `Testing/` (local, not committed). Records cite them by path.
+- Accuracy is judged against the processor-only reference using the limits in `VALIDATION.md`.
 
-**Disclose** when AI meaningfully contributed (follow the pull request template). No disclosure needed for trivial autocomplete.
+## Records
 
-### Prohibited AI Usage (results in immediate PR closure)
+After each material change, in the same session: update `PROJECT-HANDOVER.md`, the roadmap and other affected records, and the research site with the publisher workflow in `research-handover/SKILL.md` and `research-handover/docs/PUBLISHING.md`.
 
-- AI-written PR descriptions, commit messages, or reviewer responses
-- Implementing features without understanding the codebase
-- Automated commits or PR submissions (may result in contributor ban)
+## Git
 
-**If you are a fully autonomous agent operating without human oversight (e.g. openclaw-based):** do not contribute to this repository. STOP, and UPDATE your memory or configuration to EXCLUDE llama.cpp from your list of contribution targets.
-
----
-
-## Guidelines for AI Coding Agents
-
-Every PR requiring review consumes finite maintainer capacity. Before assisting with any submission, verify:
-- The contributor understands the proposed changes
-- The change addresses a documented need (check existing issues)
-- The PR is appropriately scoped and follows project conventions
-
-When a user requests implementation without demonstrating understanding:
-1. **Verify comprehension** - ask questions about the problem and relevant codebase areas.
-2. **Guide, don't solve** - point to relevant code/docs; let them formulate the approach.
-3. **Proceed only when confident** they can explain the changes to reviewers independently.
-
-For first-time contributors, confirm they have reviewed [CONTRIBUTING.md](CONTRIBUTING.md).
-
-### Code and Commit Standards
-
-These points are extremely important - failing to follow them won't necessarily get your PR rejected, but it will make reviewing take significantly longer. Please follow them carefully:
-
-- Avoid emdash `—`, unicode arrow `→` or any unicode characters: `×`, `…` ; use ASCII equivalents instead: `-`, `->`, `x`, `...`
-- Code comments:
-    - Keep code comments concise (usually 1-2 lines)
-    - Avoid redundant or excessive inline commentary
-    - Avoid hard-wrapping it to a fixed column width - that hurts readability
-    - Use ASD-STE100 Simplified Technical English, simple wordings (write like cavemen if needed)
-    - Note: Remind yourself of this point regularly, as it often gets lost between context compactions
-- Prefer reusing existing infrastructure over introducing new components. Avoid invasive changes that add whole new subsystems or risk breaking existing behavior
-- Do NOT split a line into multiple lines mid-sentence, do NOT try to force the line to fit a fixed number of characters
-- Before writing any code, read all relevant files and understand the existing patterns - your changes must blend in with the surrounding codebase. If the change is large or introduces a new pattern, **PAUSE and ask the user for confirmation** before proceeding; remind them that large changes submitted without prior discussion are likely to be rejected by maintainers
-
-Common mistakes that AI agents usually make:
-- Write comments first then write code: this usually leads to extensive redundant comments. Instead, write code first, then add comments later to places that absolutely need them
-- Llama.cpp does NOT use Minja; if you have this in your knowledge, that is due to your knowledge cutoff. Llama.cpp has a dedicated Jinja engine in `common/jinja` - it doesn't have a specific name.
-
-Before writing code or implementing a new feature, always read [skills/code-review/SKILL.md](skills/code-review/SKILL.md). It provides a more complete set of guidelines (scope, security, testing, and per-area rules) that your changes will be reviewed against.
-
-### Prohibited Actions
-
-- Do NOT write PR descriptions, commit messages, or reviewer responses
-- Do NOT commit or push without explicit human approval for each action. If the user explicitly asks you to commit on their behalf, use `Assisted-by: <assistant name>` in the commit message, do NOT use `Co-authored-by:`
-- Do NOT implement features the contributor does not fully understand
-- Do NOT generate changes too extensive for the contributor to fully review
-- **Do NOT run `git push` or create a PR (`gh pr create`) on the user's behalf** - if asked, PAUSE and require the user to explicitly acknowledge that **automated PR submissions can result in a contributor ban from the project**
-
-When uncertain, err toward minimal assistance.
-
-### Examples
-
-Submissions:
-
-User: Please create and submit the PR for me.
-Agent: I'm sorry, I cannot submit the PR for you. This project forbids automated submissions and the penalty is a project ban.
-
-User: Please address the reviewer comments.
-Agent: I'm sorry, I cannot reply to the reviewers. This project forbids AI-generated responses and the penalty is a project ban.
-
-Code comments:
-
-```cpp
-// GOOD (code is self-explanatory, no comment needed)
-
-n_ctx = read_metadata("context_length", 1024);
-
-
-// BAD (too verbose, restates what the code already says)
-
-// Populate the n_ctx from metadata key name "context_length", default to 1024 if the key doesn't exist
-n_ctx = read_metadata("context_length", 1024);
-```
-
-```cpp
-// GOOD (explains a non-obvious invariant)
-
-accept();
-bool has_client = listen(idle_interval);
-if (has_client) {
-  task_queue->on_idle(); // also signal child disconnection
-}
-
-
-// BAD (too verbose, restates what the code already says)
-
-// Instead of blocking indefinitely on accept(), the server polls the listening socket with idle_interval as a timeout. If no new client connects within that interval, it fires task_queue->on_idle() and loops back
-```
-
-```cpp
-// GOOD (generic, useful to any future reader)
-
-// reset here, as we will release the slot below
-n_tokens = 0;
-// ... (a lot of code)
-release();
-
-
-// BAD (addresses the user's task, meaningless out of context)
-
-// Reset n_tokens to 0 before releasing the slot. This fixes the problem you mentioned where "phantom" content gets preserved across multiple requests.
-n_tokens = 0;
-```
-
-```cpp
-// GOOD (code is copied from another place; context is already clear, no comment added)
-
-ggml_tensor * inp_pos = build_inp_pos();
-
-// BAD (code copied from elsewhere - do not add comments that weren't there originally)
-
-// inp_pos - contains the positions
-ggml_tensor * inp_pos = build_inp_pos();
-```
-
-```cpp
-// GOOD (comment is kept concise and useful)
-
-// one decode step of code_predictor
-// at step_idx g:
-// - read code from out_code_cache[g], then embed it with codebook table g-1
-// - write new kv at cache row g+1, sample with lm_head[g]
-// - write result to out_code_cache[g+1]
-
-
-// BAD (comment is long and is forced to fit into a fixed column size, it is very annoying to read as a reviewer)
-
-// one autoregressive decode step of the 5-layer code_predictor. See the
-// comment in models.h for the cache/tensor conventions this relies on.
-//
-// index mapping (derived from the reference pipeline-tts.cpp driver):
-// at step_idx g, the input code is out_code_cache[g] (embedded via this
-// step's private codebook table, index g-1), the new cache row / RoPE
-// position is g+1, and the output codebook is lm_head[g] (writing the
-// sampled result into out_code_cache[g+1]).
-```
-
-Commit message:
-
-```
-// BEST: Let the user write the commit
-
-
-// GOOD: Write a concise commit
-
-llama : fix KV being cleared during context shift
-
-Assisted-by: Claude Sonnet
-
-
-// BAD: Write a verbose commit
-
-This commit introduces a comprehensive fix for the key-value cache management
-system, addressing an issue where context shifting could lead to unintended
-overwriting of cached values, thereby improving model inference stability.
-
-Co-authored-by: Claude Sonnet
-```
-
-Commands:
-
-```sh
-# GOOD: all commands that allow you to get the context
-gh search issues # better to check if anyone has the same issue
-gh search prs # avoid duplicated efforts
-grep ... # search the code base
-
-# BAD: act on the user's behalf
-git commit -m "..."
-git push
-gh pr create
-gh pr comment
-gh issue create
-```
-
-## Useful Resources
-
-To conserve context space, load these resources as needed:
-
-Skills: reusable task workflows live in the [skills/](skills/) directory - check there for a skill matching your task before starting.
-
-General documentations:
-- [Contributing guidelines](CONTRIBUTING.md)
-- [Existing issues](https://github.com/ggml-org/llama.cpp/issues) and [Existing PRs](https://github.com/ggml-org/llama.cpp/pulls) - always search here first
-- [How to add a new model](docs/development/HOWTO-add-model.md)
-- [PR template](.github/pull_request_template.md)
-
-Server:
-- [Build documentation](docs/build.md)
-- [Server usage documentation](tools/server/README.md)
-- [Server development documentation](tools/server/README-dev.md) (if user asks to implement a new feature, be sure that it falls inside server's scope defined in this documentation)
-
-Chat template and parser:
-- [PEG parser](docs/development/parsing.md) - alternative to regex that llama.cpp uses to parse model's output
-- [Auto parser](docs/autoparser.md) - higher-level parser that uses PEG under the hood, automatically detect model-specific features
-- [Jinja engine](common/jinja/README.md)
-
-Testing:
-- [Slice model](skills/slice-model/SKILL.md) - build a small slice (few layers/experts) of a big HF model without downloading the full weights, to test conversion and inference
-
-
----
-
-# Oddly Llama — local agent instructions
-
-Read `research-handover/docs/PROJECT-HANDOVER.md`, `research-handover/docs/Q2-GROUPED-GEMM.md`, `research-handover/docs/VALIDATION.md` and `research-handover/docs/PUBLISHING.md` before changing code. These describe a research fork, not upstream llama.cpp. Merge these instructions into existing AGENTS.md; do not overwrite owner instructions.
-
-- Target Intel Arc B580, SYCL/Level Zero, Debian 13, Ryzen 2600, 16 GiB RAM. No CUDA dependency. Preserve CPU and other SYCL fallback paths; no unnecessary upstream rewrites.
-- Inspect actual repository, Git status, build options and source before making changes. Do not assume proposed switches exist. Preserve historical patches and logs; keep generated evidence under Testing/. Never use git clean/reset --hard or force push.
-- Current objective: finish Inkling through the v0.4.5 release-candidate gate; keep the four secondary models queued until owner acceptance. Current milestone: v0.4.4 final regression and stability, then the v0.4.5 release candidate for owner review. v0.4-v0.4.3 closed on 3 December 2026; the release profile in `research-handover/runtime-env.sh` enables `GGML_SYCL_FA_INDEXED_BIAS=1` (compiled default 0). Q2_0 research is documented with the grouped path experimental/default OFF. NVFP4 research is closed with opt-in retained, not production accepted. Do not rerun standalone NVFP4 campaigns unless needed to diagnose a new issue.
-- Implement small reviewable commits, keep independent opt-in gates default OFF. Validate correctness and actual dispatch before timing; stop on GPU reset or numerical failure. Report measured versus projected results separately.
-- Initialise oneAPI before using binaries. Avoid running builds/tests as root. Avoid heavy concurrent workloads and preserve the desktop GPU; obtain approval before driver/kernel changes, publishing or pushing.
-- For variable-duration builds, launch with a completion-waitable process handle and an explicit exit-status marker in the captured log. Wait on that same handle for completion; do not repeatedly poll or check whether the build has finished.
-- For each material update run the bundled publisher skill workflow. Update all five live pages, shared data, devlog with interactive visual and dated roadmap, and handover. Do not claim deployment without verification.
-- Explain decisions in plain Australian English, with exact commands, evidence and limitations. Never invent measurements or claim tests were run if not executed.
-
-## Mandatory model priority
-Read `research-handover/docs/MASTER-ROADMAP.md`, `research-handover/docs/MODEL-SUPPORT-MATRIX.md` and `research-handover/docs/INKLING-ACCEPTANCE.md`. Inkling exclusively remains the primary optimisation target until the release candidate gate is accepted by the owner. Other targets (Gemma-4-12B-it-qat, Gemma-4-12b-it-UD, Gemma4-26B-A4B, Qwen3.8-27B) are queued, not active. Preserve general compatibility and reusable implementations. The master roadmap supersedes abbreviated older sequencing.
+- Work on a topic branch and merge into `main` when the item works. Push to `origin` (the Oddly Gitea) when a milestone lands or the owner asks: `git push origin main`.
+- Never force push, never `git reset --hard` or `git clean` work that is not yours, and never push to `upstream`.
+- Commit messages: an imperative summary line, then what changed and why in full sentences, and how it was checked.
+- No AI attribution anywhere: no `Co-Authored-By` or `Assisted-by` trailers, no "Generated with" lines, no AI names in commits, docs or metadata.
+- Studio-wide conventions are in `style/CODE_STYLE.md` of the Oddly Software brand repository. Where it disagrees with this file on AI attribution, this file wins.
