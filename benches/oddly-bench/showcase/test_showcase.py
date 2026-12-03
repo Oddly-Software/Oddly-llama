@@ -58,6 +58,8 @@ class Manifest(unittest.TestCase):
     def test_models_have_paths(self):
         for key, model in json.loads((HERE.parent / 'models.json').read_text()).items():
             self.assertTrue(model['path'].endswith('.gguf'), key)
+            for name, value in model.get('env', {}).items():
+                self.assertTrue(name.startswith('GGML_') and isinstance(value, str), (key, name))
 
 
 if __name__ == '__main__':

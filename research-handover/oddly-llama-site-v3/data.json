@@ -1,6 +1,6 @@
 {
   "updated": "2026-12-04",
-  "stage": "Inkling 2 Mini is optimised (v0.4.5). Now on Mellum 2.1 12B-A2.5B (v0.5): at F16 its experts take the grouped route and prompt reading rises from 1,360 to 2,309 tokens/s within the accuracy limits; the owner is choosing the setting. Oddly bench has its showcase and quick set; the rest is paused.",
+  "stage": "Inkling 2 Mini is optimised (v0.4.5). Now on Mellum 2.1 12B-A2.5B (v0.5): at F16 its experts take the grouped route and prompt reading rises from 1,360 to 2,309 tokens/s (2,423 with the accepted Q5_0 switch); long conversations are next. Oddly bench has its showcase and quick set; the rest is paused.",
   "models": [
     {
       "name": "Inkling 2 Mini",
@@ -412,8 +412,8 @@
     {
       "version": "v0.5.3",
       "title": "Mellum 2.1 expert speed-up",
-      "text": "F16 opens the grouped expert route: PP512 2,309 tokens/s (+70%) within the accuracy limits. Q5_0 switch (+8%) stays off: top agreement dips just under 98% in some runs.",
-      "status": "In progress"
+      "text": "F16 opens the grouped expert route: PP512 2,309 tokens/s (+70%) within the accuracy limits; the Q5_0 switch adds 8% and was accepted by the owner although top agreement dips just under 98% in some runs.",
+      "status": "Complete"
     }
   ],
   "devlog": [
@@ -8867,13 +8867,13 @@
       "date": "2026-12-04",
       "version": "v0.5.3",
       "title": "Mellum 2.1 reads prompts 70% faster at F16; a Q5_0 switch adds 8% but misses one limit",
-      "status": "Measured; awaiting the owner's choice of setting",
+      "status": "Measured; owner accepted F16 and the Q5_0 switch for Mellum",
       "summary": "The grouped expert route that Inkling uses already handled Mellum's Q4_K and Q8_0 experts, but the release profile's F32 precision kept it switched off. A new opt-in switch adds the remaining Q5_0 experts.",
       "problem": "In the baseline every expert of every layer was multiplied one at a time while reading a prompt.",
       "decision": "Screen the lighter precisions, confirm the best one in eight alternating sessions, then add Q5_0 to the grouped route behind its own switch, off by default, with Mellum-shaped backend tests.",
       "result": "F16 with the unbounded expert schedule: PP512 1,360 -> 2,309 tokens/s (+70%), PP4096 +68%, every F16 session faster than every F32 session; answer speed unchanged; accuracy within the limits (mean KL 0.0033, top agreement 98.2-98.3%). TF32 was slower (1,156). Q5_0 switch on top: +8% more (PP512 2,423), backend tests 1,406/1,406, but top agreement 97.996-98.21% over six runs, so three runs fall just under the 98% limit.",
       "limitations": "The first Q5_0 build gave invalid numbers (an unsigned wrap), caught by the new tests before any model run and fixed. TF32 and BF16 were screened in one session only. The unbounded schedule was not isolated with alternating sessions. Inkling was only spot-checked on the new build.",
-      "next": "The owner chooses whether F16 becomes Mellum's recommended setting and what happens to the Q5_0 switch; then long conversations (v0.5.4).",
+      "next": "Owner decisions, 4 December 2026: F16 with the unbounded schedule becomes Mellum's recommended setting, and the Q5_0 switch is accepted for Mellum although some runs sit just under the 98% top-agreement limit. Next: long conversations (v0.5.4).",
       "evidence": [
         "Testing/logs/v053a-mellum-precision-20261204/",
         "Testing/logs/v053b-mellum-f16-20261204/",

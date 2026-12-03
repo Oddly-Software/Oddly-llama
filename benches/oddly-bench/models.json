@@ -34,6 +34,13 @@
       "temperature": 0.6,
       "top_p": 0.95,
       "top_k": 20
-    }
+    },
+    "env": {
+      "GGML_SYCL_DYNAMIC_PRECISION": "F16",
+      "GGML_SYCL_DYNAMIC_REQUIRED_PRECISION": "F16",
+      "GGML_SYCL_MMID_SCHED": "3",
+      "GGML_SYCL_Q5_0_GROUPED_GEMM": "1"
+    },
+    "note": "Owner decisions 4 December 2026: F16 dynamic precision with the unbounded expert schedule (+70% prompt reading), and the Q5_0 grouped switch accepted although top agreement is 97.996-98.21% against the 98% limit. The Q5_0 switch needs a build from commit 330dafb5d or later (build-b580-v053)."
   }
 }

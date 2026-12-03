@@ -1,6 +1,12 @@
 # Project handover — 4 December 2026 (AWST)
 
-## RESUME HERE - next session (written 4 December 2026, about 03:50 AWST)
+## RESUME HERE - next session (written 4 December 2026, late morning AWST)
+
+Mellum 2.1 (v0.5): steps v0.5.1 (baseline) and v0.5.3 (expert speed-up) are done; v0.5.2 needed no fixes. Start the next session with v0.5.4, long conversations (64K everyday, 128K measured; F16 and 8-bit KV; no `--swa-full`), on Mellum's new recommended setting. Then v0.5.5 settings sweep, the MTP draft test (file downloaded), v0.5.6-v0.5.9 as scoped below.
+
+Owner decisions, 4 December 2026 (late morning): (1) Mellum's recommended setting is `GGML_SYCL_DYNAMIC_PRECISION=F16`, `GGML_SYCL_DYNAMIC_REQUIRED_PRECISION=F16`, `GGML_SYCL_MMID_SCHED=3` (+70% prompt reading); Inkling keeps its F32 release profile. (2) The Q5_0 grouped switch `GGML_SYCL_Q5_0_GROUPED_GEMM=1` is accepted for Mellum (+8% more) although top-token agreement measured 97.996-98.21% over six batched runs against the 98% limit; the owner accepted that miss for this switch. The switch stays off by default in the code. (3) Stop for the day after pushing. These settings are in `benches/oddly-bench/models.json` (`env` of `mellum-2.1`), which `oddly_server.start` now passes to llama-server (checks pass; not yet exercised with a live server). The Q5_0 switch needs binaries from commit 330dafb5d or later: `build-b580-v053` has them, while `runtime-env.sh` still points `BIN` at `build-b580-sync-20261203`, so set `BIN=$PROJECT_ROOT/build-b580-v053/bin` for Mellum runs (decide whether to move the default `BIN` when Inkling has been fully re-checked on the new build, v0.5.9). There is no Mellum release document yet; `RELEASE-CANDIDATE.md` still describes Inkling v0.4.5.
+
+## Earlier resume notes (written 4 December 2026, about 03:50 AWST)
 
 Owner decision, 4 December 2026 (about 03:50 AWST): leave the other benchmarks for now, return to the original testing method (accuracy against the processor-only reference with the `VALIDATION.md` limits, plus alternating on/off timing) and move to the next model: Mellum 2.1 (v0.5) resumes at v0.5.1, the baseline (section "Mellum 2.1 (v0.5)" below). The rest of Oddly bench (private agent tasks, Aider Polyglot subset, instruction following, long-memory check, overnight full set) is paused, not dropped. Also open, until the owner raises it: workshop our own easy-to-hard set of quick-set prompts with the owner ("the suggested doesn't work for me" about the agent's first draft of 11 home-written tasks).
 
