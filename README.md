@@ -11,7 +11,7 @@ Oddly Llama is Oddly Software's research copy of llama.cpp. We tune its Intel gr
 | | |
 |---|---|
 | **Status** | Inkling 2 Mini optimised: release v0.4.5 accepted on 3 December 2026 |
-| **Next** | Mellum 2.1 12B-A2.5B, after the first update from llama.cpp |
+| **Now** | Building our own model benchmark suite; Mellum 2.1 12B-A2.5B (v0.5) follows |
 | **Based on** | llama.cpp commit [`786da85`](https://github.com/ggml-org/llama.cpp/commit/786da85942d22520a5384a7a8f447422a6b4994e) (28 November 2026). See [Staying current with llama.cpp](#staying-current-with-llamacpp) |
 
 ## Why this exists
@@ -83,7 +83,7 @@ Each differently shaped model is its own goal: full, fast and accurate support o
 | Order | Model | Shape | Files | Status |
 |---:|---|---|---|---|
 | 1 | Inkling 2 Mini | Mixture of experts, 128 experts with 8 used per token | Q2_K_XL mix, 9.1 GB | Optimised (v0.1 to v0.4.5) |
-| 2 | Mellum 2.1 12B-A2.5B (JetBrains coding model) | Mixture of experts, 64 experts with 8 used, 128k context | Q4_K_M, 8.1 GB | Not yet optimised (next) |
+| 2 | Mellum 2.1 12B-A2.5B (JetBrains coding model) | Mixture of experts, 64 experts with 8 used, 128k context | Q4_K_M, 8.1 GB | In progress (v0.5) |
 | 3 | Gemma 4 12B | Standard model: every part used for every token. Image add-on and a speed-up drafter | QAT Q4_0, 6.7 GB; UD Q5_K_XL, 8.6 GB | Not yet optimised |
 | 4 | Gemma 4 26B-A4B | Mixture of experts, 128 experts with 8 used. The current file is larger than the card | UD Q3_K_XL, 12.9 GB; a smaller file that fits fully on the card will be compared | Not yet optimised |
 | 5 | Qwen 3.8 27B | Standard model mixing ordinary attention with state-space layers, built-in drafter | UD Q2_K_XL, 10.0 GB | Not yet optimised |
