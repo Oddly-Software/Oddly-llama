@@ -5,7 +5,7 @@ Owner decision, 3 December 2026: each differently shaped model is a main goal fo
 | Order | Target | Status |
 |---:|---|---|
 | 1 | Inkling 2 Mini | Optimised: v0.1 to v0.4.5, accepted 3 December 2026 |
-| 2 | Mellum 2.1 12B-A2.5B | In progress: v0.5, scope agreed 3 December 2026; v0.5.1 baseline done 4 December 2026 (all on the card, within accuracy limits, PP512 1,370 / TG128 86 tokens/s); v0.5.3 expert tuning next |
+| 2 | Mellum 2.1 12B-A2.5B | In progress: v0.5, scope agreed 3 December 2026; v0.5.1 baseline done 4 December 2026 (all on the card, within accuracy limits, PP512 1,370 / TG128 86 tokens/s); v0.5.3: F16 lets the experts use the grouped route, PP512 2,309 (+70%), awaiting the owner's choice of setting |
 | 3 | Gemma 4 12B (QAT and UD files, one target) | Not yet optimised |
 | 4 | Gemma 4 26B-A4B | Not yet optimised |
 | 5 | Qwen 3.8 27B | Not yet optimised |

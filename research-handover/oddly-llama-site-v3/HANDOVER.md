@@ -106,3 +106,7 @@ New sixth page `gallery.html` (script `gallery.js`, data `gallery-data.js`, file
 ## Quick set and Mellum v0.5.1 - 4 December 2026
 
 New devlog entries `oddly-bench-quickset-2026-12-04` and `v0-5-1-mellum-baseline`, milestone v0.5.1, Mellum 2.1 added to `models`, stage line and `updated` refreshed, written by `research-handover/scripts/v051-site-update.py` (safe to rerun). The roadmap snapshot marks Oddly bench as Deferred (the checker allows Complete, In progress, Planned, Blocked, Deferred). Checker passes 51 entries; devlog and home rendered in Brave headless at 1280 and 400 wide with no console errors (`Testing/validation/v051-site-20261204/`). Not checked: benchmark explorer with the new model, light theme, keyboard use.
+
+## Mellum v0.5.3 - 4 December 2026
+
+New devlog entry `v0-5-3-mellum-experts`, milestone v0.5.3 (In progress), a second Mellum run in `models`, stage line refreshed, written by `research-handover/scripts/v053-site-update.py` (safe to rerun). Checker passes 52 entries; devlog rendered at 1280 wide with no console errors (`Testing/validation/v053-site-20261204/`). Narrow width not re-rendered this time.
