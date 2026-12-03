@@ -1,6 +1,6 @@
 {
   "updated": "2026-12-03",
-  "stage": "Current milestone v0.4.5: the Inkling release candidate awaits owner review. Release profile: attention on the GPU, PP512 141 and TG128 16.2 tokens/s at short context, 64k context fits, one-hour soak clean. Secondary models remain blocked until the owner accepts it.",
+  "stage": "Current milestone v0.4.5: the Inkling release candidate awaits owner acceptance with its open items closed. Release profile: attention on the GPU, PP512 140, TG128 16.15 and TG256 16.14 tokens/s at short context, 64k context fits, one-hour soak clean. Secondary models remain blocked until the owner accepts it.",
   "models": [
     {
       "name": "Inkling 2 Mini",
@@ -383,8 +383,8 @@
     {
       "version": "v0.4.5",
       "title": "Inkling release candidate",
-      "text": "Candidate prepared with profile, evidence and seven open limitations. Awaiting owner review; gate to Phase 2.",
-      "status": "Awaiting owner review"
+      "text": "Open items closed: all precisions pass the re-based CPU-reference accuracy limits; TG256 +25.6%. Awaiting owner acceptance; gate to Phase 2.",
+      "status": "Awaiting owner acceptance"
     }
   ],
   "devlog": [
@@ -8331,6 +8331,97 @@
         }
       ],
       "roadmap_note": "Dated 3 December 2026, 15:10 AWST. v0.4.4 complete for the F32 release profile; v0.4.5 candidate awaits the owner. TG256 and other precisions remain open items in the acceptance checklist."
+    },
+    {
+      "id": "v0-4-5-open-items",
+      "date": "2026-12-03",
+      "version": "v0.4.5",
+      "title": "Open items closed: every precision passes, TG256 is 26% faster",
+      "status": "Measured; awaiting owner acceptance",
+      "summary": "The last three open items before release are closed. TF32, BF16 and F16 were scored against the CPU-only reference, longer generation (TG256) was timed in eight alternating sessions, and the owner set accuracy limits that fit a GPU-versus-CPU comparison.",
+      "problem": "The release candidate had only been checked at F32 precision and TG128, and the accuracy limits had been set against GPU references, so even the old default path failed them when compared with the CPU.",
+      "decision": "Run each precision in batched and one-token decode mode against the CPU-only reference, then eight counterbalanced PP512/TG128/TG256 sessions with the attention change off and on. The owner chose limits of mean KL 0.005 batched and 0.010 decode, and RMS probability difference 3%.",
+      "result": "Batched mean KL: TF32 0.0040, BF16 0.0046, F16 0.0045; decode 0.0074 for every precision. Top-token agreement 98.4-98.6%. TG256 16.14 tokens/s on versus 12.85 off; PP512 140.48 versus 105.48. All 14 runs clean, no reset.",
+      "limitations": "Decode accuracy does not depend on the precision switch, which only changes batched matrix work. The re-based limits are project research limits, not universal guarantees. The November driver incident remains unexplained.",
+      "next": "The owner accepts the v0.4.5 candidate or names what must change. Phase 2 (Gemma-4-12B-it-qat first) stays blocked until then.",
+      "evidence": [
+        "Testing/logs/v045-open-items-20261203/open-items-summary.json",
+        "Testing/logs/v045-open-items-20261203/kl-*-vs-cpu.log",
+        "Testing/logs/v045-open-items-20261203/perf-s*-bias*.log",
+        "research-handover/docs/RELEASE-CANDIDATE.md"
+      ],
+      "diagram": [
+        "Six accuracy runs: three precisions, batched and decode, against the CPU-only reference.",
+        "Eight timing sessions alternating the attention change off and on.",
+        "Owner re-based the accuracy limits; everything passes; candidate goes to the owner."
+      ],
+      "interactive": {
+        "title": "Speed with the attention change off and on",
+        "unit": "tokens/s, mean of four sessions",
+        "kind": "lookup",
+        "min": 0,
+        "max": 2,
+        "step": 1,
+        "default": 2,
+        "labels": [
+          "PP512",
+          "TG128",
+          "TG256"
+        ],
+        "decimals": 2,
+        "series": [
+          {
+            "label": "Old path (off)",
+            "value": [
+              105.48,
+              13.24,
+              12.85
+            ]
+          },
+          {
+            "label": "Release profile (on)",
+            "value": [
+              140.48,
+              16.15,
+              16.14
+            ]
+          }
+        ],
+        "note": "llama-bench -p 512 -n 128,256 -r 2, empty context, order 0,1,1,0,1,0,0,1, 3 December 2026. Measured."
+      },
+      "roadmap": [
+        {
+          "version": "v0.4.4",
+          "title": "Final numerical, performance and stability regression",
+          "status": "Complete"
+        },
+        {
+          "version": "v0.4.5",
+          "title": "Inkling release-candidate gate (owner review)",
+          "status": "In progress"
+        },
+        {
+          "version": "v0.5.1",
+          "title": "Gemma-4-12B-it-qat",
+          "status": "Blocked"
+        },
+        {
+          "version": "v0.5.2",
+          "title": "Gemma-4-12b-it-UD",
+          "status": "Blocked"
+        },
+        {
+          "version": "v0.5.3",
+          "title": "Gemma4-26B-A4B",
+          "status": "Blocked"
+        },
+        {
+          "version": "v0.5.4",
+          "title": "Qwen3.8-27B",
+          "status": "Blocked"
+        }
+      ],
+      "roadmap_note": "Dated 3 December 2026, evening AWST. v0.4.5 open items closed; the candidate awaits owner acceptance."
     }
   ],
   "archive_inventory": [

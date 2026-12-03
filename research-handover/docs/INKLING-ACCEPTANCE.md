@@ -22,12 +22,12 @@ The user requires finishing Inkling first. This gate blocks dedicated secondary-
   - 3 December 2026: attention ran on the CPU for every layer; SYCL indexed bias (tile + vec) and strided SCALE move it to the GPU. Eight counterbalanced sessions: PP512 +35.9%, TG128 +25.1% at d0. Enabled in the release profile.
 - [x] Inkling VRAM/RAM/context optimisation, including transient peak measurement where possible.
   - 3 December 2026: xe fdinfo sampling at 0.25 s; 64k context with F16 KV at 11,984 MiB peak; 128k Q8_0 refused (VRAM).
-- [ ] Final matched full-model numerical evaluation, including batched prefill and fixed-token decode; separate references per precision/configuration.
-  - 3 December 2026: batched and decode KL for the F32 release profile against GPU-OFF and CPU-only references. Other precisions not rerun, so left open.
+- [x] Final matched full-model numerical evaluation, including batched prefill and fixed-token decode; separate references per precision/configuration.
+  - 3 December 2026: batched and decode KL for the F32 release profile against GPU-OFF and CPU-only references; TF32/BF16/F16 against the CPU-only reference (`Testing/logs/v045-open-items-20261203/`). All pass the re-based limits (see Acceptance policy). Decode is precision-independent.
 - [x] Extended graphics driver stability testing with accessible kernel logs and complete telemetry; stop on reset and preserve evidence.
   - 3 December 2026: 60.4-minute release-profile soak, 36/36 passes, no reset/hang/fault, GPU and CPU telemetry per pass. The November incident remains unexplained.
-- [ ] Reproducible end-to-end performance, including TG128/TG256, using independent counterbalanced sessions and all observations.
-  - 3 December 2026: eight counterbalanced sessions for PP512/TG128 at 0 and 4k context, all observations kept. TG256 not run, so left open.
+- [x] Reproducible end-to-end performance, including TG128/TG256, using independent counterbalanced sessions and all observations.
+  - 3 December 2026: eight counterbalanced sessions for PP512/TG128 at 0 and 4k context, and a second eight for PP512/TG128/TG256 at empty context (TG256 16.14 +/- 0.25 on, 12.85 +/- 0.09 off, +25.6%). All observations kept.
 - [x] Final Inkling release candidate with tested conservative defaults and documented experimental profiles.
   - `RELEASE-CANDIDATE.md`, 3 December 2026.
 - [ ] Complete evidence, website, devlog, roadmap and handover; owner review before transition.
@@ -44,7 +44,7 @@ These are proposed planning milestones from `MASTER-ROADMAP.md`. Their evidence 
 | v0.4.4 final regression | TF32 batched-prefill numerical comparison and selected performance campaigns are recorded. | Run the release-profile numerical matrix including fixed-token decode and required precision references; complete matched performance and memory checks; establish a monitored stability duration/workload and preserve complete logs. Resolve or explicitly disposition release-blocking faults. |
 | v0.4.5 release candidate | Conservative defaults and experimental gates are documented; roadmap, site and handover exist locally. | Verify final build/source identity, all required correctness/dispatch/numerical/performance/memory/stability evidence, reproducible instructions and site artifacts. Present the concrete candidate to the owner; phase 2 remains blocked until the owner accepts it. |
 
-Current sequencing (3 December 2026): v0.3e and v0.3f are closed; v0.4 DSpark is active with the owner's approval to download the checkpoint, followed by v0.4.1-v0.4.5.
+Current sequencing (3 December 2026, evening): v0.3e, v0.3f and v0.4-v0.4.4 are closed. v0.4.5 open items (other precisions, TG256, accuracy limits) are closed; the candidate in `RELEASE-CANDIDATE.md` awaits owner acceptance. The table above is the original plan and is kept for reference. The Q2_0 checklist item stays open because that gate is experimental and default OFF; it is not part of the release profile.
 
 ### v0.3d.3 status
 
@@ -52,7 +52,7 @@ Implementation, backend correctness, dispatch proof, isolated/full-model through
 
 ## Acceptance policy
 
-Use VALIDATION.md and live evidence. Prior provisional numerical thresholds: mean KL <=0.005, top agreement >=98%, absolute relative perplexity change <=1%, RMS probability difference <=2%; investigate max KL outliers and baseline variability. These are research thresholds, not universal accuracy guarantees. Require actual target dispatch proof, no numerical failures and no reproducible material regression in the intended release profile; investigate repeatable throughput loss around 2% or greater. Preserve original NVFP4 TG128 negative findings, unexplained driver crash and incomplete monitoring; do not claim solved without evidence. A failed experimental feature may remain disabled with documented negative result. Do not silently accept unresolved faults in the release profile. Establish and record stability duration/workloads and memory/context targets before final testing; no invented pass results. Owner approval is needed for default activation and phase transition. Secondary model work remains queued until this gate is satisfied.
+Use VALIDATION.md and live evidence. Prior provisional numerical thresholds: mean KL <=0.005, top agreement >=98%, absolute relative perplexity change <=1%, RMS probability difference <=2%; investigate max KL outliers and baseline variability. Current limits: Owner decision, 3 December 2026: limits measured against an independent CPU-only reference are mean KL <= 0.005 batched and <= 0.010 decode (ub1), RMS probability difference <= 3%, top agreement >= 98% and absolute relative perplexity change <= 1%. The earlier 0.005 / 2% values were set against GPU-OFF references and do not account for GPU versus CPU rounding. These are research thresholds, not universal accuracy guarantees. Require actual target dispatch proof, no numerical failures and no reproducible material regression in the intended release profile; investigate repeatable throughput loss around 2% or greater. Preserve original NVFP4 TG128 negative findings, unexplained driver crash and incomplete monitoring; do not claim solved without evidence. A failed experimental feature may remain disabled with documented negative result. Do not silently accept unresolved faults in the release profile. Establish and record stability duration/workloads and memory/context targets before final testing; no invented pass results. Owner approval is needed for default activation and phase transition. Secondary model work remains queued until this gate is satisfied.
 
 
 ### v0.3d.4 combined regression result - 30 November 2026

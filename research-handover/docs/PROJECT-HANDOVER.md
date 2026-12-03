@@ -1,14 +1,14 @@
 # Project handover — 3 December 2026 (AWST)
 
-## RESUME HERE - next session (written 3 December 2026, about 15:30 AWST)
+## RESUME HERE - next session (written 3 December 2026, evening AWST)
 
-State: v0.4 to v0.4.4 complete; v0.4.5 release candidate prepared in `RELEASE-CANDIDATE.md`. The owner chose "close the open items first", then accept. All work is committed and pushed: `main` = `origin/main` = `f7cec5f` (checked 3 December 2026).
+State: v0.4 to v0.4.4 complete; v0.4.5 open items closed. The only step left in Phase 1 is the owner's acceptance of `RELEASE-CANDIDATE.md`. If accepted: mark v0.4.5 complete in `MASTER-ROADMAP.md`, `INKLING-ACCEPTANCE.md` (last checklist item) and the site, then start v0.5.1 Gemma-4-12B-it-qat. If the owner names changes, do those first.
 
-Open items still to close, in order:
-1. Other precisions: run `bash Testing/scripts/v045-open-items.sh` (tracked copy in `research-handover/scripts/`). It scores TF32, BF16 and F16 release-profile KL (batched c512 all chunks, and decode ub1 2 chunks) against the CPU-only reference in `Testing/logs/v041-cpu-reference-20261203/`, then runs eight counterbalanced PP512/TG128/TG256 sessions with `GGML_SYCL_FA_INDEXED_BIAS` 0/1. The first attempt was stopped by the owner after a few seconds; its partial folder is `Testing/logs/v045-open-items-20261203-aborted/` (no result, ignore). Expect about 1.5 hours. Needs the kernel monitor running (`sudo journalctl -kf -o short-iso | tee -a Testing/logs/<new monitor log>`); update `MON=` in the script if the log name changes (the script only checks that some `journalctl -kf` is running, not which log it writes).
-2. TG256: covered by step 1's timing sessions.
-3. Accuracy limit: owner decision. Decode mean KL against a CPU-only reference is 0.0074 (new path) and 0.0070 (old default path), above the provisional 0.005 that was set against GPU references. Present the step 1 numbers and ask whether to keep 0.005 against a CPU reference, re-base the limit, or accept "no worse than the default path".
-4. Then update `RELEASE-CANDIDATE.md`, `INKLING-ACCEPTANCE.md` (TG256 and per-precision items), `MASTER-ROADMAP.md`, this handover and the site (`research-handover/scripts/v045-site-update.py` pattern, `python3 build.py`, `check_site.py --rebuild`), commit, and ask the owner to accept v0.4.5.
+v0.4.5 open-items results (`Testing/logs/v045-open-items-20261203/`, summary `open-items-summary.json`; all 14 runs exit 0, no reset line, monitor live):
+- Precisions against the CPU-only reference, batched c512 all chunks: mean KL TF32 0.00402, BF16 0.00459, F16 0.00445 (F32 0.00424); RMS dp 2.05 / 2.16 / 2.18% (F32 2.09%); top agreement 98.63 / 98.39 / 98.51%. Decode ub1 2 chunks is bit-identical for F32/TF32/BF16/F16 (mean KL 0.00739, RMS dp 2.26%): dynamic precision only affects batched GEMM.
+- Timing, 8 sessions order 0,1,1,0,1,0,0,1, r=2, indexed bias off/on: PP512 105.48 +/- 2.09 / 140.48 +/- 1.45 (+33.2%), TG128 13.24 +/- 0.17 / 16.15 +/- 0.35 (+22.0%), TG256 12.85 +/- 0.09 / 16.14 +/- 0.25 (+25.6%). Every on session beat every off session.
+- Owner decisions (3 December 2026), accuracy limits against an independent CPU-only reference: mean KL <= 0.005 batched and <= 0.010 decode; RMS probability difference <= 3% (was 2%; every GPU path, old included, measured 2.05-2.60% against CPU); top agreement >= 98% and |relative PPL change| <= 1% unchanged. Recorded in `VALIDATION.md`, `INKLING-ACCEPTANCE.md` and `RELEASE-CANDIDATE.md`. The owner is not a programmer: explain limits in plain words (they asked for this).
+- The first open-items attempt (stopped by the owner) is in `Testing/logs/v045-open-items-20261203-aborted/` with its console log; no result.
 
 Push: done; `main` is pushed to `origin` (https://git.oddsoul.net/Oddly_Software/Oddly-llama.git). Push new commits with `git push origin main`, which `.claude/settings.local.json` allows in both `Oddly llama/` and `llama-master/` (force pushes denied). Never force push.
 

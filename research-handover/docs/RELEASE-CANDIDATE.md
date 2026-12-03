@@ -12,7 +12,7 @@ Prepared 3 December 2026 (AWST). This is the candidate for the Inkling completio
 | Setting | Value | Why |
 |---|---|---|
 | `GGML_SYCL_FA_INDEXED_BIAS` | 1 | Runs Inkling's attention on the GPU. PP512 +35.9%, TG128 +25.1% at short context; 64k context fits. As close to a CPU-only reference as the old path. |
-| `GGML_SYCL_DYNAMIC_PRECISION` | F32 | Conservative precision; TF32/BF16/F16 stay experimental. |
+| `GGML_SYCL_DYNAMIC_PRECISION` | F32 | Conservative precision. TF32/BF16/F16 also pass the accuracy limits (v0.4.5 open items) but stay opt-in. |
 | `GGML_SYCL_NVFP4/Q2_0/MXFP4_GROUPED_GEMM` | 0 | Experimental; no accepted whole-model benefit (NVFP4 TG regressions, Q2_0 max-KL tail, MXFP4 isolated regression). |
 | `GGML_SYCL_ENABLE_GRAPH` | 0 | Graphs cannot capture Inkling (v0.3f). |
 | `GGML_SYCL_XMX_GATHER_SHAPES` | 255 (8x16x16 F16 tile) | Larger tile shows no whole-model gain (v0.3e). |
@@ -42,6 +42,8 @@ Eight independent counterbalanced sessions, build `70eb4b5`, b/ub 512, F16 KV, f
 | PP512 after 4,096 tokens | 140.69 +/- 2.31 |
 | TG128 after 4,096 tokens | 16.31 +/- 0.28 |
 
+A second eight-session campaign added TG256 (`Testing/logs/v045-open-items-20261203/`, order 0,1,1,0,1,0,0,1, r=2, empty context): with the profile switch on, PP512 140.48 +/- 1.45, TG128 16.15 +/- 0.35, TG256 16.14 +/- 0.25; off, 105.48 +/- 2.09, 13.24 +/- 0.17, 12.85 +/- 0.09 (PP512 +33.2%, TG128 +22.0%, TG256 +25.6%). Every on session was faster than every off session.
+
 For comparison, the 30 November reference profile measured about 85 PP512 and 11.5 TG128, falling to 56 and 6.0 at 4k context.
 
 Context sweep, one run per point (`Testing/logs/v042-sweep-20261203-r2/`): 0 / 8k / 16k / 32k / 64k depth gave PP512 132.8 / 136.7 / 136.0 / 129.5 / 108.5 and TG32 15.75 / 16.05 / 15.88 / 14.48 / 15.28 tokens/s, peak VRAM 9,776 to 11,984 MiB.
@@ -50,18 +52,17 @@ Context sweep, one run per point (`Testing/logs/v042-sweep-20261203-r2/`): 0 / 8
 
 - Backend tests on SYCL0: FLASH_ATTN_EXT 4424/4424 with the profile switch on, 4390/4390 off; GET_ROWS 228/228; SCALE 6/6; indexed bias 34/34.
 - Dispatch: all 336 attention operations per run on the GPU; 2 graph splits.
-- Numerical against a CPU-only reference (`Testing/logs/v041-cpu-reference-20261203/`): batched mean KL 0.00424 (old path 0.00468), max KL 0.138 (0.412), top-token agreement 98.59% (98.59%); decode mean KL 0.00739 (0.00704), max 0.144 (0.218), top agreement 98.63% (98.43%).
+- Numerical against a CPU-only reference (`Testing/logs/v041-cpu-reference-20261203/`): batched mean KL 0.00424 (old path 0.00468), max KL 0.138 (0.412), top-token agreement 98.59% (98.59%); decode mean KL 0.00739 (0.00704), max 0.144 (0.218), top agreement 98.63% (98.43%); RMS probability difference batched 2.09% (2.31%), decode 2.26% (2.60%).
+- Other precisions, same reference (`Testing/logs/v045-open-items-20261203/`): batched mean KL TF32 0.00402, BF16 0.00459, F16 0.00445; top agreement 98.63 / 98.39 / 98.51%; RMS probability difference 2.05 / 2.16 / 2.18%; max KL 0.200 / 0.175 / 0.234. Decode results are identical for F32, TF32, BF16 and F16 (mean KL 0.00739): the precision switch only affects batched matrix multiplication.
+- Accuracy limits: Owner decision, 3 December 2026: limits measured against an independent CPU-only reference are mean KL <= 0.005 batched and <= 0.010 decode (ub1), RMS probability difference <= 3%, top agreement >= 98% and absolute relative perplexity change <= 1%. The earlier 0.005 / 2% values were set against GPU-OFF references and do not account for GPU versus CPU rounding. The release profile and every precision pass.
 - Stability: 60.4-minute soak, 36 consecutive monitored passes (PP512 and TG128 at 0 and 8k context), all exit 0, no GPU reset/hang/fault line, no speed drift (TG128 16.33 +/- 0.30 tokens/s), peak VRAM 10,499 MiB (`Testing/logs/v044-soak-20261203/`).
 
 ## Known limitations (not waived)
 
-1. Decode mean KL against a CPU-only reference is above the provisional 0.005 limit for both the new and the old GPU path (0.0074 and 0.0070). The limit was set against GPU references; the owner should decide whether to keep it or re-base it on the CPU reference.
-2. Only F32 dynamic precision was validated for the release profile. TF32/BF16/F16 references were not rerun.
-3. TG256 was not in the v0.4.1 timing campaign (TG128 only).
-4. The original November graphics-driver incident remains unexplained; no reset was seen today.
-5. Host anonymous memory grows about 40 MiB per 1,000 tokens of context (2.5 GB at 64k); not investigated.
-6. The SYCL tile flash attention accumulates in F16 for prefill; batched results are nevertheless closer to the CPU reference than the old path.
-7. Nothing has been pushed to the remote yet (agent permission refusal); the owner can push `main`.
+1. The accuracy limits were re-based on the CPU-only reference by owner decision (see Correctness evidence). Against the old GPU-referenced values (KL 0.005, RMS 2%), every GPU path, old and new, would fail decode KL and RMS.
+2. The original November graphics-driver incident remains unexplained; no reset was seen today.
+3. Host anonymous memory grows about 40 MiB per 1,000 tokens of context (2.5 GB at 64k); not investigated.
+4. The SYCL tile flash attention accumulates in F16 for prefill; batched results are nevertheless closer to the CPU reference than the old path.
 
 ## Owner decision requested
 
