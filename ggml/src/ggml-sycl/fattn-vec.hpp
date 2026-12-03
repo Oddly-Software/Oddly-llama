@@ -35,7 +35,8 @@ template <int D,
           int type_V,
           bool use_logit_softcap,
           int warp_size,
-          int nthreads>  // D == head size
+          int nthreads,
+          bool indexed_bias = false>  // D == head size
 static void flash_attn_ext_vec(const char* __restrict__ Q,
                         const char* __restrict__ K,
                         const char* __restrict__ V,
@@ -74,7 +75,6 @@ static void flash_attn_ext_vec(const char* __restrict__ Q,
                         const int32_t nb32,
                         const int64_t nb33,
                         const fattn_indexed_bias bias) {
-    GGML_UNUSED(bias); // the vec kernel is not selected for indexed bias
 
 #ifdef SYCL_FLASH_ATTN
     // Skip unused kernel variants for faster compilation:
@@ -130,6 +130,7 @@ static void flash_attn_ext_vec(const char* __restrict__ Q,
     const sycl::half * maskh = (const sycl::half *) (mask + nb33 * (sequence % ne33) + nb31 * ic0);
 
     const float slope = get_alibi_slope(max_bias, head, n_head_log2, m0, m1);
+    const fattn_indexed_bias head_bias = indexed_bias ? bias.for_head(int64_t(sequence) * ne01.z(), head) : bias;
 
     static_assert(D % (2*warp_size) == 0, "D not divisible by 2*warp_size == 64.");
     constexpr int nwarps = nthreads / warp_size;
@@ -322,12 +323,14 @@ static void flash_attn_ext_vec(const char* __restrict__ Q,
                 if (use_logit_softcap) {
                     sum = logit_softcap * sycl::tanh(sum);
                 }
-                if (mask) {
-                    sum += slope * sycl::vec<sycl::half, 1>(maskh[j * ne11 + i_KQ])
-                                       .convert<float, sycl::rounding_mode::automatic>()[0];
-                }
+                if constexpr (!indexed_bias) {
+                    if (mask) {
+                        sum += slope * sycl::vec<sycl::half, 1>(maskh[j * ne11 + i_KQ])
+                                           .convert<float, sycl::rounding_mode::automatic>()[0];
+                    }
 
-                KQ_max_new[j] = sycl::fmax((float) KQ_max_new[j], sum);
+                    KQ_max_new[j] = sycl::fmax((float) KQ_max_new[j], sum);
+                }
 
                 if (int(nthreads_KQ == warp_size ? item_ct1.get_local_id(2)
                                                  : item_ct1.get_local_id(2) %
@@ -339,8 +342,14 @@ static void flash_attn_ext_vec(const char* __restrict__ Q,
 
 #pragma unroll
         for (int j = 0; j < ncols; ++j) {
+            // each thread holds the score of key tid, so the bias is added per thread and the max spans the warp
+            if constexpr (indexed_bias) {
+                const float m = sycl::vec<sycl::half, 1>(maskh[j * ne11 + tid]).convert<float, sycl::rounding_mode::automatic>()[0];
+                KQ_reg[j] += slope * head_bias.add(m, ic0 + j, k_VKQ_0 + tid);
+                KQ_max_new[j] = sycl::fmax((float) KQ_max[j], KQ_reg[j]);
+            }
 #pragma unroll
-            for (int offset = nthreads_KQ; offset < warp_size; offset <<= 1) {
+            for (int offset = indexed_bias ? 1 : nthreads_KQ; offset < warp_size; offset <<= 1) {
                KQ_max_new[j] = sycl::fmax(
                   (float)KQ_max_new[j],
                   (float)dpct::permute_sub_group_by_xor(
@@ -582,7 +591,7 @@ static void flash_attn_ext_vec(const char* __restrict__ Q,
 
 
 
-template <int D, int cols_per_block, int type_K, int type_V, bool use_logit_softcap>
+template <int D, int cols_per_block, int type_K, int type_V, bool use_logit_softcap, bool indexed_bias = false>
 void ggml_sycl_flash_attn_ext_vec_case_impl(ggml_backend_sycl_context & ctx, ggml_tensor * dst) {
 
     constexpr int warp_size = WARP_16_SIZE; //better performance than WARP_32_SIZE
@@ -602,7 +611,7 @@ void ggml_sycl_flash_attn_ext_vec_case_impl(ggml_backend_sycl_context & ctx, ggm
             constexpr int nwarps = nthreads_hw / warp_size;
             launch_fattn<D, cols_per_block, 1,
                          flash_attn_ext_vec<D, cols_per_block, type_K, type_V,
-                                            use_logit_softcap, warp_size, nthreads_hw>, warp_size, use_large_grf>(
+                                            use_logit_softcap, warp_size, nthreads_hw, indexed_bias>, warp_size, use_large_grf>(
                 ctx, dst, nwarps, nbytes_shared, D, need_f16_K, need_f16_V, false);
             return;
         }
@@ -612,7 +621,7 @@ void ggml_sycl_flash_attn_ext_vec_case_impl(ggml_backend_sycl_context & ctx, ggm
     constexpr int nwarps = nthreads_hw / warp_size;
     launch_fattn<D, cols_per_block, 1,
                  flash_attn_ext_vec<D, cols_per_block, type_K, type_V,
-                                    use_logit_softcap, warp_size, nthreads_hw>, warp_size, use_large_grf>(
+                                    use_logit_softcap, warp_size, nthreads_hw, indexed_bias>, warp_size, use_large_grf>(
         ctx, dst, nwarps, nbytes_shared, D, need_f16_K, need_f16_V, false);
 }
 
@@ -626,6 +635,12 @@ void ggml_sycl_flash_attn_ext_vec_case(ggml_backend_sycl_context & ctx, ggml_ten
 
     if (Q->ne[1] == 1) {
         constexpr int cols_per_block = 1;
+        if constexpr ((D == 64 || D == 128) && type_K == GGML_TYPE_F16 && type_V == GGML_TYPE_F16) {
+            if (logit_softcap == 0.0f && ggml_flash_attn_ext_has_indexed_bias(dst)) {
+                ggml_sycl_flash_attn_ext_vec_case_impl<D, cols_per_block, type_K, type_V, false, true>(ctx, dst);
+                return;
+            }
+        }
         if (logit_softcap == 0.0f) {
             constexpr bool use_logit_softcap = false;
             ggml_sycl_flash_attn_ext_vec_case_impl<D, cols_per_block, type_K, type_V, use_logit_softcap>(ctx, dst);
