@@ -133,6 +133,16 @@ static best_fattn_kernel ggml_sycl_get_best_fattn_kernel(const int device, const
     // checked iteration), so n_kv no longer needs to be a multiple of FATTN_KQ_STRIDE.
     bool gqa_opt_applies = gqa_ratio >= 2 && mask && max_bias == 0.0f;
 
+    // only the tile kernel adds the indexed bias
+    if (ggml_flash_attn_ext_has_indexed_bias(dst)) {
+        const bool type_ok = K->type == V->type &&
+            (K->type == GGML_TYPE_F16 || K->type == GGML_TYPE_F32 || K->type == GGML_TYPE_BF16 ||
+             K->type == GGML_TYPE_Q4_0 || K->type == GGML_TYPE_Q8_0);
+        const bool head_ok = K->ne[0] == V->ne[0] && (K->ne[0] == 64 || K->ne[0] == 128);
+        return g_ggml_sycl_fa_indexed_bias && head_ok && type_ok && mask && mask->ne[2] == 1 && dst->src[5] == nullptr ?
+            BEST_FATTN_KERNEL_TILE : BEST_FATTN_KERNEL_NONE;
+    }
+
     // XMX-accelerated path: oneDNN SDPA (native F16 and dequant+non-F16).
     // ONEDNN requires min 32 query tokens — short-circuit decode to avoid
     // calling _supported() on every decode FA call.

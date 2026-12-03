@@ -20,6 +20,24 @@
 #define SOFTMAX_FTZ_THRESHOLD -20.0f                   // Softmax exp. of values smaller than this are flushed to zero to avoid NaNs.
 #define FATTN_KQ_MAX_OFFSET (3.0f*0.6931f)
 
+// relative position bias: score += table[query][head][indices[query][key]], see ggml_flash_attn_ext_add_indexed_bias
+struct fattn_indexed_bias {
+    const float   * table;
+    const int32_t * indices;
+    int64_t n_bins;
+    int64_t n_keys;
+    int64_t query_stride;
+
+    fattn_indexed_bias for_head(int64_t first_query, int head) const {
+        return { table + first_query*query_stride + head*n_bins, indices + first_query*n_keys, n_bins, n_keys, query_stride };
+    }
+
+    float add(float mask, int query, int key) const {
+        const int bin = indices[int64_t(query)*n_keys + key];
+        return bin >= 0 && bin < n_bins ? mask + table[int64_t(query)*query_stride + bin] : mask;
+    }
+};
+
 typedef void (*fattn_kernel_t)(
     const char* Q,
     const char* K,
@@ -57,7 +75,8 @@ typedef void (*fattn_kernel_t)(
     const int32_t ne33,
     const int32_t nb31,
     const int32_t nb32,
-    const int64_t nb33);
+    const int64_t nb33,
+    const fattn_indexed_bias bias);
 
 typedef float (*vec_dot_KQ_t)(
     const char * __restrict__ K_c, const void * __restrict__ Q_v, const int * __restrict__ Q_q8 , const void * __restrict__ Q_ds);
@@ -829,7 +848,7 @@ static void flash_attn_combine_results(const float * __restrict__ VKQ_parts,
         VKQ_denominator += KQ_max_scale * meta[l].y();
     }
 
-    dst[tid] = VKQ_numerator / VKQ_denominator;
+    dst[tid] = VKQ_denominator == 0.0f ? 0.0f : VKQ_numerator / VKQ_denominator;
 }
 
 // Carries the sub-group size (and grf_size_automatic when use_large_grf) as
@@ -897,7 +916,8 @@ static void lauch_kernel(
     const int32_t ne33,
     const int32_t nb31,
     const int32_t nb32,
-    const int64_t nb33) {
+    const int64_t nb33,
+    const fattn_indexed_bias bias) {
     GGML_UNUSED(local_mem_size);
 
     const auto rng = sycl::nd_range<3>(
@@ -910,7 +930,7 @@ static void lauch_kernel(
                      max_bias, m0, m1, n_head_log2, logit_softcap, ne00,
                      ne01, ne02, ne03, nb01, nb02, nb03, ne10, ne11,
                      ne12, ne13, nb11, nb12, nb13, nb21, nb22, nb23,
-                     ne31, ne32, ne33, nb31, nb32, nb33);
+                     ne31, ne32, ne33, nb31, nb32, nb33, bias);
     };
 
     q->submit([&](sycl::handler &cgh) {
@@ -1151,6 +1171,16 @@ void launch_fattn(
     // TODO other tensor dimensions after removal of WMMA kernel:
     const sycl::uint3 ne01 = init_fastdiv_values(Q->ne[1]);
 
+    const bool has_bias = ggml_flash_attn_ext_has_indexed_bias(dst);
+    const ggml_tensor * bias_table   = has_bias ? dst->src[6] : nullptr;
+    const ggml_tensor * bias_indices = has_bias ? dst->src[7] : nullptr;
+    const fattn_indexed_bias bias = {
+        has_bias ? (const float   *) bias_table->data   : nullptr,
+        has_bias ? (const int32_t *) bias_indices->data : nullptr,
+        has_bias ? bias_table->ne[0] : 0,
+        has_bias ? bias_indices->ne[0] : 0,
+        has_bias ? bias_table->ne[0]*bias_table->ne[1] : 0 };
+
     GGML_ASSERT(block_dim.x % warp_size == 0);
 
     lauch_kernel<fattn_kernel, warp_size, use_large_grf>(
@@ -1160,7 +1190,7 @@ void launch_fattn(
         n_head_log2, logit_softcap, Q->ne[0], ne01, Q->ne[2], Q->ne[3], Q->nb[1], Q->nb[2], Q->nb[3], K->ne[0],
         K->ne[1], K->ne[2], K->ne[3], nb11, nb12, nb13, nb21, nb22, nb23, mask ? mask->ne[1] : 0,
         mask ? mask->ne[2] : 0, mask ? mask->ne[3] : 0, mask ? mask->nb[1] : 0, mask ? mask->nb[2] : 0,
-        mask ? mask->nb[3] : 0);
+        mask ? mask->nb[3] : 0, bias);
     SYCL_CHECK(0);
 
     if (stream_k) {
