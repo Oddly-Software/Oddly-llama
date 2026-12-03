@@ -2589,6 +2589,27 @@ static void ggml_mul_mat_vec_nc_f16_f32_sycl(
 
 
 
+// src0 with element strides s1..s3, dst contiguous
+static void scale_f32_nc_sycl(const float * x, float * dst, const float scale, const float bias,
+                              const int64_t ne0, const int64_t ne1, const int64_t ne2, const int64_t ne3,
+                              const int64_t s1, const int64_t s2, const int64_t s3, queue_ptr stream) {
+    const int64_t k = ne0*ne1*ne2*ne3;
+    const int64_t num_blocks = (k + SYCL_SCALE_BLOCK_SIZE - 1) / SYCL_SCALE_BLOCK_SIZE;
+    stream->parallel_for(
+        sycl::nd_range<1>(sycl::range<1>(num_blocks * SYCL_SCALE_BLOCK_SIZE), sycl::range<1>(SYCL_SCALE_BLOCK_SIZE)),
+        [=](sycl::nd_item<1> item) {
+            const int64_t i = item.get_global_id(0);
+            if (i >= k) {
+                return;
+            }
+            const int64_t i0 = i % ne0;
+            const int64_t i1 = (i / ne0) % ne1;
+            const int64_t i2 = (i / (ne0*ne1)) % ne2;
+            const int64_t i3 = i / (ne0*ne1*ne2);
+            dst[i] = scale * x[i0 + i1*s1 + i2*s2 + i3*s3] + bias;
+        });
+}
+
 static void scale_f32_sycl(const float *x, float *dst, const float scale, const float bias,
                            const int k, queue_ptr stream) {
     const int num_blocks = (k + SYCL_SCALE_BLOCK_SIZE - 1) / SYCL_SCALE_BLOCK_SIZE;
@@ -3590,6 +3611,14 @@ inline void ggml_sycl_op_scale(ggml_backend_sycl_context & ctx, ggml_tensor * ds
     float bias;
     memcpy(&scale, (float *) dst->op_params + 0, sizeof(float));
     memcpy(&bias,  (float *) dst->op_params + 1, sizeof(float));
+
+    const ggml_tensor * src0 = dst->src[0];
+    if (!ggml_is_contiguous(src0)) {
+        scale_f32_nc_sycl(src0_dd, dst_dd, scale, bias, src0->ne[0], src0->ne[1], src0->ne[2], src0->ne[3],
+                          src0->nb[1] / sizeof(float), src0->nb[2] / sizeof(float), src0->nb[3] / sizeof(float), main_stream);
+        SYCL_CHECK(0);
+        return;
+    }
 
     // the kernel indexes in 32-bit
     GGML_ASSERT(ggml_nelements(dst->src[0]) <= INT32_MAX);
@@ -7863,8 +7892,10 @@ static bool do_ggml_backend_sycl_device_supports_op(ggml_backend_dev_t dev, cons
         case GGML_OP_RMS_NORM_BACK:
             return ggml_is_contiguous(op->src[0]);
         case GGML_OP_SCALE:
-            // the scale kernel is f32 only, and reads src0 flat
-            return op->type == GGML_TYPE_F32 && op->src[0]->type == GGML_TYPE_F32 && ggml_is_contiguous(op->src[0]);
+            // the scale kernel is f32 only; a strided src0 needs a contiguous dst and float aligned strides
+            return op->type == GGML_TYPE_F32 && op->src[0]->type == GGML_TYPE_F32 && (ggml_is_contiguous(op->src[0]) ||
+                (ggml_is_contiguous(op) && op->src[0]->nb[0] == sizeof(float) && op->src[0]->nb[1] % sizeof(float) == 0 &&
+                 op->src[0]->nb[2] % sizeof(float) == 0 && op->src[0]->nb[3] % sizeof(float) == 0));
         case GGML_OP_CONT:
             return true;
         case GGML_OP_TRI:
