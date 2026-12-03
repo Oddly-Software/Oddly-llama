@@ -1,8 +1,8 @@
-# Master roadmap — Inkling first
+# Master roadmap
 
 Status as of 3 December 2026 (table); earlier text dated 30 November 2026. This supersedes abbreviated roadmap references in the earlier handover. The user explicitly requires completion of Inkling before dedicated optimisation of the other four models. Version numbering after v0.4 is a proposed planning convention, not implemented releases.
 
-## Phase 1 — Inkling
+## Phase 1 - Inkling (complete)
 
 | Milestone | Scope | Status |
 |---|---|---|
@@ -38,7 +38,7 @@ Four independent full-model sessions per gate (three internal repetitions per wo
 
 The v0.3d.3d matched TF32 comparison completed on the full 10-chunk corpus (2,550 prediction rows) in OFF/ON/ON/OFF order, with NVFP4 OFF, F16 KV, flash attention and 512/512/512 context/batch/ubatch. All four runs meet the provisional aggregate limits. Mean KL across the two OFF runs was 0.001760, versus 0.002584 across the two ON runs; ON top agreement averaged 98.726%, relative PPL remained within 1%, and RMS probability difference averaged 1.657%. Both ON maximum-KL values (0.292638, 0.252313) exceeded both OFF values (0.142272, 0.126564). An additional quantised-probability diagnostic points approximately to chunk 7, prediction position 338, with the top token unchanged; this is not the exact row from either reported run because the CLI omits max-row indices. Keep Q2_0 experimental and default OFF. A monitored 512-token prefill/decode trace logged 40 Q2_0 grouped-device prefill operations and 40 single-token MMVQ operations. No reset/hang pattern was observed. Evidence archive `Testing/archives/v03d3d-validation-20261130.tar.gz` (SHA-256 `a732b1c977e6f50e7fc5b481e721d69edfe31f709c808eee5488dcdbbbc157fc`); summary `Testing/logs/v03d3d-numerical-summary-20261130.json`. Fixed-token decode numerical validation, other-precision references and memory characterization remain open.
 
-### v0.3e Battlemage XMX optimisation - in progress, 3 December 2026
+### v0.3e Battlemage XMX optimisation - 3 December 2026 (complete)
 
 The Inkling trace shows four grouped IQ expert types (`IQ1_S`, `IQ2_XXS`, `IQ2_XS`, `IQ2_S`) at M=K=2304, 128 experts and 8 selected. Eight matching performance cases are now registered for n=1 controls and n=64 prefill, with broadcast input and scale granularity 1, matching the existing correctness fixture. The configured oneAPI build completed with `-j 10` and exit code 0; see `Testing/logs/v03e-xmx-iq-perf-catalog-build-j10-r2-20261130.log`. Exact-shape CPU fixture checks passed 8/8 across n=1 and n=64.
 
@@ -58,7 +58,7 @@ This checkout documents an Inkling 2 DSpark export route and implements the `dra
 
 The local model directory inventory found `Inkling-2-Mini-UD-Q2_K_XL.gguf` but no HF checkpoint directory, `mtp.safetensors`, or converted DSpark draft GGUF. It also contains an unconfirmed `.crdownload` file, which is not treated as a usable checkpoint. No conversion, model acquisition, runtime load, correctness, acceptance-rate or speed test was performed. Feasibility is established at the source/documentation level; runtime feasibility and benefit remain unverified until the owner supplies the matching local checkpoint and the v0.3e readable-kernel-monitor blocker is resolved. Do not download weights or infer that the partial file is related. See `docs/speculative.md`, `convert_hf_to_gguf.py`, `common/speculative.cpp` and `Testing/` evidence inventory.
 
-## Phase 2 — Secondary models (unblocked 3 December 2026; v0.5.1 next)
+## Phase 2 - Secondary models (unblocked 3 December 2026; v0.5.1 next)
 
 | Milestone | Target |
 |---|---|
@@ -68,9 +68,9 @@ The local model directory inventory found `Inkling-2-Mini-UD-Q2_K_XL.gguf` but n
 | v0.5.4 | Qwen3.8-27B |
 | v0.5.5 | Cross-model regression including Inkling |
 
-Use MODEL-SUPPORT-MATRIX.md. These names are user-supplied target labels, not independently verified upstream releases or exact local files. Preserve existing compatibility while working on Inkling; do not start secondary campaigns or download models without approval. The local agent should verify each architecture and quantisation before choosing a path.
+Use MODEL-SUPPORT-MATRIX.md. After each milestone is accepted, bring in upstream llama.cpp changes and re-check the accepted results before the next milestone starts (owner decision, 3 December 2026; see UPSTREAM-SYNC.md). These names are user-supplied target labels, not independently verified upstream releases or exact local files. Preserve existing compatibility while working on Inkling; do not start secondary campaigns or download models without approval. The local agent should verify each architecture and quantisation before choosing a path.
 
-## Phase 3 — General backend
+## Phase 3 - General backend
 
 v0.6 cross-model CPU/GPU workload optimisation; v0.7 cross-model memory/context; v0.8 model/hardware-specific tuning; v0.9 reliability and compatibility testing; v1.0 production release candidate. Keep conservative fallbacks and independent experimental gates. Update all five research site pages, shared dataset, dated devlog and interactive roadmap every material update; public deployment requires approval.
 
@@ -80,7 +80,7 @@ v0.6 cross-model CPU/GPU workload optimisation; v0.7 cross-model memory/context;
 The TF32 factorial regression covered NVFP4/Q2_0 OFF/OFF, ON/OFF, OFF/ON and ON/ON. Each configuration passed 117/117 MoE (`MUL_MAT_ID`) and 24/24 dense (`MUL_MAT`) backend cases on SYCL0. Full-model traces measured 96, 150, 136 and 190 grouped prefill operations in that order. With both gates enabled, 54 NVFP4 and 40 Q2_0 operations used grouped-device; their 54 and 40 single-token routes remained MMVQ. The two remaining MXFP4 operations fell back. This closes backend correctness and traced dispatch only; no factorial KL or performance acceptance was run. See `Testing/logs/v03d4-summary-20261130.md` and `Testing/archives/v03d4-factorial-20261130.tar.gz`.
 
 
-### v0.3d.5 MXFP4 grouped GEMM research — 30 November 2026
+### v0.3d.5 MXFP4 grouped GEMM research - 30 November 2026
 
 The corrected MXFP4 decoder and reordered SoA layout built successfully. Initial F32-mode attempts used fallback by design; the TF32 trace exposed a stale cached opt-in, which was corrected to read the runtime value. Matched Inkling cases passed 2/2 OFF on fallback and 2/2 ON on grouped-device. The SYCL0 MXFP4 backend catalogue passed 102/102 with the gate enabled; the combined NVFP4/Q2_0/MXFP4 catalogue passed 285/285. Matched Inkling traces confirmed 2 MXFP4 prefill operations fall back when disabled and use `grouped-device` when enabled; decode remained reordered MMVQ. With all three format gates enabled, the Inkling trace covered 192/192 grouped prefill operations.
 

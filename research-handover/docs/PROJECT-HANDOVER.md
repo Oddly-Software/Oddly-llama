@@ -4,7 +4,7 @@
 
 State: Phase 1 (Inkling) is closed. The owner accepted v0.4.5 on 3 December 2026 (evening AWST). Before accepting, the owner was offered a 30-45 minute real-use check (start `llama-server` with the release command in `RELEASE-CANDIDATE.md`, hold several chats including a long one, watch VRAM/RSS and the kernel log in one long-running process) and declined it; it is recorded as untested. Offer it again if a later change touches the server path or memory.
 
-Next: v0.5.1 Gemma-4-12B-it-qat (`MASTER-ROADMAP.md` Phase 2). Local files in `/mnt/Data/Projects/Models/Gemma-4-12B-it-qat/`: `gemma-4-12B-it-qat-UD-Q4_K_XL.gguf` (6.7 GB), mmproj BF16/F16/F32, MTP draft `mtp-gemma-4-12B-it.gguf` (+Q4_0), and a README. Start by agreeing the v0.5.1 scope with the owner (plain-language questions), then a baseline: load, dispatch trace, PP512/TG128 and a CPU-only KL reference, using the Inkling method in `VALIDATION.md`.
+Next: the first update from upstream llama.cpp if the owner approves it (`UPSTREAM-SYNC.md`; see "Documents and upstream link" below), then v0.5.1 Gemma-4-12B-it-qat (`MASTER-ROADMAP.md` Phase 2). Local files in `/mnt/Data/Projects/Models/Gemma-4-12B-it-qat/`: `gemma-4-12B-it-qat-UD-Q4_K_XL.gguf` (6.7 GB), mmproj BF16/F16/F32, MTP draft `mtp-gemma-4-12B-it.gguf` (+Q4_0), and a README. Start by agreeing the v0.5.1 scope with the owner (plain-language questions), then a baseline: load, dispatch trace, PP512/TG128 and a CPU-only KL reference, using the Inkling method in `VALIDATION.md`.
 
 v0.4.5 open-items results (`Testing/logs/v045-open-items-20261203/`, summary `open-items-summary.json`; all 14 runs exit 0, no reset line, monitor live):
 - Precisions against the CPU-only reference, batched c512 all chunks: mean KL TF32 0.00402, BF16 0.00459, F16 0.00445 (F32 0.00424); RMS dp 2.05 / 2.16 / 2.18% (F32 2.09%); top agreement 98.63 / 98.39 / 98.51%. Decode ub1 2 chunks is bit-identical for F32/TF32/BF16/F16 (mean KL 0.00739, RMS dp 2.26%): dynamic precision only affects batched GEMM.
@@ -15,6 +15,18 @@ v0.4.5 open-items results (`Testing/logs/v045-open-items-20261203/`, summary `op
 Push: done; `main` is pushed to `origin` (https://git.oddsoul.net/Oddly_Software/Oddly-llama.git). Push new commits with `git push origin main`, which `.claude/settings.local.json` allows in both `Oddly llama/` and `llama-master/` (force pushes denied). Never force push.
 
 Environment notes: build tree `build-b580-v04` (configured for the current folder name); `source research-handover/runtime-env.sh` sets the release profile. DSpark draft at `/mnt/Data/Projects/Models/Inkling/Inkling-2-Mini-DSpark-bf16.gguf`; HF checkpoint at `/mnt/Data/Projects/Models/Inkling/Inkling-2-Mini-hf/` (about 20 GB, can be deleted once no further conversion is needed). Converter venv `llama-master/.venv`. Use `tee -a` for the kernel monitor so a restart does not overwrite the log. When killing processes, do not use `pkill -f`/`pgrep -f` with a pattern that also matches the calling shell.
+
+## Documents and upstream link - 3 December 2026, late evening AWST
+
+Owner decisions (3 December 2026): rewrite the repository documents for Oddly Software. Front page for curious visitors, official Oddly horizontal logo (dark file, unchanged, copied to `media/oddly/`), name written "Oddly Llama", headline results table, research site linked as files in the repo. The `research-handover` folder keeps its name. The 16 loose early patches, context archives and the first benchmark script moved from the top folder into `research-handover/history/` (with a README). The llama.cpp contributor rules in `AGENTS.md`, `CONTRIBUTING.md` and `SECURITY.md` were replaced with Oddly versions; the old `research-handover/AGENTS.md` was merged into the top-level `AGENTS.md`.
+
+Owner decision: keep referencing the original llama.cpp and bring in its fixes as a standard step after each accepted milestone. The original project is now a fetch-only remote `upstream` (push disabled; remotes are local, so other clones add it with the commands in `UPSTREAM-SYNC.md`). Our base was identified as upstream `786da85` (28 November 2026) by comparing trees: apart from our own changes, only three files differ (left out of the original copy). Upstream was 129 commits ahead on 3 December 2026. The histories are not linked yet; the first update links them (`UPSTREAM-SYNC.md` step 3).
+
+Open items from this work:
+- First upstream update: due now that Phase 1 is accepted, before v0.5.1 starts (pending owner go-ahead).
+- The research site still uses provisional styling; moving it onto the official brand tokens, fonts and logo is a separate web task.
+- `.github/` still holds llama.cpp's issue and pull request templates, which Gitea also shows; replace or remove them when convenient.
+- Offering our crash fixes to llama.cpp (listed in `UPSTREAM-SYNC.md`) is an owner decision.
 
 ## Active work update - 3 December 2026, afternoon (v0.4 DSpark, v0.4.1 workload, v0.4.2 memory/context)
 

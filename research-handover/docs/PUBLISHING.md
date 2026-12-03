@@ -1,11 +1,13 @@
-# Website maintenance handover
+# Research site maintenance
 
-Site V4 is the current master, bundled unchanged in `references/oddly-llama-site-v4.zip`. Its internal directory is `oddly-llama-site-v3/`. It is stale through v0.3d.2f/f1; V5 is the next publication task. The local agent should locate any newer local site before extracting or merging. Publisher skill included unchanged; read SKILL.md and references, merge activation into agent instructions. No automatic publishing or live synchronisation exists.
+The research site lives in `research-handover/oddly-llama-site-v3/` (the folder name is historical). It is the master copy and is current through the Inkling v0.4.5 acceptance on 3 December 2026. `references/oddly-llama-site-v4.zip` is the older archived copy it grew from; do not extract it over the live site. The site is local only: it is not deployed anywhere, and nothing publishes it automatically. Public deployment needs the owner's approval.
 
-1. Inspect current site data.json, site.js, build.py, README and handover. Preserve historical dated report and all older devlog entries. Use raw evidence archives and latest-benchmarks.csv to add f/f1 records with provenance; distinguish overlapping snapshots and repeated attempts.
-2. Add devlog entries for final acceptance and stability investigation, with entry-local interactive sensitivity controls including all sessions and dated roadmap. Explicitly disclose run 8 slowdown, incomplete telemetry, recurring TG128 regression, unresolved crash, experimental opt-in decision and new Q2 roadmap. No invented benchmark targets or default promotion. Do not confuse dispatch coverage with performance.
-3. Update homepage, benchmark explorer, showcase, live report and devlog via shared data.json; use existing schema. Run `python3 build.py`; do not edit generated data.js manually. Preserve old dated snapshot. Use Australian English, existing provisional Oddly styling unless official assets available.
-4. Run skill `scripts/check_site.py <site-dir> --rebuild`; inspect all pages, interactive controls, narrow viewports, accessibility and links if browser available. Report skipped checks and fix discrepancies. Update site handover. No public deployment without authorisation.
-5. Repeat this workflow in the same session for every material code/test/roadmap update. Do not change date merely for chat. Keep private raw logs/source out of public site. 
+The site still uses provisional styling. Moving it onto the official Oddly Software brand (tokens, fonts and logo from the brand repository) is an open item.
 
-6. Use MASTER-ROADMAP.md as the canonical sequence in the next rebuild. Show Inkling completion gate and four queued secondary models explicitly on the live roadmap; retain historical snapshots unchanged. Do not mark any secondary target supported without validation.
+For every material code, test or roadmap update, in the same session:
+
+1. Read `data.json`, `site.js`, `build.py`, the site README and `HANDOVER.md`. Keep the historical dated report and every older devlog entry unchanged. Add new results with provenance from `Testing/`; keep overlapping snapshots and repeated attempts distinct.
+2. Add a devlog entry with an entry-local interactive control and a dated roadmap snapshot (`SKILL.md`). Report failed runs, incomplete telemetry and regressions. Do not invent targets, promote defaults or confuse dispatch coverage with performance.
+3. Update the home page, benchmark explorer, showcase, live report and devlog through the shared `data.json`, using the existing schema. Run `python3 build.py`; never edit the generated `data.js` by hand.
+4. Run `python3 research-handover/scripts/check_site.py research-handover/oddly-llama-site-v3 --rebuild`. Render the pages in Brave headless at desktop and narrow widths and check controls, links and reduced motion where possible. Report skipped checks. Update the site `HANDOVER.md`.
+5. Use `MASTER-ROADMAP.md` as the canonical sequence. Do not mark a model supported without validation. Keep private raw logs and source out of the public dataset. Do not change the site's date only because of conversation.
