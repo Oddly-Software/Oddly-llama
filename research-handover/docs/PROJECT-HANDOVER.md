@@ -16,6 +16,22 @@ Push: done; `main` is pushed to `origin` (https://git.oddsoul.net/Oddly_Software
 
 Environment notes: build tree `build-b580-v04` (configured for the current folder name); `source research-handover/runtime-env.sh` sets the release profile. DSpark draft at `/mnt/Data/Projects/Models/Inkling/Inkling-2-Mini-DSpark-bf16.gguf`; HF checkpoint at `/mnt/Data/Projects/Models/Inkling/Inkling-2-Mini-hf/` (about 20 GB, can be deleted once no further conversion is needed). Converter venv `llama-master/.venv`. Use `tee -a` for the kernel monitor so a restart does not overwrite the log. When killing processes, do not use `pkill -f`/`pgrep -f` with a pattern that also matches the calling shell.
 
+## Model quality benchmark - plan agreed 3 December 2026, late evening AWST
+
+Not started; a separate workstream from the model targets. Owner decisions (3 December 2026, three question rounds):
+
+- Background: Unbiased Bob's Bob-Bench Wide (86 agentic coding tasks) is private by design ("held out private, not in the training data"). Only task names, per-task grades and run settings are public (`https://unbiasedbob.com/bbw/unbiasedstrata-r2-audit.html`). His GitHub repo `robertkarl/Unbiased-Bob` holds setup files only (the `12gb-vram-config` folder is a llama-server + Pi setup for Qwen 3.5 9B Q4_K_M on 12 GB). His harness holds hardware, llama.cpp version, timeouts and system prompts constant and changes only the model and context/KV settings; tasks have a 900 s budget and timeout deductions.
+- Purpose: both a private task set (honest scores, ranking models) and a public showcase gallery.
+- Contents: Bob's six showcase prompts word for word with credit (fireworks, falling sand by "luke", lighthouse cutaway idea by @loktar00, Navier-Stokes idea by @aijoey, Glowing Tide beach, 1984 Corvette kiosk; source `https://unbiasedbob.com/showcase/<name>-prompt.txt`; the beach and Corvette prompts load three.js from a CDN, allowed for the viewer), plus extra vibe prompts (pelican on a bicycle SVG, bouncing balls in a spinning shape, Snake); small auto-checked coding tasks; agent tasks in a sealed folder; honesty traps (impossible / do-nothing tasks); a 30-50 exercise subset of Aider Polyglot; IFEval-style instruction following; a RULER-style long-memory check at our real context sizes. The existing KL/perplexity checks stay as they are.
+- Private tasks: the agent drafts them in ladders (easy to hard) with checking scripts; the owner approves each from a plain summary.
+- Scoring: scripts for code; the owner rates the showcase pages by eye from side-by-side screenshots.
+- Runs: a quick set of 20-30 minutes for each tweak and a full set overnight for model comparisons.
+- Harness: OpenCode (v2.4.3 installed at `~/.opencode/bin/opencode`), version pinned; upgrade only on purpose and re-run the baseline afterwards. Measure how much context its built-in instructions use, since memory is tight on 12 GB.
+- Publishing: results go on the Oddly Llama website. For private tasks only task names, scores and times are published; task text, checking scripts and model answers stay out of the site and out of the public repository.
+- Website: the owner created a DNS record for `oddly-software.oddsoul.net` (3 December 2026). A small web server is still to be set up there for the live Oddly Software site, with a dedicated Oddly Llama parent page and its own child pages (the benchmark results and showcase gallery among them). Not started.
+- Build order: showcase first (Bob's six prompts on Inkling 2 Mini plus the gallery page), then the quick set, then the private agent tasks.
+- Note: public tests (Aider Polyglot, IFEval) are good for before/after checks of one model, weaker for ranking models, because models may have trained on them.
+
 ## Documents and upstream link - 3 December 2026, late evening AWST
 
 Owner decisions (3 December 2026): rewrite the repository documents for Oddly Software. Front page for curious visitors, official Oddly horizontal logo (dark file, unchanged, copied to `media/oddly/`), name written "Oddly Llama", headline results table, research site linked as files in the repo. The `research-handover` folder keeps its name. The 16 loose early patches, context archives and the first benchmark script moved from the top folder into `research-handover/history/` (with a README). The llama.cpp contributor rules in `AGENTS.md`, `CONTRIBUTING.md` and `SECURITY.md` were replaced with Oddly versions; the old `research-handover/AGENTS.md` was merged into the top-level `AGENTS.md`.
