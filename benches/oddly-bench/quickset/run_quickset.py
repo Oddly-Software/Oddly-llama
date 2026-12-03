@@ -89,10 +89,10 @@ def main():
     out = a.out or ROOT / 'Testing' / 'oddly-bench' / 'quickset' / a.model / stamp
     out.mkdir(parents=True, exist_ok=True)
     extra = {'started': stamp, 'git_commit': git_commit(), 'bin': os.environ.get('BIN'), 'server_cmd': server,
-             'request_extra': model['request'], 'settings': settings, 'partial': bool(a.only)}
+             'request_extra': model['request'], 'env': model.get('env', {}), 'settings': settings, 'partial': bool(a.only)}
     answers = {}
     t_start = time.time()
-    harness = start(server, out, a.monitor_log)
+    harness = start(server, out, a.monitor_log, model.get('env'))
     try:
         if not wait_ready(a.port, harness, 900):
             extra['error'] = 'server did not become ready (see server.log and server-summary.json)'

@@ -60,10 +60,11 @@ def server_cmd(model, port, seed, ctx=None):
             '--port', str(port), '-np', '1', '--seed', str(seed)] + args
 
 
-def start(server, out, monitor_log):
+def start(server, out, monitor_log, env=None):
+    """env: the model's own settings from models.json, on top of the sourced release profile."""
     cmd = [sys.executable, str(WRAPPER), '--prefix', str(out / 'server'), '--monitor-log', str(monitor_log),
            '--interval', '2', '--'] + server
-    return subprocess.Popen(cmd, start_new_session=True)
+    return subprocess.Popen(cmd, start_new_session=True, env={**os.environ, **(env or {})})
 
 
 def stop(harness):

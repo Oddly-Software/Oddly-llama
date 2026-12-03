@@ -75,9 +75,9 @@ def main():
     out = a.out or ROOT / 'Testing' / 'oddly-bench' / 'showcase' / a.model / stamp
     out.mkdir(parents=True, exist_ok=True)
     run = {'model': a.model, 'model_name': model['name'], 'model_path': model['path'], 'started': stamp,
-           'server_cmd': server, 'request_extra': model['request'], 'max_tokens': a.max_tokens,
+           'server_cmd': server, 'request_extra': model['request'], 'env': model.get('env', {}), 'max_tokens': a.max_tokens,
            'seed': a.seed, 'git_commit': git_commit(), 'results': []}
-    harness = start(server, out, a.monitor_log)
+    harness = start(server, out, a.monitor_log, model.get('env'))
     try:
         if not wait_ready(a.port, harness, 900):
             run['error'] = 'server did not become ready (see server.log and server-summary.json)'
