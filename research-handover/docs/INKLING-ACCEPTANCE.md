@@ -13,11 +13,15 @@ The user requires finishing Inkling first. This gate blocks dedicated secondary-
   - Closed 3 December 2026: the isolated F16 `16x16x16` tile was 0.74-1.70% faster, but eight whole-model counterbalanced sessions showed no gain (all ranges overlap), so the shipped `8x16x16` default stays. See `PROJECT-HANDOVER.md`. Earlier note: eight Inkling IQ performance cases (four traced IQ types x n=1/64) match the existing broadcast-input fixture and compile successfully with `-j 10`; all eight n=1/n=64 CPU fixtures pass and CPU perf mode selects all four n=1 catalogue entries. SYCL0 was skipped; GPU validation and F16 tile comparison remain pending a readable live kernel monitor. CPU timing values are not XMX evidence. See `MASTER-ROADMAP.md` and `Testing/logs/v03e-xmx-iq-perf-catalog-build-j10-r2-20261130.log`.
 - [x] SYCL Graph compatibility research.
   - Closed 3 December 2026 as blocked/negative: runtime probes show graphs disabled by the `MUL_MAT_ID` host wait (gates OFF) and by the weight-scale veto (gates ON); no capture or replay. `GGML_SYCL_ENABLE_GRAPH=0` stays. See `PROJECT-HANDOVER.md`. Earlier note: graph replay was disabled (`GGML_SYCL_ENABLE_GRAPH: 0`) in prior Inkling logs although `GGML_SYCL_GRAPH=ON` is in the current CMake cache. The source compatibility scan has explicit vetoes for weight-scale nodes, multiple active devices, non-local buffers, synchronising `MUL_MAT_ID` fallback and selected oneDNN/host-wait paths. Runtime graph eligibility, correctness, dispatch, stability and performance remain untested. See `MASTER-ROADMAP.md`.
-- [ ] DSpark speculative decoding compatibility/feasibility research.
+- [x] DSpark speculative decoding compatibility/feasibility research.
+  - Closed 3 December 2026: runtime works with a converted draft; 43% acceptance at n=3 but 11% slower mean decode (faster only on code prompts), +1.6 GB VRAM. Not in the release profile. See `PROJECT-HANDOVER.md`.
   - Source feasibility is confirmed: this checkout documents Inkling 2 `--dspark` conversion and `draft-dspark` runtime support. The local directory has the target GGUF but no HF checkpoint, `mtp.safetensors` or converted draft GGUF; runtime feasibility, correctness, acceptance and speed remain untested. No model was downloaded. See `MASTER-ROADMAP.md`.
-- [ ] Review deferred native Q2_0/IQ scale fusion and NVFP4 ESIMD; implement only if justified.
-- [ ] Inkling CPU/GPU workload optimisation.
-- [ ] Inkling VRAM/RAM/context optimisation, including transient peak measurement where possible.
+- [x] Review deferred native Q2_0/IQ scale fusion and NVFP4 ESIMD; implement only if justified.
+  - 3 December 2026: all three kept deferred; no whole-model hotspot evidence.
+- [x] Inkling CPU/GPU workload optimisation.
+  - 3 December 2026: attention ran on the CPU for every layer; SYCL indexed bias (tile + vec) and strided SCALE move it to the GPU. Eight counterbalanced sessions: PP512 +35.9%, TG128 +25.1% at d0. Enabled in the release profile.
+- [x] Inkling VRAM/RAM/context optimisation, including transient peak measurement where possible.
+  - 3 December 2026: xe fdinfo sampling at 0.25 s; 64k context with F16 KV at 11,984 MiB peak; 128k Q8_0 refused (VRAM).
 - [ ] Final matched full-model numerical evaluation, including batched prefill and fixed-token decode; separate references per precision/configuration.
 - [ ] Extended graphics driver stability testing with accessible kernel logs and complete telemetry; stop on reset and preserve evidence.
 - [ ] Reproducible end-to-end performance, including TG128/TG256, using independent counterbalanced sessions and all observations.

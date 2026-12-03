@@ -1,5 +1,83 @@
 # Project handover — 3 December 2026 (AWST)
 
+## Active work update - 3 December 2026, afternoon (v0.4 DSpark, v0.4.1 workload, v0.4.2 memory/context)
+
+Owner decisions this session: download of the Inkling checkpoint for DSpark approved; approval gates lifted ("continue in full"); commit and push approved. The push was refused by the agent's permission layer and has not happened; `main` is ahead of `origin/main`. Build tree is now `build-b580-v04` (configured fresh because the old tree pointed at the former folder name `llama.cpp-inkling-sycl`); `research-handover/runtime-env.sh` points at it. Kernel monitor: `Testing/logs/v04-kernel-monitor-20261203.log` (restarted by the owner at about 11:35 when changing terminal; `tee` without `-a` overwrote the 10:18-11:35 lines, so each run's harness summary is the record for that window). No GPU reset, hang or fault line was seen by any run's harness.
+
+### Tooling
+- `Testing/scripts/xe-gpu-sampler.py` (tracked copy `research-handover/scripts/xe-gpu-sampler.py`): per-process GPU engine busy and VRAM from xe `/proc/PID/fdinfo`, no root or packages. `v03d3c-process-cpu.py` now also records RssAnon/RssFile/VmSwap.
+- `Testing/scripts/v04-monitored-run.py`: runs one workload with both samplers, stops it on a reset signature or lost monitor (exit 3/4), writes `<prefix>-summary.json`.
+
+### Bugs found and fixed (each confirmed pre-existing where stated)
+| Commit | Fix | Evidence |
+|---|---|---|
+| `16d25d8` | `llama-speculative` segfault when the draft model fails to load; now exits 1 | `Testing/logs/v04-missing-draft-fixed-20261203.log` |
+| `8d8230b` | SYCL float GET_ROWS launch range overflowed `int` for narrow rows: Inkling failed at 16k context (`GET_ROWS` of the relative position bias, 512 x 16928 x 256 work-items) | `Testing/logs/v042-sweep-20261203/kv-f16-d16384.log`; test 228/228 `v042-getrows-fix-tests-20261203.log` |
+| `0dfea13` | SYCL FA tile selected for DKQ 576 / GQA 2, reaching `GGML_ABORT`; also crashes the 30 Nov binary | `v041-fa576-oldbinary-20261203.log` |
+| `abcc847` | SYCL FA accepted K=F16 V=F8_E4M3 and called a null converter (segfault); also crashes the 30 Nov binary | `v041-fa-regression-*-crashf8*` |
+
+### v0.4.1 CPU/GPU workload - main finding and fix
+SYCL did not support flash attention with Inkling's indexed relative-position bias, so the graph fell back to a dense `n_kv x n_ubatch x n_head` bias mask and the scheduler ran **all 336 FLASH_ATTN_EXT nodes on the CPU** (7 graphs x 48 layers; 289 graph splits per graph), copying the KV cache to the host every layer. Proof: `Testing/logs/v041-sched-debug-fa-placement-20261203.log`, `Testing/logs/v041-indexed-bias-20261203/dispatch-bias*.log`.
+- `c15498b`: CUDA indexed bias ported to the SYCL tile kernel, opt-in `GGML_SYCL_FA_INDEXED_BIAS=1` (compiled default 0). A fully masked row without sinks now gives 0 like ggml-cpu.
+- `70eb4b5`: indexed bias in the SYCL vec kernel for single-query decode (f16 K/V, head 64/128, n_kv multiple of 256).
+- `f7cefdf`: SYCL SCALE accepts a strided f32 source; the MoE router scale no longer leaves the GPU. This also speeds up the default path.
+- Backend tests: FLASH_ATTN_EXT 4390/4390 (opt-in off) and 4424/4424 (on, 34 indexed bias cases) on SYCL0 (`v041-fa-regression-bias{0,1}-20261203.log`); SCALE 6/6; indexed bias 34/34 after the vec change.
+- Dispatch with the opt-in on: 336/336 FA nodes on SYCL0; graph splits 289 -> 2 (`v041-dispatch-vec-scale-20261203.log`: 96 TILE prefill calls, 240 VEC decode calls).
+- Timing, 8 independent sessions, order 0,1,1,0,1,0,0,1, F32 profile, grouped gates OFF, b/ub 512, F16 KV, FA on, r=2. Build `70eb4b5` (`Testing/logs/v041-indexed-bias-20261203-r2/`):
+
+| Workload | OFF t/s | ON t/s | Change |
+|---|---:|---:|---:|
+| PP512 d0 | 103.97 +/- 2.69 | 141.32 +/- 2.30 | +35.9% |
+| TG128 d0 | 12.97 +/- 0.34 | 16.23 +/- 0.26 | +25.1% |
+| PP512 d4096 | 63.13 +/- 0.68 | 140.69 +/- 2.31 | +122.9% |
+| TG128 d4096 | 6.39 +/- 0.02 | 16.31 +/- 0.28 | +155.3% |
+
+Every ON session beat every OFF session in all four workloads. The earlier run on `c15498b` (tile only, no SCALE fix; `v041-indexed-bias-20261203/`) measured OFF 85.30 / 11.49 and ON 107.76 / 13.76 at d0, so the SCALE fix alone moved the default path from 85.3 to 104.0 PP and 11.49 to 12.97 TG.
+- Numerical. Against the OFF path the decode KL was 0.00445 (tile) and 0.00508 (vec), RMS dp 2.2-2.5%; but the OFF path rounds the bias+mask to F16 before the CPU attention, so it is not an exact reference. A CPU-only run (`-dev none`, native f32 indexed bias, no SYCL0 buffers) was used as an independent reference (`Testing/logs/v041-cpu-reference-20261203/`):
+
+| vs CPU-only reference | Mean KL | Max KL | RMS dp | Same top | PPL ratio |
+|---|---:|---:|---:|---:|---:|
+| batched c512 all 10 chunks, OFF | 0.00468 | 0.412 | 2.307% | 98.588% | 0.9994 |
+| batched, ON | 0.00424 | 0.138 | 2.090% | 98.588% | 1.0009 |
+| decode ub1 2 chunks, OFF | 0.00704 | 0.218 | 2.600% | 98.431% | 1.0014 |
+| decode, ON | 0.00739 | 0.144 | 2.264% | 98.627% | 0.9953 |
+
+Disposition: the opt-in is as close to an independent reference as the default path (closer for batched; decode mean KL +5% but lower max KL and RMS dp). `9e74dcd` enables it in the release profile (`runtime-env.sh`, overridable). Neither GPU path meets the provisional 0.005 mean KL in decode against a CPU-only reference; the provisional limits were defined against GPU-OFF references, so this is recorded, not waived.
+
+### v0.4 DSpark - feasible, not recommended for the release profile
+Checkpoint `thinkingmachines/Inkling-2-Mini` downloaded to `/mnt/Data/Projects/Models/Inkling/Inkling-2-Mini-hf/` (model shard 19,526,019,168 bytes). Draft converted with `convert_hf_to_gguf.py ... --dspark --outtype bf16` to `/mnt/Data/Projects/Models/Inkling/Inkling-2-Mini-DSpark-bf16.gguf` (749,372,288 bytes, SHA-256 `9182b37a...`, arch dflash, 3 blocks, block size 8). Converter venv `.venv` (git-ignored). `llama-server` comparison, release profile, 6 prompts x 128 tokens, greedy, one session per setting (`Testing/logs/v04-dspark-20261203/comparison.json`):
+
+| Setting | Mean t/s | Accepted | Identical to target | Peak VRAM MiB |
+|---|---:|---:|---:|---:|
+| target only | 15.53 | - | 6/6 | 9405 |
+| DSpark n=3 | 13.78 | 427/992 (43%) | 4/6 | 11014 |
+| DSpark n=7 | 11.93 | 464/2022 (23%) | 5/6 | 11028 |
+
+The non-identical outputs diverge at near-ties ("number." vs "number iteratively."), from batched versus single-token verification kernels. DSpark is faster only on the two code prompts (about +16%). Keep it out of the release profile; document as optional for code-heavy use. Single session per setting: exploratory.
+
+### v0.4.2 memory/context
+Sweep: `llama-bench -p 512 -n 32 -d <depth> -b 512 -ub 512 -fa 1 -r 1 -v`, one process per point, xe fdinfo VRAM sampled every 0.25 s (peak can miss transients shorter than that). Script `Testing/scripts/v042-memory-context-sweep.sh`, summary `v042-sweep-summary.py`.
+
+Default path before this session's fixes (`Testing/logs/v042-sweep-20261203/`): F16 KV PP512/TG32 at d0/4k/8k 79.0/10.8, 50.5/5.7, 44.3/4.0 t/s; d16k failed (GET_ROWS range, fixed `8d8230b`); d32k and d64k could not allocate the compute buffer (3.4 GB and 6.6 GB, the dense bias mask). Q8_0 KV was slower still in prefill (62.2 / 22.9 / 14.8 PP).
+
+Release profile (`Testing/logs/v042-sweep-20261203-r2/`):
+
+| KV | Depth | KV MiB | Compute MiB | Peak VRAM MiB | Anon host RSS MiB | PP512 t/s | TG32 t/s |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| f16 | 0 | 96 | 788 | 9776 | 343 | 132.8 | 15.75 |
+| f16 | 8192 | 512 | 792 | 10198 | 763 | 136.7 | 16.05 |
+| f16 | 16384 | 768 | 792 | 10450 | 1025 | 136.0 | 15.88 |
+| f16 | 32768 | 1280 | 788 | 10962 | 1538 | 129.5 | 14.48 |
+| f16 | 65536 | 2304 | 788 | 11984 | 2563 | 108.5 | 15.28 |
+| q8_0 | 65536 | 1224 | 788 | 10910 | 1645 | 109.7 | 13.59 |
+| q8_0 | 131072 | 2312 | - | (failed) | - | - | - |
+
+Disposition: practical ceiling 64k with F16 KV (232 MiB headroom on a card that also drives the desktop). Q8_0 saves about 1 GB at 64k but decodes about 11% slower; 128k Q8_0 is refused cleanly (needs 1048 MiB more). Compute buffer no longer grows with context. Anonymous host RSS grows about 40 MiB per 1k tokens of context; not investigated further. Single process per point (r=1), so speeds here are indicative; the controlled timing is the v0.4.1 campaign.
+
+### v0.4.3 deferred-feature review (updated with today's evidence)
+Previous note `Testing/logs/v043-deferred-review-20261203.md` kept Q2_0 fusion, IQ fusion and NVFP4 ESIMD deferred pending hotspot evidence. Today's evidence: the largest workload problem was attention placement, not MoE kernels; with it fixed, GPU compute busy is 99% at 8k-64k depth and the graph is 2 splits. Keep all three deferred; none has evidence of a material whole-model gain, and the earlier isolated results (NVFP4 fusion 1.6% isolated, Q2_0 grouped +2-3% PP, MXFP4 grouped regression) do not justify new kernels before the release candidate. New candidates recorded for after v0.4.5: (1) f32 accumulation in the SYCL tile FA for prefill (tile accumulates in f16; batched ON is nevertheless closer to the CPU reference than OFF); (2) DSpark verification cost (multi-token target verification is much slower per token than single-token decode on this backend).
+
+
 ## Active work update - v0.3f SYCL Graph compatibility (negative) and v0.4 DSpark feasibility (artifact-blocked)
 
 ### v0.3f SYCL Graph compatibility — negative/blocked for current Inkling MoE path

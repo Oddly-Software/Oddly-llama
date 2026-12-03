@@ -67,6 +67,16 @@ All four runs satisfy provisional aggregate limits: mean KL <= 0.005, top agreem
 
 Research disposition: retain `GGML_SYCL_Q2_0_GROUPED_GEMM` as experimental and default OFF. This gate covers TF32 batched prefill only. Fixed-token decode numerical validation, other-precision references, GPU utilisation/transient VRAM and full memory/context characterisation remain open. The original graphics-driver incident is not resolved by this monitored window. Archive `Testing/archives/v03d3d-validation-20261130.tar.gz` (SHA-256 `a732b1c977e6f50e7fc5b481e721d69edfe31f709c808eee5488dcdbbbc157fc`); reference and diagnostic logits remain local and are excluded from the archive. Summary: `Testing/logs/v03d3d-numerical-summary-20261130.md`.
 
+### v0.4.1 indexed bias numerical result and reference choice - 3 December 2026
+
+With `GGML_SYCL_FA_INDEXED_BIAS=0`, Inkling's attention falls back to a dense bias mask that the graph casts to F16 before the CPU flash attention reads it. A GPU-OFF reference therefore carries an F16-rounded bias and is not exact for attention changes. Scored against it, the opt-in looked worse in decode (mean KL 0.0044-0.0051, RMS dp 2.2-2.5%), while the OFF runs matched themselves exactly. For any change to attention, also generate an independent CPU-only reference:
+
+```sh
+llama-perplexity -m "$MODEL" -f "$CORPUS" -c 512 -b 512 -ub 1 --chunks 2 -dev none -ngl 0 -fa on -ctk f16 -ctv f16 --kl-divergence-base cpu-ref-ub1.kld
+```
+
+Check the log has no `SYCL0` buffer lines. Against that reference the opt-in is as close as the default path (results table in `PROJECT-HANDOVER.md`; logs `Testing/logs/v041-cpu-reference-20261203/`). Script: `Testing/scripts/v041-cpu-reference.sh`. Neither GPU path reaches mean KL <= 0.005 in decode against the CPU-only reference; the provisional limits were set against GPU-OFF references.
+
 ## Acceptance
 Record measured improvements, regressions, fallback and numerical checks. A repeatable >2% material regression merits review. Opt-in only until stronger evidence; if inconclusive, close research with limitations rather than cherry-pick. Current NVFP4 TG128 issue remains open for combined regression. Archive each stage under Testing/archives, preserve prior attempts. Include logs, timestamps, settings, source commit, trace summary, telemetry coverage and failure status.
 

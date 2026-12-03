@@ -1,6 +1,6 @@
 # Master roadmap — Inkling first
 
-Status as of 30 November 2026. This supersedes abbreviated roadmap references in the earlier handover. The user explicitly requires completion of Inkling before dedicated optimisation of the other four models. Version numbering after v0.4 is a proposed planning convention, not implemented releases.
+Status as of 3 December 2026 (table); earlier text dated 30 November 2026. This supersedes abbreviated roadmap references in the earlier handover. The user explicitly requires completion of Inkling before dedicated optimisation of the other four models. Version numbering after v0.4 is a proposed planning convention, not implemented releases.
 
 ## Phase 1 — Inkling
 
@@ -21,12 +21,12 @@ Status as of 30 November 2026. This supersedes abbreviated roadmap references in
 | v0.3d.3e | Research disposition | Complete; Q2_0 remains experimental and default OFF |
 | v0.3d.4 | Combined NVFP4/Q2_0 factorial regression | Complete for tested backend correctness and traced dispatch |
 | v0.3d.5 | MXFP4 grouped GEMM research | Complete; negative isolated performance, experimental gate remains default OFF |
-| v0.3e | Battlemage XMX optimisation | In progress; IQ performance catalogue validated on GPU, F16 tile comparison measured at sub-2% with no default change |
-| v0.3f | SYCL Graph compatibility | Source preflight complete; runtime compatibility pending |
-| v0.4 | DSpark speculative decoding feasibility | Source support confirmed; local checkpoint/draft unavailable, runtime unverified |
-| v0.4.1 | Inkling CPU/GPU workload optimisation | Pending |
-| v0.4.2 | Inkling VRAM/RAM/context optimisation | Pending |
-| v0.4.3 | Review deferred v0.3c.3 Q2_0 fusion, v0.3c.4 IQ fusion and v0.3d.2d NVFP4 ESIMD | Pending review; not mandatory implementation |
+| v0.3e | Battlemage XMX optimisation | Complete; F16 tile difference sub-2% isolated and not visible whole-model, default unchanged |
+| v0.3f | SYCL Graph compatibility | Complete, negative: graphs disabled by MUL_MAT_ID host wait and weight-scale veto; default stays off |
+| v0.4 | DSpark speculative decoding feasibility | Complete; works, 43% acceptance at n=3 but 11% slower overall (faster on code only); not in release profile |
+| v0.4.1 | Inkling CPU/GPU workload optimisation | Complete; attention moved from CPU to GPU (SYCL indexed bias) and router scale kept on GPU: PP512 +35.9%, TG128 +25.1% (d0), +123%/+155% at 4k |
+| v0.4.2 | Inkling VRAM/RAM/context optimisation | Complete; 16k crash fixed, ceiling 8k -> 64k with F16 KV (11,984 MiB peak), compute buffer flat at about 790 MiB |
+| v0.4.3 | Review deferred v0.3c.3 Q2_0 fusion, v0.3c.4 IQ fusion and v0.3d.2d NVFP4 ESIMD | Complete; all kept deferred (no whole-model hotspot evidence) |
 | v0.4.4 | Final numerical, performance and stability regression | Pending |
 | v0.4.5 | Inkling optimised release candidate | Pending; gate to phase 2 |
 
