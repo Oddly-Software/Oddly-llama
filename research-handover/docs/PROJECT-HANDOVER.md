@@ -33,6 +33,10 @@ Owner decisions (3 December 2026, three question rounds). Mellum 2.1 12B-A2.5B I
   9. v0.5.9 re-check Inkling (accuracy and speed) after the shared kernel changes, then owner acceptance.
 - Accuracy: the same limits as Inkling (`VALIDATION.md`): mean KL <= 0.005 batched and <= 0.010 decode, RMS probability difference <= 3%, top agreement >= 98%, |relative PPL change| <= 1%, against a CPU-only reference.
 - Speed add-on (MTP / NextN draft): this copy's `src/models/mellum.cpp` supports an MTP block, but our file has none. Look up whether JetBrains publishes one and its size, and bring it to the owner; no download without approval.
+- Web lookup, 3 December 2026 (desk research, nothing downloaded; sizes approximate):
+  - MTP: the original checkpoint has no MTP weights. JetBrains publishes a standalone draft `mtp-Mellum2.1-12B-A2.5B-Instruct-BF16.gguf` (about 1.8 GB) in `JetBrains/Mellum2.1-12B-A2.5B-Instruct-GGUF`, plus combined model+MTP files in its `mtp/` folder (Q4_K_M 8.38 GB). Run with `--spec-type draft-mtp --spec-draft-n-max 1`. Owner decision pending.
+  - Higher-quality files: JetBrains Q6_K 10.9 GB, Q8_0 12.9 GB (too big with the desktop), MXFP4_MOE 7.0 GB; no Q5_K_M from JetBrains. bartowski (imatrix) has Q5_K_M 9.97 GB and Q6_K 11.45 GB. JetBrains' KL against BF16 (Wikitext-2, c512): Q8_0 0.010, Q6_K 0.022, Q4_K_M 0.100, MXFP4_MOE 0.166 (their figures). Our Q4_K_M differs noticeably from full precision, so a better file may matter more than usual.
+  - F16 overflow: llama.cpp issue #30579 (NaN on Metal, last-layer expert-down input about 2.9e5 against the F16 limit 65504) was fixed by PR #30584 (16 October 2026, higher precision for that step). This copy has the related handling (`llm_arch_mmid_down_bf16` and `TAG_MOE_AMAX_SCALE` for `LLM_ARCH_MELLUM` in `src/llama-arch.cpp`). Upstream reports the CUDA version of that step falling back to the processor and slowing down; v0.5.1 must check where it runs on SYCL.
 - Recommended sampling from the JetBrains card: `--temp 0.6 --top-p 0.95 --top-k 20` (see `MODEL-CANDIDATES.md`).
 
 ## First upstream update - 3 December 2026, late evening AWST
