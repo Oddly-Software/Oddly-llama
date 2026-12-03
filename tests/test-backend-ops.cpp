@@ -13860,6 +13860,14 @@ static std::vector<std::unique_ptr<test_case>> make_test_cases_eval() {
         test_cases.emplace_back(new test_mul_mat_id_q2_0_pattern(k));
     }
 
+    // Mellum 2.1 expert projections: 64 experts, 8 selected; gate/up Q4_K, down Q5_0 or Q8_0.
+    for (int64_t n : {1, 64, 512}) {
+        test_cases.emplace_back(new test_mul_mat_id(GGML_TYPE_Q4_K, GGML_TYPE_F32, 64, 8, false, 896, n, 2304, 0, false, false, 1));
+        for (ggml_type type : {GGML_TYPE_Q5_0, GGML_TYPE_Q8_0}) {
+            test_cases.emplace_back(new test_mul_mat_id(type, GGML_TYPE_F32, 64, 8, false, 2304, n, 896, 0, false, false, 1));
+        }
+    }
+
     // SYCL scaled expert regression cases, including Inkling's quantized formats.
     for (ggml_type type : {GGML_TYPE_NVFP4, GGML_TYPE_Q2_0, GGML_TYPE_IQ2_S, GGML_TYPE_Q8_0}) {
         for (int scale_gran : {1, 2}) {
@@ -15991,6 +15999,14 @@ static std::vector<std::unique_ptr<test_case>> make_test_cases_perf() {
         for (int64_t k : {1152, 2304}) {
             test_cases.emplace_back(new test_mul_mat_id(GGML_TYPE_Q2_0, GGML_TYPE_F32, 128, 8, false,
                 2304, n, k, 0, false, false, 1));
+        }
+    }
+
+    // Mellum 2.1 expert projections, matching the correctness cases.
+    for (int64_t n : {1, 512}) {
+        test_cases.emplace_back(new test_mul_mat_id(GGML_TYPE_Q4_K, GGML_TYPE_F32, 64, 8, false, 896, n, 2304, 0, false, false, 1));
+        for (ggml_type type : {GGML_TYPE_Q5_0, GGML_TYPE_Q8_0}) {
+            test_cases.emplace_back(new test_mul_mat_id(type, GGML_TYPE_F32, 64, 8, false, 2304, n, 896, 0, false, false, 1));
         }
     }
 
