@@ -108,33 +108,30 @@ template<typename src0_t, typename dst_t>
 static void k_get_rows_float(
             const src0_t * src0, const int32_t * src1, dst_t * dst,
             int64_t ne00, /*int64_t ne01, int64_t ne02, int64_t ne03,*/
-            /*int64_t ne10, int64_t ne11,*/ int64_t ne12, /*int64_t ne13,*/
+            int64_t ne10, /*int64_t ne11,*/ int64_t ne12, /*int64_t ne13,*/
             /*size_t s0,*/ size_t s1, size_t s2, size_t s3,
             /*size_t nb00,*/ size_t nb01, size_t nb02, size_t nb03,
             size_t s10, size_t s11, size_t s12,
             const sycl::nd_item<3> &item_ct1/*, size_t s13*/) {
 
-    const int i00 = item_ct1.get_group(2) * item_ct1.get_local_range(2) +
-                    item_ct1.get_local_id(2);
-    const int i10 = item_ct1.get_local_range(1) * item_ct1.get_group(1) +
-                    item_ct1.get_local_id(1);
-    const int i11 = (item_ct1.get_group(0) * item_ct1.get_local_range(0) +
-                     item_ct1.get_local_id(0)) /
-                    ne12;
-    const int i12 = (item_ct1.get_group(0) * item_ct1.get_local_range(0) +
-                     item_ct1.get_local_id(0)) %
-                    ne12;
+    const int64_t i00 = item_ct1.get_group(2) * item_ct1.get_local_range(2) +
+                        item_ct1.get_local_id(2);
+    const int64_t i11 = item_ct1.get_group(0) / ne12;
+    const int64_t i12 = item_ct1.get_group(0) % ne12;
 
     if (i00 >= ne00) {
         return;
     }
 
-    const int i01 = src1[i10*s10 + i11*s11 + i12*s12];
+    // the row grid is clamped to keep the launch range in int, so stride over rows
+    for (int64_t i10 = item_ct1.get_group(1); i10 < ne10; i10 += item_ct1.get_group_range(1)) {
+        const int64_t i01 = src1[i10*s10 + i11*s11 + i12*s12];
 
-    dst_t * dst_row = dst + i10*s1 + i11*s2 + i12*s3;
-    const src0_t * src0_row = (const src0_t *)((const char *)src0 + i01*nb01 + i11*nb02 + i12*nb03);
+        dst_t * dst_row = dst + i10*s1 + i11*s2 + i12*s3;
+        const src0_t * src0_row = (const src0_t *)((const char *)src0 + i01*nb01 + i11*nb02 + i12*nb03);
 
-    dst_row[i00] = src0_row[i00];
+        dst_row[i00] = src0_row[i00];
+    }
 }
 
 // src0 is in reorder layout: all qs of the tensor, then all d
@@ -388,9 +385,16 @@ static void get_rows_sycl_float(ggml_backend_sycl_context & ctx, const ggml_tens
 
     GGML_TENSOR_BINARY_OP_LOCALS
 
-    const sycl::range<3> block_dims(1, 1, SYCL_GET_ROWS_BLOCK_SIZE);
-    const int block_num_x = (ne00 + SYCL_GET_ROWS_BLOCK_SIZE - 1) / SYCL_GET_ROWS_BLOCK_SIZE;
-    const sycl::range<3> block_nums(ne11 * ne12, ne10, block_num_x);
+    // narrow rows (e.g. a per-head bias table) waste most of a 256 wide group
+    int64_t block_size = 32;
+    while (block_size < ne00 && block_size < SYCL_GET_ROWS_BLOCK_SIZE) {
+        block_size *= 2;
+    }
+    const int64_t block_num_x = (ne00 + block_size - 1) / block_size;
+    const int64_t max_rows    = std::max<int64_t>(1, INT32_MAX / (ne11 * ne12 * block_num_x * block_size));
+    const int64_t block_num_y = std::min<int64_t>(ne10, std::min<int64_t>(max_rows, UINT16_MAX));
+    const sycl::range<3> block_dims(1, 1, block_size);
+    const sycl::range<3> block_nums(ne11 * ne12, block_num_y, block_num_x);
 
     // strides in elements
     //const size_t s0 = nb0 / ggml_element_size(dst);
@@ -410,7 +414,7 @@ static void get_rows_sycl_float(ggml_backend_sycl_context & ctx, const ggml_tens
         stream->parallel_for(
             sycl::nd_range<3>(block_nums * block_dims, block_dims),
             [=](sycl::nd_item<3> item_ct1) {
-                k_get_rows_float(src0_dd, src1_dd, dst_dd, ne00, ne12, s1, s2,
+                k_get_rows_float(src0_dd, src1_dd, dst_dd, ne00, ne10, ne12, s1, s2,
                                  s3, nb01, nb02, nb03, s10, s11, s12, item_ct1);
             });
     }
