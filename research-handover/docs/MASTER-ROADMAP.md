@@ -1,5 +1,7 @@
 # Master roadmap
 
+Phase 1 (Inkling) is below with its full history. Since 3 December 2026 the plan after Inkling is a list of model targets plus backend goals; see "Model targets" further down.
+
 Status as of 3 December 2026 (table); earlier text dated 30 November 2026. This supersedes abbreviated roadmap references in the earlier handover. The user explicitly requires completion of Inkling before dedicated optimisation of the other four models. Version numbering after v0.4 is a proposed planning convention, not implemented releases.
 
 ## Phase 1 - Inkling (complete)
@@ -58,21 +60,17 @@ This checkout documents an Inkling 2 DSpark export route and implements the `dra
 
 The local model directory inventory found `Inkling-2-Mini-UD-Q2_K_XL.gguf` but no HF checkpoint directory, `mtp.safetensors`, or converted DSpark draft GGUF. It also contains an unconfirmed `.crdownload` file, which is not treated as a usable checkpoint. No conversion, model acquisition, runtime load, correctness, acceptance-rate or speed test was performed. Feasibility is established at the source/documentation level; runtime feasibility and benefit remain unverified until the owner supplies the matching local checkpoint and the v0.3e readable-kernel-monitor blocker is resolved. Do not download weights or infer that the partial file is related. See `docs/speculative.md`, `convert_hf_to_gguf.py`, `common/speculative.cpp` and `Testing/` evidence inventory.
 
-## Phase 2 - Secondary models (unblocked 3 December 2026; v0.5.1 next)
+## Model targets (owner decision, 3 December 2026)
 
-| Milestone | Target |
-|---|---|
-| v0.5.1 | Gemma-4-12B-it-qat |
-| v0.5.2 | Gemma-4-12b-it-UD |
-| v0.5.3 | Gemma4-26B-A4B |
-| v0.5.4 | Qwen3.8-27B |
-| v0.5.5 | Cross-model regression including Inkling |
+The fixed Phase 2 model milestones (v0.5.1 to v0.5.5) are withdrawn. Each differently shaped model is now a target: a main goal for high-performance inference on the B580, listed in order in `MODEL-SUPPORT-MATRIX.md` and on the README. A target is "Not yet optimised" until its work is accepted, then "Optimised". It takes the next version number when work starts; there are no gates between targets beyond working one at a time.
 
-Use MODEL-SUPPORT-MATRIX.md. After each milestone is accepted, bring in upstream llama.cpp changes and re-check the accepted results before the next milestone starts (owner decision, 3 December 2026; see UPSTREAM-SYNC.md). These names are user-supplied target labels, not independently verified upstream releases or exact local files. Preserve existing compatibility while working on Inkling; do not start secondary campaigns or download models without approval. The local agent should verify each architecture and quantisation before choosing a path.
+Order: Mellum 2.1 12B-A2.5B (next), Gemma 4 12B (QAT and UD files as one target), Gemma 4 26B-A4B (split between card and main memory, then compared with a smaller file that fits; downloading it needs approval), Qwen 3.8 27B.
 
-## Phase 3 - General backend
+After each target is accepted, bring in upstream llama.cpp changes and re-check every optimised model before the next target starts (`UPSTREAM-SYNC.md`). Do not download models without approval. Verify each architecture and quantisation before choosing a path.
 
-v0.6 cross-model CPU/GPU workload optimisation; v0.7 cross-model memory/context; v0.8 model/hardware-specific tuning; v0.9 reliability and compatibility testing; v1.0 production release candidate. Keep conservative fallbacks and independent experimental gates. Update all five research site pages, shared dataset, dated devlog and interactive roadmap every material update; public deployment requires approval.
+## Backend goals
+
+Cross-model processor and card workload, cross-model memory and context, model and hardware tuning, and reliability and compatibility testing, leading to a v1.0 production release covering every optimised target. These carry no fixed version numbers. Keep conservative fallbacks and independent experimental switches. Update the research site for every material update; public deployment requires approval.
 
 
 ### v0.3d.4 combined regression - 30 November 2026

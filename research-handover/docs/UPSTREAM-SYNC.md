@@ -14,7 +14,7 @@ Our history did not start as a git clone, so git does not yet know that `786da85
 
 ## When to update
 
-- **After each milestone is accepted by the owner**, before the next one starts. Measuring a milestone on a moving base would mix our gains with upstream changes.
+- **After each model target or milestone is accepted by the owner**, before the next one starts. Measuring on a moving base would mix our gains with upstream changes.
 - **Sooner, only when needed:** a security fix, a crash we hit, or model support a planned milestone depends on. Record the reason.
 - Never in the middle of a timing or accuracy campaign.
 
@@ -58,7 +58,7 @@ git fetch --filter=blob:none --no-tags upstream master
    - Accuracy: KL against the processor-only reference, batched and decode, within the accepted limits.
    - Speed: PP512, TG128 and TG256 over alternating sessions, compared with the last accepted release.
    - A short monitored soak, with the kernel monitor running.
-   - Each model accepted in Phase 2 and later is checked the same way.
+   - Every other optimised model target is checked the same way.
 
 7. **Report to the owner** in plain words: how many upstream changes came in, anything notable for us, the check results against the last release, and any regression. A regression is fixed or explained before merging.
 

@@ -10,8 +10,8 @@ Oddly Llama is Oddly Software's research copy of llama.cpp. We tune its Intel gr
 
 | | |
 |---|---|
-| **Status** | Phase 1 complete: Inkling 2 Mini release v0.4.5 accepted on 3 December 2026 |
-| **Next** | v0.5.1: Gemma 4 12B (QAT) |
+| **Status** | Inkling 2 Mini optimised: release v0.4.5 accepted on 3 December 2026 |
+| **Next** | Mellum 2.1 12B-A2.5B, after the first update from llama.cpp |
 | **Based on** | llama.cpp commit [`786da85`](https://github.com/ggml-org/llama.cpp/commit/786da85942d22520a5384a7a8f447422a6b4994e) (28 November 2026). See [Staying current with llama.cpp](#staying-current-with-llamacpp) |
 
 ## Why this exists
@@ -76,15 +76,29 @@ MODEL=/path/to/Inkling-2-Mini-UD-Q2_K_XL.gguf
 
 The profile in [runtime-env.sh](research-handover/runtime-env.sh) sets the accepted switches and the build folder. Context up to 65,536 tokens fits; at that size there is little memory to spare while the desktop is running. The release was measured with benchmark and accuracy tools; a long chat-server session has not been tested yet.
 
+## Model targets
+
+Each differently shaped model is its own goal: full, fast and accurate support on the B580. A model is marked optimised only when its work is finished, measured and accepted. Until then it is labelled "Not yet optimised", even though it may already run with ordinary llama.cpp speed. Targets are worked on in the order below and take the next version number when work starts.
+
+| Order | Model | Shape | Files | Status |
+|---:|---|---|---|---|
+| 1 | Inkling 2 Mini | Mixture of experts, 128 experts with 8 used per token | Q2_K_XL mix, 9.1 GB | Optimised (v0.1 to v0.4.5) |
+| 2 | Mellum 2.1 12B-A2.5B (JetBrains coding model) | Mixture of experts, 64 experts with 8 used, 128k context | Q4_K_M, 8.1 GB | Not yet optimised (next) |
+| 3 | Gemma 4 12B | Standard model: every part used for every token. Image add-on and a speed-up drafter | QAT Q4_0, 6.7 GB; UD Q5_K_XL, 8.6 GB | Not yet optimised |
+| 4 | Gemma 4 26B-A4B | Mixture of experts, 128 experts with 8 used. The current file is larger than the card | UD Q3_K_XL, 12.9 GB; a smaller file that fits fully on the card will be compared | Not yet optimised |
+| 5 | Qwen 3.8 27B | Standard model mixing ordinary attention with state-space layers, built-in drafter | UD Q2_K_XL, 10.0 GB | Not yet optimised |
+
+Details for each target, and the evidence a target needs before it counts as optimised, are in [MODEL-SUPPORT-MATRIX.md](research-handover/docs/MODEL-SUPPORT-MATRIX.md).
+
 ## Roadmap
 
-| Phase | Milestones | Status |
-|---|---|---|
-| 1. Inkling 2 Mini | v0.1 to v0.4.5 | Complete, accepted 3 December 2026 |
-| 2. More models | v0.5.1 Gemma 4 12B (QAT), v0.5.2 Gemma 4 12B (UD), v0.5.3 Gemma 4 26B-A4B, v0.5.4 Qwen 3.8 27B, v0.5.5 all models together | v0.5.1 next |
-| 3. General backend | v0.6 processor and card workload, v0.7 memory and context, v0.8 model-specific tuning, v0.9 reliability, v1.0 production release | Planned |
+Alongside the model targets:
 
-The full plan, with every finished and closed experiment, is in [MASTER-ROADMAP.md](research-handover/docs/MASTER-ROADMAP.md).
+- **After every target:** bring in the latest llama.cpp changes and re-check every optimised model, so earlier gains are not lost.
+- **Across all models:** share the processor and card workload well, use memory and context efficiently, and test reliability over long sessions.
+- **v1.0:** a production release covering every optimised target.
+
+The full history, with every finished and closed experiment, is in [MASTER-ROADMAP.md](research-handover/docs/MASTER-ROADMAP.md).
 
 ## How we work
 

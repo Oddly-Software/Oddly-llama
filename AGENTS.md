@@ -16,9 +16,8 @@ This repository is Oddly Llama, Oddly Software's research copy of llama.cpp, tun
 
 ## Priorities
 
-- Phase 1 (Inkling 2 Mini) is complete; v0.4.5 was accepted on 3 December 2026.
-- Phase 2 is active: v0.5.1 Gemma 4 12B (QAT) is next, then the other models in `MODEL-SUPPORT-MATRIX.md`, one at a time.
-- After each milestone is accepted, bring in upstream llama.cpp changes and re-check our results, following `UPSTREAM-SYNC.md`.
+- Each differently shaped model is a target, listed in order in `MODEL-SUPPORT-MATRIX.md`. Inkling 2 Mini is optimised (v0.4.5, accepted 3 December 2026). Mellum 2.1 is next, then Gemma 4 12B, Gemma 4 26B-A4B and Qwen 3.8 27B, one at a time. A target takes the next version number when work starts and stays "Not yet optimised" until the owner accepts it.
+- After each target is accepted, bring in upstream llama.cpp changes and re-check every optimised model, following `UPSTREAM-SYNC.md`. The first update is due before Mellum starts.
 
 ## Hardware and safety
 

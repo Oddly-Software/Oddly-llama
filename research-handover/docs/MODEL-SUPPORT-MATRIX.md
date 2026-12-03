@@ -1,17 +1,37 @@
-# Model support matrix
+# Model targets
 
-Inkling was completed with the v0.4.5 release, accepted by the owner on 3 December 2026. The secondary models are now worked on one at a time in this order, starting with v0.5.1. No support, fit, speed or architecture verification is claimed for them by this document until their milestone records it.
+Owner decision, 3 December 2026: each differently shaped model is a main goal for high-performance inference on the Arc B580. There are no gates between targets other than working on one at a time, in the order below. A target is **Not yet optimised** until its work is measured and accepted by the owner, **In progress** while it is being worked on, and **Optimised** once accepted. It takes the next version number when work starts. The same table, in plain words, is on the README.
 
-| User target | Priority / status | Investigation after Inkling |
-|---|---|---|
-| Inkling (Inkling 2 Mini) | Complete: v0.4.5 accepted 3 December 2026 | Q2_0, combined grouped scheduling, MXFP4, XMX, graph, speculative feasibility, memory and stability |
-| Gemma-4-12B-it-qat | Next: v0.5.1 | Verify QAT export and tensor types, compare numerical reference, dense/attention paths as applicable |
-| Gemma-4-12b-it-UD | Queued v0.5.2 | Verify UD GGUF quantisation mix, compare with QAT under matched workload |
-| Gemma4-26B-A4B | Queued v0.5.3 | Verify MoE architecture, expert routing, grouped support and residency |
-| Qwen3.8-27B | Queued v0.5.4 | Verify exact model identity/architecture, quantisation, memory fit and fallback paths |
+| Order | Target | Status |
+|---:|---|---|
+| 1 | Inkling 2 Mini | Optimised: v0.1 to v0.4.5, accepted 3 December 2026 |
+| 2 | Mellum 2.1 12B-A2.5B | Not yet optimised (next, after the first upstream update) |
+| 3 | Gemma 4 12B (QAT and UD files, one target) | Not yet optimised |
+| 4 | Gemma 4 26B-A4B | Not yet optimised |
+| 5 | Qwen 3.8 27B | Not yet optimised |
 
-## Required per-model evidence
+## Inventory
+
+Taken 3 December 2026 from the files in the local models folder, by reading each GGUF header with `gguf-py` (no model was loaded or run). Sizes are file sizes in GB (10^9 bytes); the type mix is by bytes. Every architecture below is known to this repository's llama.cpp and to upstream.
+
+| Target | File | Size | Architecture | Shape | Weight types | Extras on disk |
+|---|---|---:|---|---|---|---|
+| Inkling 2 Mini | `Inkling/Inkling-2-Mini-UD-Q2_K_XL.gguf` | 9.14 | `inkling2_loop` | MoE, 24 blocks, 128 experts / 8 used, 1M context | IQ2_S, NVFP4, Q2_0, IQ2_XXS, IQ1_S and others | DSpark drafter `Inkling-2-Mini-DSpark-bf16.gguf` (0.75), HF checkpoint (about 20 GB, deletable when no longer needed) |
+| Mellum 2.1 12B-A2.5B | `JetBrains/Mellum2.1-12B-A2.5B-Instruct-Q4_K_M.gguf` | 8.07 | `mellum` | MoE, 28 blocks, 64 experts / 8 used, 12.2B total and about 2.5B active, 128k context (8k native, scaled), sliding-window attention | Q4_K (most), Q8_0, Q5_0, Q6_K | None |
+| Gemma 4 12B | `Gemma-4-12B-it-qat/gemma-4-12B-it-qat-UD-Q4_K_XL.gguf` | 6.72 | `gemma4` | Dense, 48 blocks, 11.9B, 256k context, sliding-window and global attention (head size 512 global) | Q4_0 only (QAT, despite the file name) | Image and audio projector (BF16/F16/F32), MTP drafter `mtp-gemma-4-12B-it.gguf` and its Q4_0 copy |
+| Gemma 4 12B | `Gemma-4-12b-it-UD/gemma-4-12b-it-UD-Q5_K_XL.gguf` | 8.61 | `gemma4` | Same as above | Q5_K, Q6_K, Q4_K, Q8_0 | Image projector (BF16/F16) |
+| Gemma 4 26B-A4B | `Gemma4-26B-A4B/gemma-4-26B-A4B-it-UD-Q3_K_XL.gguf` | 12.91 | `gemma4` | MoE, 30 blocks, 128 experts / 8 used, 25.2B total, 256k context | IQ3_XXS, IQ4_NL, Q8_0, IQ4_XS | Image projector F16 (1.19) |
+| Qwen 3.8 27B | `Qwen3.8-27B/Qwen3.8-27B-UD-Q2_K_XL.gguf` | 9.95 | `qwen35` | Dense hybrid: attention plus state-space (SSM) layers, 65 blocks, 27.3B, 256k context, one MTP layer | IQ3_XXS, IQ2_S, IQ2_XXS, IQ4_XS, IQ3_S and other K and IQ types | Image projector F16 (0.93) |
+
+## Notes per target
+
+- **Mellum 2.1:** a new shape for us (64-expert MoE with Q4_K experts, unlike Inkling's IQ and NVFP4 experts). Check whether its attention runs fully on the GPU, as Inkling's did not before v0.4.1. Coding workloads matter most for this model.
+- **Gemma 4 12B:** one target, both files tested within it. They share the shape but exercise different kernels (Q4_0 against K-quants). The MTP drafter and the image projector are optional parts to evaluate.
+- **Gemma 4 26B-A4B:** the file alone (12.91 GB) is slightly larger than the card's whole memory (12 GiB, 12.88 GB), and the desktop also uses the card, so some weights must stay in main memory. Owner decision: first measure the best split with this file, then compare with a smaller quantisation that fits fully on the card. Downloading that file needs the owner's approval when this target starts.
+- **Qwen 3.8 27B:** the state-space layers use operations (convolution and recurrent state updates) that Inkling and Gemma do not; check their SYCL support and placement first. About 2 GB of card memory is left for context and buffers.
+
+## Evidence a target needs
 
 Record exact local filename, checksum, GGUF metadata, architecture, tensor types and shapes, model size, tokenizer/template, context support and optional modalities. Do not assume naming implies a particular architecture or available weights. Record source/build revision, kernel/runtime, precision, feature switches, offload, batch, microbatch and KV format. Establish conservative reference before changes. Verify supported/unsupported dispatch, CPU fallback, numerical correctness and matched logits/perplexity (where supported), prompt and decode throughput separately, persistent and sampled peak memory, repeated stability and compatibility with other models. Use model-appropriate corpus and matching reference; do not reuse Inkling logits for another model. Document any partial offload, quantisation tradeoffs, unsupported functionality or failure to fit. No guaranteed full GPU residency for 26-27B models on 12 GB VRAM. No default promotion without evidence and owner approval.
 
-Hardware target: Arc B580 12 GB, Ryzen 5 2600, 16 GB DDR4, Debian 13, SYCL/XMX/Level Zero. Prior project context records Gemma-4-12B-it-qat-UD-Q4_K_XL.gguf and Gemma-4-12b-it-UD-Q5_K_XL.gguf as previously used/present; verify actual local files before use. Do not infer exact filenames for other targets.
+Hardware: Arc B580 12 GB (also drives the desktop), Ryzen 5 2600, 16 GB DDR4, Debian 13, SYCL with XMX and Level Zero.
