@@ -110,3 +110,7 @@ New devlog entries `oddly-bench-quickset-2026-12-04` and `v0-5-1-mellum-baseline
 ## Mellum v0.5.3 - 4 December 2026
 
 New devlog entry `v0-5-3-mellum-experts`, milestone v0.5.3 (In progress), a second Mellum run in `models`, stage line refreshed, written by `research-handover/scripts/v053-site-update.py` (safe to rerun). Checker passes 52 entries; devlog rendered at 1280 wide with no console errors (`Testing/validation/v053-site-20261204/`). Narrow width not re-rendered this time.
+
+## Mellum v0.5.4 - 4 December 2026
+
+New devlog entry `v0-5-4-mellum-long` (speed by conversation length lookup, roadmap snapshot), milestone v0.5.4, stage line refreshed, written by `research-handover/scripts/v054-site-update.py` (safe to rerun). Checker passes 53 entries; devlog rendered with `shoot.mjs` at 1280 and 400 wide with no console errors (`Testing/validation/v054-site-20261204/`). Not checked: the slider by keyboard, light theme.
