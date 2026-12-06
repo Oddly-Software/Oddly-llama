@@ -9,6 +9,9 @@ Owner decision, 3 December 2026: each differently shaped model is a main goal fo
 | 3 | Gemma 4 12B (QAT and UD files, one target) | Not yet optimised |
 | 4 | Gemma 4 26B-A4B | Not yet optimised |
 | 5 | Qwen 3.8 27B | Not yet optimised |
+| 6-8 | LFM2.5 24B-A2B, Ternary Bonsai 2.5 27B, MiniCPM5 15B-A2.5B | Not yet optimised; first look done 7 December 2026 (all run on the card with 2 splits; LFM2.5 and MiniCPM5 outside the accuracy limits even at F32; Bonsai decode accurate, its batched accuracy check crashes with an out-of-resources error; details in `PROJECT-HANDOVER.md`); order set by the owner |
+
+Owner decision, 7 December 2026: after Mellum and before Gemma 4 12B comes a comparison with the Strata engine on the B580 (all models both engines run, including Qwen 4 35B-A3B), then the research ideas in `MASTER-ROADMAP.md`. Qwen 4 is a comparison model there; whether it becomes a target of its own is the owner's decision.
 
 Other models considered for later targets, with recommended settings, are in `MODEL-CANDIDATES.md` (desk research, 3 December 2026, nothing run).
 
