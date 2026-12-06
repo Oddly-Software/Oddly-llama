@@ -66,6 +66,41 @@ The fixed Phase 2 model milestones (v0.5.1 to v0.5.5) are withdrawn. Each differ
 
 Order: Mellum 2.1 12B-A2.5B (in progress as v0.5 since 3 December 2026; paused the same evening for the model quality benchmark suite in `PROJECT-HANDOVER.md`, then resumed by owner decision on 4 December 2026 after the showcase and quick set were built in `benches/oddly-bench/`, with the rest of the suite paused and testing back on the original accuracy and timing method; v0.5.1 baseline, v0.5.3 expert speed-up and v0.5.4 long conversations done 4 December 2026): baseline, fixes, Q4_K expert tuning, 64K/128K context, settings sweep, higher-quality file comparison, real coding test, server check, Inkling re-check; details in `PROJECT-HANDOVER.md`), Gemma 4 12B (QAT and UD files as one target), Gemma 4 26B-A4B (split between card and main memory, then compared with a smaller file that fits; downloading it needs approval), Qwen 3.8 27B.
 
+### Updated order (owner decisions, 7 December 2026)
+
+1. **Mellum 2.1 (v0.5):** finish as planned (v0.5.5 settings sweep, MTP draft test, v0.5.6-v0.5.9).
+2. **Strata comparison:** compare Oddly Llama with the Strata engine's Intel Arc (SYCL) build on the B580 (section below).
+3. **Ideas from the research review and the comparison,** one at a time, biggest likely win first (section below).
+4. **Gemma 4 12B, Gemma 4 26B-A4B, Qwen 3.8 27B,** as before.
+5. **LFM2.5 24B-A2B, Ternary Bonsai 2.5 27B, MiniCPM5 15B-A2.5B,** in the order their first look (overnight 6-7 December 2026) suggests.
+
+Constraint (owner decision, 7 December 2026): plan within this computer's 15 GB of main memory and 12 GB card; no memory upgrade.
+
+### Strata comparison (owner decisions, 7 December 2026)
+
+Strata (https://github.com/Niko1221/Strata, MIT) is an inference engine built from parts of llama.cpp, with its own SYCL engine for Intel Arc on Linux (A- and B-series, including the B580). Its documents claim llama.cpp's SYCL backend runs the same GGUF at about a third of its speed; that claim is untested and was made against upstream, not this copy.
+
+- **Install:** clone into a separate folder outside this repository; read its setup and build scripts before running anything; build with the oneAPI already installed, without Docker or system changes. If that fails, ask the owner before trying Docker.
+- **Models:** every model both engines can run, including Inkling 2 Mini, Mellum 2.1, Qwen 3.6 35B-A3B and Qwen 4 35B-A3B. Qwen 4 files: UD-IQ2_M (26.6 GB) and UD-IQ1_M (22.3 GB), download approved 7 December 2026, in `/mnt/Data/Projects/Models/Qwen4-35B-A3B/` (part 2, the shared lookup table, is one file hard-linked into both folders). Our copy supports Qwen 4 as `qwen4exp`; its `TOP_K_MASK` operation has no SYCL version yet and falls back to the processor.
+- **Fair test:** the same model file wherever both engines can load it; accuracy against the processor-only reference with the `VALIDATION.md` limits; alternating-session timing between the two engines; memory peaks and the kernel monitor as usual.
+- **What comes across:** an idea is worth building only if it is clearly faster, passes the accuracy limits and keeps llama.cpp compatibility and stability. Code is rewritten in our own form, never copied in bulk; the source is credited as its licence requires; each feature sits behind a switch that is off by default until it passes the tests and the owner's outside review (humans and non-Anthropic AI agents review all code).
+- **Report:** a plain-language Claude Doc (speed, accuracy and memory side by side per model, and which ideas are worth building and why), plus a research site entry.
+
+### Ideas to build, in order (owner decisions, 7 December 2026)
+
+Source: the arXiv research review of 7 December 2026 (Claude Doc "Oddly Llama: arXiv research review (Dec 2026)"); the papers are archived in `research-handover/references/papers-20261207/` with an index. Each idea is its own step, measured and accepted before the next. The order may change after the Strata comparison.
+
+0. **Extra code safety checks (standing rule from 7 December 2026, applies to every step):** a batch-invariance test (the same request gives bit-identical output whatever else shares the card, for the chat server; paper 2610.36623), and stricter acceptance rules for new card code following 2607.17979 and 2608.02712 (a fixed harness for build, correctness against reference, aligned timing and archived artifacts; full-coverage tests that cannot be passed by special-casing). No speed gain; supports the owner's outside review.
+1. **Draft-and-check with built-in or bundled draft models** (same answers, faster): Mellum's MTP draft, Inkling's DSpark draft, Qwen 4's MTP layer; then the expert-model variants (S2-MoE, RIVET, MoE-Spec, EVICT) and context-copy drafts (Goose, Cacheback).
+2. **Size-aware matrix tuning** (owner decision, 7 December 2026; paper 2605.29752, measured on an Arc B580): choose tile size, padding and splitting per matrix shape from a once-measured table, so odd shapes do not fall into slow spots (paper: +30% mean throughput, 70% less step-to-step variation). Output unchanged; low risk. Right after the Strata comparison.
+3. **What the Strata comparison shows is worth building:** likely a learned expert cache on the card with the processor computing the rest (also MoE-CORE 2610.01950), streaming the next layer's experts during attention, and int8 XMX expert maths on Battlemage (also Integer-Exact Microscaling 2611.00486); a fused expert decode step (MonoMoE 2609.04244), live choice of expert kernel by routing skew (2607.23099) and a fused gate/up projection (2605.23911); plus a SYCL `TOP_K_MASK` for Qwen 4.
+4. **Long-chat memory:** per-layer KV precision (KVTuner), then sparse attention for 128K (Kascade, Coverage-Verified Sparse Attention, Faster Than Flash 2609.00097).
+5. **Faster chat follow-ups on linear-memory models** (owner decision, 7 December 2026): save the recurrent (Gated DeltaNet / SSM) state at positions in the conversation so llama-server can reuse an earlier prefix without rereading it (papers 2606.24031, 2608.30310 Tail-Replay). For Qwen 3.6, Qwen 3.8, Qwen 4 and LFM2.5. With the chat-server work.
+6. **Less overthinking** for thinking models such as Inkling (PUMA early exit).
+7. **Skipping near-zero work** (SpQt activation sparsity): the riskiest for accuracy, so last; it must pass the limits. Use 2609.33889 to decide per model and chat length whether skipping weights or skipping chat memory pays more.
+
+Also for the targets: FlashQLA (2611.32039) for long-prompt reading on Gated DeltaNet models (Qwen 3.8, Qwen 4, LFM2.5). Reference only: Xe-Forge (2605.26118, Intel card rules for AI tuning), Cascadia (2610.07219, Inkling on Arc integrated graphics), Ozaki II on Xe2 (2610.26945, INT8 library speed traps on Battlemage).
+
 After each target is accepted, bring in upstream llama.cpp changes and re-check every optimised model before the next target starts (`UPSTREAM-SYNC.md`). Do not download models without approval. Verify each architecture and quantisation before choosing a path.
 
 ## Backend goals
