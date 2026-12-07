@@ -9,6 +9,31 @@ each item says what it would take to find out. Strata findings are left aside (o
 Ranking: **A** = affects a model we are about to work on, do it inside that target; **B** = worthwhile, own step;
 **C** = rule or check, no speed gain; **D** = noted, not worth doing now.
 
+## Update after the overnight tests (8 December 2026, 06:30 AWST)
+
+Owner decision: write the review update before any fix. Evidence: every model that fits the card was tested
+overnight (`PROJECT-HANDOVER.md`, "RESUME HERE - 8 December 2026, 06:20"; figures in
+`Testing/logs/overnight-20261208/summary.md`). Seven of nine models tested since 7 December fail the accuracy
+limits on the card (Gemma 4 12B badly; LFM2.5, MiniCPM5, Ornith, Gemma 4 E4B, Qwen3-VL); Qwen 3.8 and Bonsai pass
+one-word-at-a-time. Inkling and Mellum still pass on the same build and method (batched KL 0.003-0.004), the new
+models score 0.007-0.015. F32 and F16 precision give identical or near-identical results. Qwen3-VL 8B is a plain
+dense model, so the cause is not only in expert (MoE) code. This changes the order of the review.
+
+| # | What | Where | Evidence | What to do | Size |
+|---|---|---|---|---|---|
+| U1 | **The processor reference is built with fast maths.** icpx defaults to `-fp-model=fast` (reorders sums, approximate `exp`, `tanh`, division and square root). `ggml/src/CMakeLists.txt:214-218` switches `ggml-base` to `-fp-model=precise` for this reason, but the processor backend `ggml-cpu` (which computes every reference) and `ggml-sycl` are still built fast. Part of the measured gap may be on the reference side, and models that lean on `tanh`/`exp` (Gemma's GELU and logit soft-cap) would show it most. | `ggml/src/CMakeLists.txt:214-218`, `ggml/src/ggml-cpu/CMakeLists.txt`, `ggml/src/ggml-sycl/CMakeLists.txt` | Code reading; Strata builds with `-fp-model=precise -cl-fp32-correctly-rounded-divide-sqrt` (handover, Strata first pass) | First and cheapest: build a processor-only binary with gcc (or icpx `-fp-model=precise` on `ggml-cpu`), remake the reference for Qwen3-VL 8B and Gemma 4 E4B (small, minutes each) and score the card against it. If the gap closes, the method changes, not the card code. If not, try `-fp-model=precise` on `ggml-sycl` behind a build option and measure speed and accuracy. | Hours |
+| U2 | **Find the first differing operation** (replaces A1, now covering seven models). | Unknown; common to dense and expert models | Overnight results above | After U1: `llama-eval-callback` on processor and card, `research-handover/scripts/tensor-compare.py`, Gemma 4 12B first (largest error), then Qwen3-VL 8B (dense). One fix may cover several models. Candidate from reading: the card rounds activations to 8-bit blocks of 32 (Q8_1) for K-quant dot products; the processor uses blocks of 256 (Q8_K). | Hours to days |
+| U3 | **"Out of resources" now blocks three batched checks** (A2 widened): Qwen 3.8 27B, Ternary Bonsai 27B, Gemma 4 12B UD. `ggml_sycl_op_mul_mat_sycl` converts the whole weight matrix (`row_diff*ne00`) to F16/F32 in one temporary buffer; large output matrices (Gemma 262,144 x 3,840, about 2 GB as F16) exceed what one allocation can get. | `ggml-sycl.cpp` around 3400-3476 (the error line is the function's catch) | Crashed at the same line on all three, no reset | Convert and multiply in row slices; must be reorder-aware (reordered layouts keep all scales after all quants, at an offset based on the whole matrix). Switch off by default, backend tests at the three models' shapes, then their batched KL. | Hours to a day |
+| U4 | **Gemma 4 12B's helper works and is worth keeping** (A4 measured). No helper 44.2-44.7 tokens/s; guessing 1 word 70.3 (+58%), 2 words 86.7 (+95%), 3 words 94.5-95.8 (+115%); acceptance 0.80 / 0.71 / 0.62; +345 MiB card memory. | `common/speculative*`, `benches/oddly-bench/models.json` (`gemma-4-12b`) | `Testing/logs/overnight-20261208/gemma12-helper*/` | Adopt only after U2 fixes Gemma's base accuracy, then check helper correctness by KL at ub 2-4 (word-for-word comparison is meaningless here: two plain sessions in the same order gave 0/9 identical answers). Try n 4 as well, since gains have not levelled off at n 3. | Hours |
+| U5 | **Answers are not repeatable on the card** even greedy, same order, fresh server (Gemma 0/9 identical, Mellum 3/9 in reverse order on 7 December). Likely a summation order that changes between runs (atomics or work split) or uninitialised memory. Strengthens C1. | Unknown; candidates `mmvq.cpp` column-count paths, attention split-K, top-k | `gemma12-helper-r2/none` against `none-repeat` | Extend C1: run the same request twice on one server and on two servers and compare the logits, not only text; then bisect by switching card paths off. | Hours |
+| U6 | **Ternary Bonsai writes slowly** (10.4 tokens/s on a 7.3 GB file; Qwen 3.8 does 15.2 on 9.5 GB). Q2_0 probably has no fast one-word path. | `mmvq.cpp`, Q2_0 type | Overnight speed table | Check with `GGML_SCHED_DEBUG` and the operation trace which kernel runs for Q2_0 at one token; add an MMVQ path if it falls back. | A day |
+| U7 | **Chat memory format: no single best choice.** Compressed (Q8_0) chat memory is faster at long lengths for Gemma, MiniCPM5 and LFM2.5 (MiniCPM5 64K: 54.5 against 38.2 tokens/s) but slower for Qwen3-VL (32K: 28.7 against 36.2). | `fattn.cpp` type paths | Overnight fit sweeps | Pick per model in `models.json`; find why Q8_0 is slow for Qwen3-VL's head shape before B4 (mixed K/V types). | Hours |
+| U8 | **Card crash reports are now kept.** One-time setup `research-handover/scripts/install-devcoredump-capture.sh` (installed by the owner, 8 December) copies every xe crash report to `/var/crash/xe/`. | System (udev) | Both overnight resets lost their reports | Before running the five split models again, read the first saved report if a reset occurs; add the report path to the batch summary. | Done |
+
+Revised order: U1, then U2 with U3 (U3 unblocks three checks needed to judge U2), then U4, U5, U6, U7. The five
+split models (Gemma 4 26B-A4B, Qwen 4 35B-A3B x2, Qwen 3.6 35B-A3B, MiniCPM-V 4.7) wait for the owner, with a lower
+card memory cap and more experts in main memory. The original items below stand unless replaced above.
+
 ## A. Problems and gaps that the next models will hit
 
 | # | What | Where | Evidence | What to do | Size |
