@@ -46,6 +46,8 @@ def main():
     p.add_argument('--port', type=int, default=8092)
     p.add_argument('--seed', type=int, default=20261207)
     p.add_argument('--monitor-log', type=Path, required=True)
+    p.add_argument('--reverse', action='store_true', help='send the prompts in reverse order (noise check)')
+    p.add_argument('--model', default='', help="GGUF to serve instead of models.json's (v0.5.6 file comparison)")
     a = p.parse_args()
 
     if (a.out / 'results.json').exists():
@@ -59,6 +61,8 @@ def main():
     a.out.mkdir(parents=True)
 
     model = oddly_server.load_model('mellum-2.1')
+    if a.model:
+        model['path'] = a.model
     # models.json carries the accepted draft since 7 Dec 2026; this test sets its own (or none)
     args = model['server_args']
     if '-md' in args:
@@ -72,14 +76,15 @@ def main():
     sampling = model['request'] if a.sampled else {'temperature': 0}
     run = {'started': time.strftime('%Y-%m-%dT%H:%M:%S%z'), 'commit': oddly_server.git_commit(),
            'server_cmd': server, 'env': model.get('env', {}), 'sampling': sampling, 'draft': a.draft,
-           'n_max': a.n_max, 'p_min': a.p_min, 'max_tokens': a.max_tokens, 'results': []}
+           'n_max': a.n_max, 'reverse': a.reverse, 'p_min': a.p_min, 'max_tokens': a.max_tokens, 'results': []}
 
     harness = oddly_server.start(server, a.out, a.monitor_log, model.get('env'))
     try:
         if not oddly_server.wait_ready(a.port, harness, 300):
             print('server did not start')
             return 2
-        for rid, text in requests_for(a.long_bytes):
+        reqs = requests_for(a.long_bytes)
+        for rid, text in (reqs[::-1] if a.reverse else reqs):
             body = {'messages': [{'role': 'user', 'content': text}], 'max_tokens': a.max_tokens,
                     'seed': a.seed, 'stream': False, 'cache_prompt': False, **sampling}
             t0 = time.time()
