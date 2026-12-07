@@ -11,6 +11,8 @@ Oddly Llama is a copy of [llama.cpp](https://github.com/ggml-org/llama.cpp) with
 
 The histories were linked by the first update (3 December 2026), so step 3 is not needed again.
 
+Check, 7 December 2026 (after Mellum's acceptance; fetched only, nothing merged): 26 new commits since the 6 December update (merge base `527b671`, upstream head `05446fd`). Three touch SYCL: `fd214da` SYCL `TOP_K_MASK` (the Qwen 4 roadmap item, now from upstream), `6dfe9da` GET_ROWS integer overflow fix (overlaps our Q2_0 GET_ROWS change), `e07f2c6` XMX enablement part 1 of 4 (an XMX compatibility layer in `fused-gemm.cpp`, `fused-gemm-esimd.cpp`, `esimd.hpp`, where our Q5_0/Q5_1 routes live). A dry-run merge (`git merge-tree`) conflicts only in `ggml/src/ggml-sycl/getrows.cpp` and `tests/test-backend-ops.cpp`; the fused-gemm files merge on their own (still to be checked by the backend tests). Also server fixes (media marker, Anthropic named tools).
+
 ## When to update
 
 - **After each model target or milestone is accepted by the owner**, before the next one starts. Measuring on a moving base would mix our gains with upstream changes.
