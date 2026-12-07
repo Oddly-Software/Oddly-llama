@@ -68,7 +68,7 @@ Order: Mellum 2.1 12B-A2.5B (in progress as v0.5 since 3 December 2026; paused t
 
 ### Updated order (owner decisions, 7 December 2026)
 
-1. **Mellum 2.1 (v0.5):** finish as planned (v0.5.5 settings sweep done 7 December 2026; next the MTP draft test, then v0.5.6-v0.5.9).
+1. **Mellum 2.1 (v0.5):** finish as planned (v0.5.5 settings sweep and the MTP draft test done 7 December 2026; next v0.5.6-v0.5.9).
 2. **Strata comparison:** compare Oddly Llama with the Strata engine's Intel Arc (SYCL) build on the B580 (section below).
 3. **Ideas from the research review and the comparison,** one at a time, biggest likely win first (section below).
 4. **Gemma 4 12B, Gemma 4 26B-A4B, Qwen 3.8 27B,** as before.
