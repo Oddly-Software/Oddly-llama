@@ -13966,10 +13966,13 @@ static std::vector<std::unique_ptr<test_case>> make_test_cases_eval() {
         test_cases.emplace_back(new test_mul_mat_id_q2_0_pattern(k));
     }
 
-    // Mellum 2.1 expert projections: 64 experts, 8 selected; gate/up Q4_K, down Q5_0 or Q8_0.
-    for (int64_t n : {1, 64, 512}) {
-        test_cases.emplace_back(new test_mul_mat_id(GGML_TYPE_Q4_K, GGML_TYPE_F32, 64, 8, false, 896, n, 2304, 0, false, false, 1));
-        for (ggml_type type : {GGML_TYPE_Q5_0, GGML_TYPE_Q8_0}) {
+    // Mellum 2.1 expert projections: 64 experts, 8 selected; gate/up Q4_K or Q5_K, down Q5_0, Q5_1 or Q8_0.
+    // n = 3 is one MTP draft check of 2 tokens.
+    for (int64_t n : {1, 3, 64, 512}) {
+        for (ggml_type type : {GGML_TYPE_Q4_K, GGML_TYPE_Q5_K}) {
+            test_cases.emplace_back(new test_mul_mat_id(type, GGML_TYPE_F32, 64, 8, false, 896, n, 2304, 0, false, false, 1));
+        }
+        for (ggml_type type : {GGML_TYPE_Q5_0, GGML_TYPE_Q5_1, GGML_TYPE_Q8_0}) {
             test_cases.emplace_back(new test_mul_mat_id(type, GGML_TYPE_F32, 64, 8, false, 2304, n, 896, 0, false, false, 1));
         }
     }
@@ -16169,9 +16172,11 @@ static std::vector<std::unique_ptr<test_case>> make_test_cases_perf() {
     }
 
     // Mellum 2.1 expert projections, matching the correctness cases.
-    for (int64_t n : {1, 512}) {
-        test_cases.emplace_back(new test_mul_mat_id(GGML_TYPE_Q4_K, GGML_TYPE_F32, 64, 8, false, 896, n, 2304, 0, false, false, 1));
-        for (ggml_type type : {GGML_TYPE_Q5_0, GGML_TYPE_Q8_0}) {
+    for (int64_t n : {1, 3, 512}) {
+        for (ggml_type type : {GGML_TYPE_Q4_K, GGML_TYPE_Q5_K}) {
+            test_cases.emplace_back(new test_mul_mat_id(type, GGML_TYPE_F32, 64, 8, false, 896, n, 2304, 0, false, false, 1));
+        }
+        for (ggml_type type : {GGML_TYPE_Q5_0, GGML_TYPE_Q5_1, GGML_TYPE_Q8_0}) {
             test_cases.emplace_back(new test_mul_mat_id(type, GGML_TYPE_F32, 64, 8, false, 2304, n, 896, 0, false, false, 1));
         }
     }
