@@ -7,6 +7,7 @@
 3. No downloads: Gemma 4 26B-A4B is tested only as a card/main-memory split with the file on disk; the smaller-file comparison waits for approval.
 4. Save and upload: commit each finished step and push to `origin`.
 5. The third upstream update re-check (branch `upstream-sync-20261207`) is not done first; targets run on the default build in `runtime-env.sh`.
+6. (About 00:45 AWST, 8 December.) Qwen 4 35B-A3B must be part of the testing, and every model on disk not yet benchmarked or worked on is tested, even if it fails. The Gemma-only run already started was stopped and set aside (`Testing/logs/interrupted-20261208/`) and everything started again as one batch: `research-handover/scripts/overnight-20261208-all-models.sh`, logs `Testing/logs/overnight-20261208/` (console log there). Order: Gemma 4 12B QAT and UD, Gemma 4 26B-A4B (split), Qwen 3.8 27B, LFM2.5 24B, Bonsai 2.5 27B, MiniCPM5 15B (reusing their 6 December CPU references), Qwen 4 35B-A3B UD-IQ1_M and UD-IQ2_M (split), Qwen 3.6 35B-A3B (split), MiniCPM-V 4.7 35B-A3B (split), Gemma 4 E4B, Ornith 1.5 9B, Qwen3-VL 8B, then Gemma 4 12B with and without its MTP helper (showcase, greedy, n 1-3 and a reversed-order repeat). Files larger than about 11 GB get no accuracy check: their processor-only reference does not fit in 15 GB of main memory.
 
 ## RESUME HERE - next session (written 8 December 2026, early morning AWST)
 

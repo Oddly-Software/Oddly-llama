@@ -48,6 +48,7 @@ def main():
     p.add_argument('--monitor-log', type=Path, required=True)
     p.add_argument('--ctx', type=int, default=None, help="window instead of models.json's")
     p.add_argument('--reverse', action='store_true', help='send the prompts in reverse order (noise check)')
+    p.add_argument('--model-key', default='mellum-2.1', help='models.json entry (default Mellum 2.1)')
     p.add_argument('--model', default='', help="GGUF to serve instead of models.json's (v0.5.6 file comparison)")
     a = p.parse_args()
 
@@ -61,7 +62,7 @@ def main():
         print(f'moved partial {a.out.name} to {dest}')
     a.out.mkdir(parents=True)
 
-    model = oddly_server.load_model('mellum-2.1')
+    model = oddly_server.load_model(a.model_key)
     if a.model:
         model['path'] = a.model
     # models.json carries the accepted draft since 7 Dec 2026; this test sets its own (or none)

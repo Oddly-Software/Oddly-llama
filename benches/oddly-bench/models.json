@@ -168,5 +168,23 @@
       "top_k": 20
     },
     "note": "Home server candidate (zeus, 4 GB Arc A310 or 8 GB Polaris), tested on the B580 with the planned server settings: 32K context, Q8_0 conversation memory, release profile, template default thinking. Same sampling for every candidate (temperature 0.6, top_p 0.95, top_k 20) so they compare fairly. Added 7 December 2026."
+  },
+  "gemma-4-12b": {
+    "name": "Gemma 4 12B it QAT (unsloth UD-Q4_K_XL, Q4_0 weights)",
+    "path": "/mnt/Data/Projects/Models/Gemma-4-12B-it-qat/gemma-4-12B-it-qat-UD-Q4_K_XL.gguf",
+    "server_args": [
+      "-ngl",
+      "99",
+      "-fa",
+      "on",
+      "-c",
+      "32768",
+      "--jinja"
+    ],
+    "request": {
+      "temperature": 1.0,
+      "top_p": 0.95,
+      "top_k": 64
+    }
   }
 }
