@@ -6,7 +6,7 @@ Owner decision, 7 December 2026 (morning, after reading the overnight results): 
 
 Start the next session with Mellum 2.1 v0.5.5, the best-settings sweep (batch/ubatch and threads; KV type is settled as F16 with a 64K window), using the recommended setting (`GGML_SYCL_DYNAMIC_PRECISION=F16`, `GGML_SYCL_DYNAMIC_REQUIRED_PRECISION=F16`, `GGML_SYCL_MMID_SCHED=3`, `GGML_SYCL_Q5_0_GROUPED_GEMM=1`). Then the MTP draft test (file downloaded, checksum matches), then v0.5.6-v0.5.9 as scoped in "Mellum 2.1 (v0.5)" below. Use the new build: `BIN=$PROJECT_ROOT/build-b580-sync-20261206/bin` (it has the Q5_0 switch and the Q2_0 fix; `runtime-env.sh` still defaults to `build-b580-sync-20261203`, and moving that default stays a v0.5.9 decision). After Mellum: the Strata comparison, per `MASTER-ROADMAP.md`.
 
-Still open for the owner: the 89% top-agreement question (limits unchanged at 98%), and whether llm.asm is a second idea source in the Strata step. Small fix to do when convenient: the scripts should move a partial log aside before a rerun (the monitored-run wrapper refuses to overwrite).
+Owner decision, 7 December 2026 (morning): the top-agreement limit stays at 98%; lowering it to 89% is rejected and `VALIDATION.md` is unchanged. Still open for the owner: whether llm.asm is a second idea source in the Strata step. Small fix to do when convenient: the scripts should move a partial log aside before a rerun (the monitored-run wrapper refuses to overwrite).
 
 ## Earlier resume notes (written 7 December 2026, about 01:00 AWST, results added 04:00)
 
