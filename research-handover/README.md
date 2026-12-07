@@ -4,7 +4,7 @@ Everything Oddly Software has added to llama.cpp, apart from the source code its
 
 ## Current state
 
-Inkling 2 Mini is optimised: the owner accepted release v0.4.5 on 3 December 2026. Next is the first update from upstream llama.cpp, then the Mellum 2.1 target. The model targets and their order are in [MODEL-SUPPORT-MATRIX.md](docs/MODEL-SUPPORT-MATRIX.md). For the exact point to resume from, read the "RESUME HERE" section of [PROJECT-HANDOVER.md](docs/PROJECT-HANDOVER.md).
+Inkling 2 Mini is optimised: the owner accepted release v0.4.5 on 3 December 2026. Two upstream updates are merged. Mellum 2.1 (v0.5) is in progress: steps v0.5.1-v0.5.5 are done, the MTP draft test is next. The model targets and their order are in [MODEL-SUPPORT-MATRIX.md](docs/MODEL-SUPPORT-MATRIX.md). For the exact point to resume from, read the "RESUME HERE" section of [PROJECT-HANDOVER.md](docs/PROJECT-HANDOVER.md).
 
 ## Read in this order
 

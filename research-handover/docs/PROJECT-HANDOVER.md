@@ -1,12 +1,25 @@
 # Project handover — 4 December 2026 (AWST)
 
-## RESUME HERE - next session (written 7 December 2026, morning AWST)
+## RESUME HERE - next session (written 7 December 2026, about 09:30 AWST)
+
+Mellum 2.1 v0.5.5 settings sweep: done 7 December 2026 (08:22-09:20 AWST). Owner decision: Mellum uses 1,024-token micro-batches (`-ub 1024`, batch stays at the default 2048); now in `benches/oddly-bench/models.json` and `research-handover/scripts/serve.sh`. Next: the MTP draft test (file downloaded, checksum matches), then v0.5.6-v0.5.9 as scoped in "Mellum 2.1 (v0.5)" below, then the Strata comparison. Still open for the owner: whether llm.asm is a second idea source in the Strata step.
+
+v0.5.5 details (script `research-handover/scripts/v055-mellum-settings.sh` steps A-F, summary `v055-summary.py`; logs `Testing/logs/v055-mellum-settings-20261207/`, console log beside it; build `build-b580-sync-20261206`, Mellum recommended setting, F16 KV; all 43 runs exit 0 under the kernel monitor `Testing/logs/sync-20261206-kernel-monitor.log`, no reset line). The machine was restarted at about 08:12 before the sweep.
+- Screen, one session per pair, r=3 (A, depth 0) and r=1 (B, 64K): batch size makes no difference, only micro-batch (ubatch) does. ub 256: PP512 1,970, PP4096 2,061 (-16 to -20%). ub 512: PP4096 about 2,445; ub 1024 about 2,575 (+5%); ub 2048 about 2,534 but 1,300 at 64K against 1,480 (-12%) and +660 MiB card. Card peak at 64K: ub 512 9,340, ub 1024 9,559, ub 2048 10,259 MiB.
+- Threads (C, -t 1/2/3/4/6/12): no effect on PP512 (2,452-2,476) or TG128 (81-86, session noise); the card does all the work. Keep the default.
+- The very first session after the restart (b2048/ub512, run as a script check) measured PP512 2,334 and TG128 79.0, below every later session of the same setting (about 2,467 and 82-88); treat it as a cold-start outlier.
+- Confirm (D and F), ub 1024 against the default (b 2048, ub 512), alternating sessions, PP4096 reading after a given depth: depth 0 2,567.4 +/- 2.0 against 2,436.8 +/- 0.8 (+5.4%, n=4 each); 16K 2,246.6 / 2,098.1 (+7.1%, n=2); 32K 1,835.8 / 1,841.1 (-0.3%); 64K 1,457.6 / 1,477.5 (-1.3%, n=2). Every session followed its side. PP512 equal (2,467). Answer speed unchanged (TG128 82.4 +/- 0.9 against 84.6 +/- 2.8, the gap from one 88.5 default session; 64K 67.0 / 67.2).
+- Accuracy (E), 8K KL against the v0.5.4 CPU-only reference `cpu-ref-c8k.kld`, ub 1024: mean KL 0.00232, max 0.34, RMS 1.35%, top 99.27%, PPL ratio 1.0010; the v0.5.4 ub 512 run gave 0.00232, 1.38%, 99.28%, 1.0009. Unchanged and within the `VALIDATION.md` limits.
+- Live check: `serve.sh mellum` with `-ub 1024` answered a coding request correctly at 81.4 tokens/s; the oddly-bench checks pass. Small note: `serve.sh` passes `--port 8080` before the user's options, so a user `--port` works but prints a "specified multiple times" warning.
+- The small fix from the morning list is done for new scripts: `v055-mellum-settings.sh` moves a half-written run to `interrupted-attempts/` before a rerun. Older scripts are unchanged.
+
+## Earlier resume notes (written 7 December 2026, morning AWST)
 
 Owner decision, 7 December 2026 (morning, after reading the overnight results): the second upstream update is accepted. The branch `upstream-sync-20261206` was committed (Q2_0 GET_ROWS fix for Ternary Bonsai, `research-handover/scripts/serve.sh`, `research-handover/scripts/baseline-new-models-20261206.sh`, the paper archive and the record changes), merged into `main` and pushed to `origin`.
 
 Start the next session with Mellum 2.1 v0.5.5, the best-settings sweep (batch/ubatch and threads; KV type is settled as F16 with a 64K window), using the recommended setting (`GGML_SYCL_DYNAMIC_PRECISION=F16`, `GGML_SYCL_DYNAMIC_REQUIRED_PRECISION=F16`, `GGML_SYCL_MMID_SCHED=3`, `GGML_SYCL_Q5_0_GROUPED_GEMM=1`). Then the MTP draft test (file downloaded, checksum matches), then v0.5.6-v0.5.9 as scoped in "Mellum 2.1 (v0.5)" below. Use the new build: `BIN=$PROJECT_ROOT/build-b580-sync-20261206/bin` (it has the Q5_0 switch and the Q2_0 fix; `runtime-env.sh` still defaults to `build-b580-sync-20261203`, and moving that default stays a v0.5.9 decision). After Mellum: the Strata comparison, per `MASTER-ROADMAP.md`.
 
-Owner decision, 7 December 2026 (morning): the top-agreement limit stays at 98%; lowering it to 89% is rejected and `VALIDATION.md` is unchanged. Still open for the owner: whether llm.asm is a second idea source in the Strata step. Small fix to do when convenient: the scripts should move a partial log aside before a rerun (the monitored-run wrapper refuses to overwrite).
+Owner decision, 7 December 2026 (morning): the top-agreement limit stays at 98%; lowering it to 89% is rejected and `VALIDATION.md` is unchanged. Still open for the owner: whether llm.asm is a second idea source in the Strata step. Small fix to do when convenient: the scripts should move a partial log aside before a rerun (the monitored-run wrapper refuses to overwrite). (Done in new scripts from v0.5.5 on.)
 
 ## Earlier resume notes (written 7 December 2026, about 01:00 AWST, results added 04:00)
 
