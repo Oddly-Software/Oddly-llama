@@ -1,6 +1,29 @@
 # Project handover — 4 December 2026 (AWST)
 
-## RESUME HERE - overnight 8 December 2026 stopped at 02:00 AWST (second engine reset)
+## RESUME HERE - 8 December 2026, 06:20 AWST: every model that fits the card is tested
+
+Owner decisions, 8 December 2026 (about 03:15 AWST): (1) test the models that fit the card; the five split models stay on hold until the 02:00 fault is understood; (2) admin access is fine. Admin commands still need a password, so the owner ran the new one-time setup `research-handover/scripts/install-devcoredump-capture.sh` (udev rule `/etc/udev/rules.d/90-xe-devcoredump.rules`, saver `/usr/local/sbin/xe-devcoredump-save`): every xe crash report is now copied to `/var/crash/xe/` (root-owned, readable by the owner's group). Crash reports were already enabled (`/sys/class/devcoredump/disabled` = 0); they were lost only because the driver deletes them after about five minutes.
+
+Batch `MODELS="qwen38 lfm bonsai minicpm5 gemma-e4b ornith qwen3vl gemma12-helper"`, 03:16-05:58 AWST, console `Testing/logs/overnight-20261208/console-fitting-0316.log`, every run under the kernel monitor, **no reset**. Full figures: `Testing/logs/overnight-20261208/summary.md`. Speeds are tokens/s, release profile (F32) / F16 dynamic precision; accuracy against CPU-only references (limits: batched KL 0.005, decode 0.010, top 98%, PPL 1%).
+
+| Model | PP512 F32 / F16 | TG128 | Accuracy | Longest context fitted |
+|---|---|---|---|---|
+| Qwen 3.8 27B UD-Q2_K_XL | 204 / 208 | 15.2 | decode passes (KL 0.0026, top 98.04%, PPL 0.990); batched crashed (OUT_OF_RESOURCES, ggml-sycl.cpp:3476) | 16K F16 KV (11,388 MiB, TG 13.5); 32K Q8_0 KV (11,446 MiB, TG 14.0) |
+| LFM2.5 24B-A2B UD-Q2_K_XL | 964 / 1,898 | 80 | **fails**: batched KL 0.0150 / 0.0147, top 95.7%; decode 0.0121, top 96.7%, PPL 1.016 | 130K both KV types (F16 TG 46.4, Q8_0 TG 50.9) |
+| Ternary Bonsai 2.5 27B Q2_0 | 230 / 230 | 10.4 | decode passes easily (KL 0.00018, top 99.8%); batched crashed (same error) | 32K F16 (TG 8.4); 64K Q8_0 (10,788 MiB, TG 9.4) |
+| MiniCPM5 15B-A2.5B Q4_K_M | 871 / 2,410 | 74.9 | **fails**: batched KL 0.0135 / 0.0136, top 96.4%; decode 0.0099, top 96.7% | 64K both (F16 TG 38.2, Q8_0 TG 54.5); 128K skipped by guard |
+| Gemma 4 E4B UD-Q4_K_XL | 2,198 / 2,201 | 65.8 | **fails** (borderline): batched KL 0.0044, top 98.2% but PPL ratio 1.039; decode KL 0.0041, top 97.6%, PPL 1.024 | 128K both (F16 6,561 MiB TG 34.1; Q8_0 TG 49.3) |
+| Ornith 1.5 9B Q6_K | 790 / 788 | 53.7 | **fails**: batched KL 0.0104, top 96.9%; decode 0.0072, top 97.6%, PPL 1.014 | 64K F16 (TG 31.5); 128K Q8_0 (9,805 MiB, TG 34.1) |
+| Qwen3-VL 8B UD-Q4_K_XL | 817 / 816 | 67.6 | **fails** (narrowly): batched KL 0.0075, top 97.1%; decode 0.0049, top 97.3% | 32K F16 (TG 36.2); 64K Q8_0 (TG 17.9: Q8_0 KV slower here) |
+
+Findings:
+- **Accuracy is the main open problem.** Seven of nine models tested since 7 December fail on the card (Gemma 4 12B badly, LFM2.5, MiniCPM5, Ornith, Gemma 4 E4B, Qwen3-VL; Qwen 3.8 and Bonsai pass decode). F32 and F16 give identical or near-identical results, so it is not the precision setting. Inkling and Mellum score 0.003-0.004 batched on the same method and build, so the method is sound; the new models are 2-4 times worse. Qwen3-VL is a plain dense model, so the cause is probably a common operation, not only expert (MoE) code. Next: `llama-eval-callback` processor against card + `tensor-compare.py`, starting with Gemma 4 12B (largest error) and Qwen3-VL 8B (dense, small).
+- **OUT_OF_RESOURCES at ggml-sycl.cpp:3476** now blocks the batched check for Qwen 3.8, Bonsai and Gemma 4 12B UD (large output matrices converted whole to F16/F32). Fix: row-sliced, reorder-aware conversion in `ggml_sycl_op_mul_mat_sycl`.
+- **Bonsai answers slowly** (10.4 tokens/s on a 7.3 GB file against Qwen 3.8's 15.2 on 9.5 GB): Q2_0 probably lacks a fast decode path. Own step later.
+- **Gemma 4 12B with its MTP helper** (QAT, 32K, greedy, nine showcase prompts, 768-token limit; logs `gemma12-helper/` and `gemma12-helper-r2/`, the rerun also saves the thinking text): no helper 44.2-44.7; n 1: 70.3 (+58%), acceptance 0.80; n 2: 86.7 (+95%), 0.71; n 3: 94.5-95.8 (+115%), 0.62-0.63. Card memory +345 MiB (8,363 to 8,707 MiB). Every answer hit the 768-token limit while thinking (the first run saved only the final answer, so `v055-mtp-session.py` now also saves `reasoning`). Word-for-word comparison carries no meaning here: two no-helper sessions in the same order gave 0/9 identical answers (first difference at character 32-1,110), as Mellum's noise check found on 7 December (3/9). The helper's correctness must be judged by KL at ub 2-4 once Gemma's base accuracy is fixed.
+- Not run (on hold, owner decision): Gemma 4 26B-A4B, Qwen 4 35B-A3B (UD-IQ1_M, UD-IQ2_M), Qwen 3.6 35B-A3B, MiniCPM-V 4.7 35B-A3B. They can run as card/main-memory splits without the processor reference (speed, split, fit only); suggested safety: more experts in main memory, a 10 GB card cap, run last. A processor reference is possible by reading the file from disk (mmap) but slow.
+
+## Earlier: overnight 8 December 2026 stopped at 02:00 AWST (second engine reset)
 
 GPU testing stopped for the night after a **second engine reset** (rule set at the first one). Summary of every run so far: `Testing/logs/overnight-20261208/summary.md` (made by `research-handover/scripts/overnight-20261208-summary.py`). Done: Gemma 4 12B QAT and UD. Not run: Gemma 4 26B-A4B (crashed while loading), Qwen 3.8 27B, LFM2.5 24B, Bonsai 2.5 27B, MiniCPM5 15B, Qwen 4 35B-A3B (both files), Qwen 3.6 35B-A3B, MiniCPM-V 4.7, Gemma 4 E4B, Ornith 1.5 9B, Qwen3-VL 8B, the Gemma MTP helper sessions. Restart with `bash research-handover/scripts/overnight-20261208-all-models.sh` (finished steps are skipped) once the owner has decided about the resets; for gemma26 the failed `dispatch-p512` summary must be moved aside or the model left out (`MODELS="qwen38 lfm ..."`).
 

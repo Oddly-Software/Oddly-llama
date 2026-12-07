@@ -97,7 +97,8 @@ def main():
                    'predicted_per_second': t.get('predicted_per_second'), 'draft_n': t.get('draft_n'),
                    'draft_n_accepted': t.get('draft_n_accepted'),
                    'finish_reason': r['choices'][0].get('finish_reason'),
-                   'text': r['choices'][0]['message'].get('content', '')}
+                   'text': r['choices'][0]['message'].get('content', ''),
+                   'reasoning': r['choices'][0]['message'].get('reasoning_content', '')}
             run['results'].append(row)
             print(f"{rid}: {row['predicted_n']} tokens at {row['predicted_per_second']:.1f}/s, "
                   f"draft {row['draft_n']}/{row['draft_n_accepted']}", flush=True)
