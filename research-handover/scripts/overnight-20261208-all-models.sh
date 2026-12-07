@@ -46,7 +46,7 @@ declare -A SPLIT=(
   [qwen36]="8 12 16"
   [minicpmv]="12 16 20"
 )
-# context depths for the fit sweep (F16 memory at each; Q8_0 memory at the last two)
+# context depths for the fit sweep (F16 memory at each; Q8_0 memory at the last three, so the guard has two points before the deepest)
 declare -A DEPTHS=(
   [gemma12-qat]="0 32768 65536 131072 262144"
   [gemma12-ud]="0 32768 65536 131072 262144"
@@ -78,6 +78,13 @@ run() { # prefix cmd...; returns the command's status, stops the batch on a rese
   if [ $rc -eq 3 ] || [ $rc -eq 4 ]; then echo "STOP: kernel reset signature or monitor lost"; exit $rc; fi
   sleep 10
   return $rc
+}
+
+SAFE_MIB=${SAFE_MIB:-11300}
+peak() { # card peak (MiB, integer) of a finished run that exited 0, else empty
+  python3 -c "import json,sys
+d=json.load(open(sys.argv[1]))
+print(int(d['vram_resident_peak_mib'])) if d.get('exit_code')==0 and d.get('vram_resident_peak_mib') else None" "$1" 2>/dev/null | grep -v None
 }
 
 for m in $MODELS; do
@@ -124,10 +131,16 @@ for m in $MODELS; do
   split)
     [ -z "$split" ] && continue
     # how many expert layers in main memory: one session per value at each precision, alternating
+    # largest value first (most in main memory, least card memory); stop before a tighter value when the
+    # card peak is already above SAFE_MIB less 600 MiB (each step moves several hundred MiB onto the card)
     for p in F32 F16; do
-      for k in $split; do
+      for k in $(echo $split | tr ' ' '\n' | sort -rn); do
         GGML_SYCL_DYNAMIC_PRECISION=$p GGML_SYCL_DYNAMIC_REQUIRED_PRECISION=$p \
           run split-ncmoe$k-$p "$BIN/llama-bench" -m "$MODEL" -ngl 99 -ncmoe $k -p 512,2048 -n 128 -b 512 -ub 512 -fa 1 -ctk f16 -ctv f16 -r 2 -o jsonl
+        pk=$(peak "$OUT/split-ncmoe$k-$p-summary.json")
+        if [ -z "$pk" ] || [ $pk -gt $((SAFE_MIB - 600)) ]; then
+          echo "$(date +%H:%M) $m split stops after ncmoe $k ($p): peak ${pk:-failed} MiB" | tee -a "$OUT/skipped.txt"; break
+        fi
       done
     done
     ;;
@@ -150,11 +163,24 @@ for m in $MODELS; do
     ;;
   fit)
     ds=(${DEPTHS[$m]}); n=${#ds[@]}
-    for d in "${ds[@]}"; do
-      run fit-f16-d$d "$BIN/llama-bench" -m "$MODEL" "${place[@]}" -p 512 -n 32 -d $d -b 512 -ub 512 -fa 1 -ctk f16 -ctv f16 -r 1 -o jsonl
-    done
-    for d in "${ds[@]:$((n > 2 ? n - 2 : 0))}"; do
-      run fit-q8_0-d$d "$BIN/llama-bench" -m "$MODEL" "${place[@]}" -p 512 -n 32 -d $d -b 512 -ub 512 -fa 1 -ctk q8_0 -ctv q8_0 -r 1 -o jsonl
+    for kv in f16 q8_0; do
+      if [ $kv = f16 ]; then list=("${ds[@]}"); else list=("${ds[@]:$((n > 3 ? n - 3 : 0))}"); fi
+      d1=""; p1=""; d2=""; p2=""   # last two finished depths and their card peaks (MiB)
+      for d in "${list[@]}"; do
+        # guard (after the 01:02 engine reset): the driver hands out more card memory than exists and then
+        # hangs, so predict this depth's peak by a straight line through the last two and skip if too high
+        if [ -n "$p2" ]; then
+          if [ -n "$p1" ]; then pred=$(( p2 + (p2 - p1) * (d - d2) / (d2 - d1) )); else pred=$p2; fi
+          if [ $p2 -gt $SAFE_MIB ] || [ $pred -gt $SAFE_MIB ]; then
+            echo "$(date +%H:%M) $m fit-$kv-d$d skipped: peak $p2 MiB at depth $d2, predicted $pred MiB, limit $SAFE_MIB" | tee -a "$OUT/skipped.txt"
+            break
+          fi
+        fi
+        run fit-$kv-d$d "$BIN/llama-bench" -m "$MODEL" "${place[@]}" -p 512 -n 32 -d $d -b 512 -ub 512 -fa 1 -ctk $kv -ctv $kv -r 1 -o jsonl
+        pk=$(peak "$OUT/fit-$kv-d$d-summary.json")
+        [ -z "$pk" ] && break   # failed to start or out of memory: deeper is pointless
+        d1=$d2; p1=$p2; d2=$d; p2=$pk
+      done
     done
     ;;
   helper) ;;
