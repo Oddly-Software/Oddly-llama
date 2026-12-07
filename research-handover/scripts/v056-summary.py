@@ -34,7 +34,7 @@ def bench(prefix):
 
 
 print('Accuracy (c 512, all chunks):')
-for prefix in [f'card-vs-cpu-{f}' for f in FILES[1:]] + [f'card-vs-q8-{f}' for f in FILES]:
+for prefix in sorted(p.name[:-len('-summary.json')] for p in out.glob('card-vs-*-summary.json')):
     s = summary(prefix)
     if not s:
         continue
@@ -59,6 +59,19 @@ for f in FILES:
         d64 = '  64K: ' + '  '.join(f'{k} {v:.1f}' for k, v in bench(f'd64k-{f}').items()) + \
               f"  peak {s64.get('vram_resident_peak_mib') or 0:.0f} MiB rc {s64['exit_code']}"
     print(f'  {f}: {d0}  (peak {max(peaks, default=0):.0f} MiB){d64}')
+
+
+alt = defaultdict(lambda: defaultdict(list))
+for p in sorted(out.glob('q51alt-*-summary.json')):
+    prefix = p.name[:-len('-summary.json')]
+    _, _, f, sw = prefix.split('-')
+    for k, v in bench(prefix).items():
+        alt[f'{f} Q5_1 route {sw[2:]}'][k].append(v)
+if alt:
+    print('\nQ5_1 route off (0) and on (1), alternating sessions:')
+    for g in sorted(alt):
+        print(f'  {g:20}', '  '.join(f'{k} {statistics.fmean(v):.1f} +/- {statistics.stdev(v) if len(v) > 1 else 0:.1f} '
+                                     f'(n={len(v)})' for k, v in alt[g].items()))
 
 
 def speed(rows):

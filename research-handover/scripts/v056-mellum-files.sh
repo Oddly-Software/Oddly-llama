@@ -12,6 +12,11 @@
 #      decision, from 2612.01085): the Q4_K_M plain session again with the prompts in reverse order
 #   F  (added after E: the draft slowed Q5_K_S down) dispatch per file: graph splits for prompt and answers, and
 #      the expert route trace for a 3-token batch (what one draft check of 2 tokens sends), 512 and 1 token
+#   G  (owner decision after F) the Q5 files again with the new grouped Q5_1 route (GGML_SYCL_Q5_1_GROUPED_GEMM=1):
+#      route trace, accuracy against the processor and against Q8_0, four alternating switch off/on sessions,
+#      and the showcase without and with the Q8_0 draft
+#   H  (owner decision, after G) smaller MTP drafts: Q5_K_M and Q4_K_M copies of JetBrains' BF16 draft, made with
+#      llama-quantize, on the Q5_K_M file with the new route, showcase with the draft
 # Run with plain bash (oneAPI setvars.sh aborts under set -u). Completed runs are skipped on a rerun; a
 # half-written run is moved to interrupted-attempts/ first, because the monitored-run wrapper refuses to overwrite.
 cd "$(dirname "$0")/../.." || exit 1
@@ -91,6 +96,41 @@ F)
     GGML_SCHED_DEBUG=2 run dispatch-$f "$BIN/llama-bench" -m "${FILE[$f]}" -ngl 99 -fa 1 -ctk f16 -ctv f16 -ub 1024 -p 512 -n 4 -r 1 -v
     GGML_SYCL_TRACE_MMID=1 run mmid-$f "$BIN/llama-bench" -m "${FILE[$f]}" -ngl 99 -fa 1 -ctk f16 -ctv f16 -ub 1024 -p 3,512 -n 2 -r 1
   done
+  ;;
+G)
+  for f in q5ks q5km; do
+    GGML_SYCL_Q5_1_GROUPED_GEMM=1 GGML_SYCL_TRACE_MMID=1 run mmid-$f-q51 "$BIN/llama-bench" -m "${FILE[$f]}" -ngl 99 -fa 1 -ctk f16 -ctv f16 -ub 1024 -p 3,512 -n 2 -r 1
+    GGML_SYCL_Q5_1_GROUPED_GEMM=1 run card-vs-cpu-$f-q51 "${CARD[@]}" -m "${FILE[$f]}" --kl-divergence-base "$OUT/cpu-ref-$f.kld" --kl-divergence
+    GGML_SYCL_Q5_1_GROUPED_GEMM=1 run card-vs-q8-$f-q51 "${CARD[@]}" -m "${FILE[$f]}" --kl-divergence-base "$OUT/q8-ref.kld" --kl-divergence
+  done
+  for f in q5ks q5km; do s=0
+    for c in 0 1 1 0 1 0 0 1; do s=$((s+1))
+      GGML_SYCL_Q5_1_GROUPED_GEMM=$c run q51alt-s$s-$f-sw$c "$BIN/llama-bench" -m "${FILE[$f]}" "${BENCH[@]}" -p 512,4096 -n 128 -r 2
+    done
+  done
+  export GGML_SYCL_Q5_1_GROUPED_GEMM=1
+  for f in q5ks q5km; do
+    for d in off mtp; do
+      extra=(); [ $d = mtp ] && extra=(--draft "$DRAFT" --n-max 2)
+      python3 research-handover/scripts/v055-mtp-session.py --out "$OUT/show-$f-q51-$d" --monitor-log "$MON" \
+        --model "${FILE[$f]}" "${extra[@]}"
+      rc=$?; echo "show-$f-q51-$d rc=$rc"; stop_on $rc; sleep 10
+    done
+  done
+  unset GGML_SYCL_Q5_1_GROUPED_GEMM
+  ;;
+H)
+  MTP=$M/JetBrains/mtp-Mellum2.1-12B-A2.5B-Instruct
+  for t in Q5_K_M Q4_K_M; do
+    [ -e "$MTP-$t.gguf" ] || "$BIN/llama-quantize" "$MTP-BF16.gguf" "$MTP-$t.gguf" $t > "$M/JetBrains/quantize-mtp-$t.log" 2>&1 || exit 1
+  done
+  export GGML_SYCL_Q5_1_GROUPED_GEMM=1
+  for t in Q5_K_M Q4_K_M; do
+    python3 research-handover/scripts/v055-mtp-session.py --out "$OUT/show-q5km-q51-mtp-$t" --monitor-log "$MON" \
+      --model "${FILE[q5km]}" --draft "$MTP-$t.gguf" --n-max 2
+    rc=$?; echo "show-q5km-q51-mtp-$t rc=$rc"; stop_on $rc; sleep 10
+  done
+  unset GGML_SYCL_Q5_1_GROUPED_GEMM
   ;;
 esac; done
 echo V056_DONE
