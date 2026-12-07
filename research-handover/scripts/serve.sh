@@ -6,7 +6,8 @@
 # layout, not yet measured; if it does not fit, use the Q8_0 memory line or a smaller -c.
 cd "$(dirname "$0")/../.." || exit 1
 source research-handover/runtime-env.sh >/dev/null 2>&1 || exit 1
-BIN=${BIN:-$PROJECT_ROOT/build-b580-sync-20261206/bin}
+# BIN comes from runtime-env.sh (build-b580-sync-20261206 since 7 Dec 2026); before that this launcher
+# silently ran the 3 Dec build, because runtime-env.sh always set BIN before a fallback here could apply.
 M=/mnt/Data/Projects/Models
 Q8=(-ctk q8_0 -ctv q8_0)
 F16ENV=(GGML_SYCL_DYNAMIC_PRECISION=F16 GGML_SYCL_DYNAMIC_REQUIRED_PRECISION=F16)
