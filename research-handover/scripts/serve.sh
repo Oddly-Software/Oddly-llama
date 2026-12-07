@@ -16,9 +16,11 @@ case $m in
 inkling)  # MEASURED, release profile, owner settings 3 Dec 2026
   ARGS=(-m $M/Inkling/Inkling-2-Mini-UD-Q2_K_XL.gguf -c 32768
         --chat-template-kwargs '{"reasoning_effort":0.1}') ;;
-mellum)   # MEASURED, v0.5.4/v0.5.5 owner decisions: 64K, F16 memory (128K fits at 10.2 GB peak), 1,024-token micro-batches
+mellum)   # MEASURED, v0.5.4/v0.5.5 owner decisions: 64K, F16 memory (128K fits at 10.2 GB peak), 1,024-token micro-batches;
+          # 7 Dec 2026: MTP draft (local Q8_0 copy), 2 tokens ahead, +20-35% answer speed, 10.4 GB peak at 64K
   ENVS=("${F16ENV[@]}" GGML_SYCL_MMID_SCHED=3 GGML_SYCL_Q5_0_GROUPED_GEMM=1)
   ARGS=(-m $M/JetBrains/Mellum2.1-12B-A2.5B-Instruct-Q4_K_M.gguf -c 65536 -ub 1024
+        -md $M/JetBrains/mtp-Mellum2.1-12B-A2.5B-Instruct-Q8_0.gguf -ngld 99 --spec-type draft-mtp --spec-draft-n-max 2
         --temp 0.6 --top-p 0.95 --top-k 20) ;;
 gemma12)  # ESTIMATE, 64K at F16 memory
   ARGS=(-m $M/Gemma-4-12B-it-qat/gemma-4-12B-it-qat-UD-Q4_K_XL.gguf -c 65536
