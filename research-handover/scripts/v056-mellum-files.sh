@@ -17,6 +17,8 @@
 #      and the showcase without and with the Q8_0 draft
 #   H  (owner decision, after G) smaller MTP drafts: Q5_K_M and Q4_K_M copies of JetBrains' BF16 draft, made with
 #      llama-quantize, on the Q5_K_M file with the new route, showcase with the draft
+#   I  (added after H: Q5_K_M with any draft does not fit the free card memory at 64K) Q5_K_M with the route and
+#      the Q8_0 draft at 48K and 32K windows
 # Run with plain bash (oneAPI setvars.sh aborts under set -u). Completed runs are skipped on a rerun; a
 # half-written run is moved to interrupted-attempts/ first, because the monitored-run wrapper refuses to overwrite.
 cd "$(dirname "$0")/../.." || exit 1
@@ -129,6 +131,15 @@ H)
     python3 research-handover/scripts/v055-mtp-session.py --out "$OUT/show-q5km-q51-mtp-$t" --monitor-log "$MON" \
       --model "${FILE[q5km]}" --draft "$MTP-$t.gguf" --n-max 2
     rc=$?; echo "show-q5km-q51-mtp-$t rc=$rc"; stop_on $rc; sleep 10
+  done
+  unset GGML_SYCL_Q5_1_GROUPED_GEMM
+  ;;
+I)
+  export GGML_SYCL_Q5_1_GROUPED_GEMM=1
+  for c in 49152 32768; do
+    python3 research-handover/scripts/v055-mtp-session.py --out "$OUT/show-q5km-q51-mtp-c$c" --monitor-log "$MON" \
+      --model "${FILE[q5km]}" --draft "$DRAFT" --n-max 2 --ctx $c
+    rc=$?; echo "show-q5km-q51-mtp-c$c rc=$rc"; stop_on $rc; sleep 10
   done
   unset GGML_SYCL_Q5_1_GROUPED_GEMM
   ;;

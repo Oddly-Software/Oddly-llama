@@ -46,6 +46,7 @@ def main():
     p.add_argument('--port', type=int, default=8092)
     p.add_argument('--seed', type=int, default=20261207)
     p.add_argument('--monitor-log', type=Path, required=True)
+    p.add_argument('--ctx', type=int, default=None, help="window instead of models.json's")
     p.add_argument('--reverse', action='store_true', help='send the prompts in reverse order (noise check)')
     p.add_argument('--model', default='', help="GGUF to serve instead of models.json's (v0.5.6 file comparison)")
     a = p.parse_args()
@@ -68,7 +69,7 @@ def main():
     if '-md' in args:
         i = args.index('-md')
         model['server_args'] = args[:i] + args[i + 8:]
-    server = oddly_server.server_cmd(model, a.port, a.seed)
+    server = oddly_server.server_cmd(model, a.port, a.seed, a.ctx)
     if a.draft:
         server += ['-md', a.draft, '-ngld', '99', '--spec-type', 'draft-mtp', '--spec-draft-n-max', str(a.n_max)]
         if a.p_min is not None:
