@@ -114,3 +114,7 @@ New devlog entry `v0-5-3-mellum-experts`, milestone v0.5.3 (In progress), a seco
 ## Mellum v0.5.4 - 4 December 2026
 
 New devlog entry `v0-5-4-mellum-long` (speed by conversation length lookup, roadmap snapshot), milestone v0.5.4, stage line refreshed, written by `research-handover/scripts/v054-site-update.py` (safe to rerun). Checker passes 53 entries; devlog rendered with `shoot.mjs` at 1280 and 400 wide with no console errors (`Testing/validation/v054-site-20261204/`). Not checked: the slider by keyboard, light theme.
+
+## Mellum v0.5.6 - 7 December 2026
+
+New devlog entry `v0-5-6-mellum-files` (files compared one measure at a time, roadmap snapshot with Sync 2 and the Strata comparison), milestone v0.5.6, a Q5_K_S run in Mellum's `models`, stage line and `updated` refreshed, written by `research-handover/scripts/v056-site-update.py` (safe to rerun). Checker passes 54 entries; devlog rendered with `shoot.mjs` at 1280 and 400 wide and 1280x3400 (the new chart) with no console errors (`Testing/validation/v056-site-20261207/`). Not checked: the slider by keyboard, light theme. Still missing from the site: devlog entries for v0.5.5 (settings sweep), the Mellum MTP draft test and the second llama.cpp update (6-7 December 2026).
