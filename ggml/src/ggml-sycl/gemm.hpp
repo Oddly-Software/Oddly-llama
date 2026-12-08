@@ -38,7 +38,7 @@ public:
     static void gemm(ggml_backend_sycl_context & ctx, int m, int n, int k,
         const void * a, dt at, dnnl_dim_t stra0, dnnl_dim_t stra1, dnnl_dim_t stra2,
         const void * b, dt bt, dnnl_dim_t strb0, dnnl_dim_t strb1, dnnl_dim_t strb2,
-        void * c, dt ct, const queue_ptr & q, dnnl_dim_t batches_a, dnnl_dim_t batches_b) {
+        void * c, dt ct, const queue_ptr & q, dnnl_dim_t batches_a, dnnl_dim_t batches_b, dnnl_dim_t ldc = 0) {
 
         auto stream = ctx.stream_dnnl(q);
         auto eng = ctx.engine_dnnl(q);
@@ -58,7 +58,9 @@ public:
         const auto b_in_md = dnnl::memory::desc(b_dims, bt, b_strides);
 
         dnnl::memory::dims   c_dims    = { outer, std::max(ra, rb), m, n };
-        dnnl::memory::dims   c_strides = { m * n * std::max(ra, rb), m * n, 1, m };
+        // ldc: column stride of c when it is part of a taller output, 0 for packed
+        const dnnl_dim_t ld = ldc > 0 ? ldc : m;
+        dnnl::memory::dims   c_strides = { ld * n * std::max(ra, rb), ld * n, 1, ld };
         const auto c_md    = dnnl::memory::desc(c_dims, ct, c_strides);
         dnnl::primitive_attr primitive_attr;
         primitive_attr.set_scratchpad_mode(dnnl::scratchpad_mode::user);
@@ -90,9 +92,9 @@ public:
     }
 
     static void row_gemm(ggml_backend_sycl_context & ctx, int m, int n, int k,
-        const void * a, dt at, const void * b, dt bt, void * c, dt ct, const queue_ptr & q) {
+        const void * a, dt at, const void * b, dt bt, void * c, dt ct, const queue_ptr & q, int ldc = 0) {
 
-        gemm(ctx, m, n, k, a, at, 1, k, k * m, b, bt, 1, k, n * k, c, ct, q, 1, 1);
+        gemm(ctx, m, n, k, a, at, 1, k, k * m, b, bt, 1, k, n * k, c, ct, q, 1, 1, ldc);
     }
 };
 

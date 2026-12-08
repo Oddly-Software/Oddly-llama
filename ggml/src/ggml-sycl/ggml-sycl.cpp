@@ -108,6 +108,8 @@ int g_ggml_sycl_fa_onednn = 1;
 int g_ggml_sycl_fa_onednn_max_kv = 0;
 int g_ggml_sycl_enable_mkl_fa = 1;
 int g_ggml_sycl_fa_indexed_bias = 0;
+// cap in MiB on the temporary F16/F32 copy of a weight in the library GEMM route; 0 converts the whole matrix at once
+static int g_ggml_sycl_mul_mat_slice_mb = 0;
 int g_ggml_sycl_fa_dpas = 1;
 int g_ggml_sycl_memtrace = 0;
 int g_ggml_sycl_memtrace_step = 64;
@@ -445,6 +447,7 @@ static void ggml_check_sycl() try {
         g_ggml_sycl_fa_onednn_max_kv = ggml_sycl_get_env("GGML_SYCL_FA_ONEDNN_MAX_KV", 0);
         g_ggml_sycl_enable_mkl_fa = ggml_sycl_get_env("GGML_SYCL_ENABLE_MKL_FA", 1);
         g_ggml_sycl_fa_indexed_bias = ggml_sycl_get_env("GGML_SYCL_FA_INDEXED_BIAS", 0);
+        g_ggml_sycl_mul_mat_slice_mb = ggml_sycl_get_env("GGML_SYCL_MUL_MAT_SLICE_MB", 0);
         g_ggml_sycl_fa_dpas = ggml_sycl_get_env("GGML_SYCL_FA_DPAS", 1);
         g_ggml_sycl_memtrace = ggml_sycl_get_env("GGML_SYCL_MEMTRACE", 0);
         g_ggml_sycl_memtrace_step = ggml_sycl_get_env("GGML_SYCL_MEMTRACE_STEP", 64);
@@ -569,6 +572,7 @@ static void ggml_check_sycl() try {
         GGML_LOG_INFO("  GGML_SYCL_FA_ONEDNN_MAX_KV: %d\n", g_ggml_sycl_fa_onednn_max_kv);
         GGML_LOG_INFO("  GGML_SYCL_ENABLE_MKL_FA: %d\n", g_ggml_sycl_enable_mkl_fa);
         GGML_LOG_INFO("  GGML_SYCL_FA_INDEXED_BIAS: %d\n", g_ggml_sycl_fa_indexed_bias);
+        GGML_LOG_INFO("  GGML_SYCL_MUL_MAT_SLICE_MB: %d\n", g_ggml_sycl_mul_mat_slice_mb);
         GGML_LOG_INFO("  GGML_SYCL_FA_DPAS: %d\n", g_ggml_sycl_fa_dpas);
         GGML_LOG_INFO("  GGML_SYCL_MEMTRACE: %d\n", g_ggml_sycl_memtrace);
         GGML_LOG_INFO("  GGML_SYCL_MEMTRACE_STEP: %d\n", g_ggml_sycl_memtrace_step);
@@ -3300,6 +3304,79 @@ catch (sycl::exception const &exc) {
 static constexpr int64_t SYCL_F32_DNNL_MIN_GEMM_FLOPS = 256 * 256 * 256;
 #endif
 
+// Per-block byte sizes, in order, of the planes reorder_qw() writes for a 2D weight: each plane holds that part of
+// every block. Returns the plane count, 0 for a type without a 2D reorder.
+static int ggml_sycl_reorder_planes(ggml_type type, size_t planes[4]) {
+    int n = 0;
+    switch (type) {
+        case GGML_TYPE_Q4_0:    planes[n++] = QK4_0 / 2;  planes[n++] = sizeof(sycl::half); break;
+        case GGML_TYPE_Q8_0:    planes[n++] = QK8_0;      planes[n++] = sizeof(sycl::half); break;
+        case GGML_TYPE_Q2_K:    planes[n++] = QK_K / 4;   planes[n++] = QK_K / 16; planes[n++] = sizeof(sycl::half2); break;
+        case GGML_TYPE_Q3_K:    planes[n++] = QK_K / 4;   planes[n++] = QK_K / 8;  planes[n++] = 12; planes[n++] = sizeof(sycl::half); break;
+        case GGML_TYPE_Q4_K:    planes[n++] = QK_K / 2;   planes[n++] = K_SCALE_SIZE; planes[n++] = sizeof(sycl::half2); break;
+        case GGML_TYPE_Q5_K:    planes[n++] = QK_K / 2;   planes[n++] = QK_K / 8;  planes[n++] = K_SCALE_SIZE; planes[n++] = sizeof(sycl::half2); break;
+        case GGML_TYPE_Q6_K:    planes[n++] = QK_K / 2;   planes[n++] = QK_K / 4;  planes[n++] = QK_K / 16; planes[n++] = sizeof(sycl::half); break;
+        case GGML_TYPE_IQ3_XXS: planes[n++] = 3 * QK_K / 8; planes[n++] = sizeof(ggml_half); break;
+        case GGML_TYPE_IQ3_S:   planes[n++] = QK_K / 4;   planes[n++] = QK_K / 32; planes[n++] = QK_K / 8; planes[n++] = sizeof(ggml_half) + IQ3S_N_SCALE; break;
+        case GGML_TYPE_IQ4_NL:  planes[n++] = sizeof(block_iq4_nl) - offsetof(block_iq4_nl, qs); planes[n++] = offsetof(block_iq4_nl, qs); break;
+        case GGML_TYPE_IQ4_XS:  planes[n++] = sizeof(block_iq4_xs) - offsetof(block_iq4_xs, qs); planes[n++] = offsetof(block_iq4_xs, qs); break;
+        default: return 0;
+    }
+    size_t total = 0;
+    for (int i = 0; i < n; ++i) {
+        total += planes[i];
+    }
+    GGML_ASSERT(total == ggml_type_size(type));
+    return n;
+}
+
+// Rows of src0 converted per pass of the library GEMM route: all of them unless GGML_SYCL_MUL_MAT_SLICE_MB is set
+// and the whole-matrix copy would exceed it. A vocabulary-sized output weight (about 250,000 rows) is 2-5 GB as
+// F16/F32, more than the card can add next to a large model. A reordered weight is sliced only when it is a
+// whole single matrix, the case ggml_sycl_mul_mat_src0_rows can rebuild.
+static int64_t ggml_sycl_mul_mat_slice_rows(const ggml_tensor * src0, bool reordered, int64_t row_low, int64_t row_diff,
+                                            size_t elem_size) {
+    const size_t cap = (size_t) g_ggml_sycl_mul_mat_slice_mb << 20;
+    const size_t row_bytes = (size_t) src0->ne[0] * elem_size;
+    if (cap == 0 || (size_t) row_diff * row_bytes <= cap) {
+        return row_diff;
+    }
+    size_t planes[4];
+    if (reordered && (row_low != 0 || row_diff != src0->ne[1] || ggml_nrows(src0) != src0->ne[1] ||
+                      ggml_sycl_reorder_planes(src0->type, planes) == 0)) {
+        return row_diff;
+    }
+    return std::max<int64_t>(1, cap / row_bytes);
+}
+
+// Rows [r0, r0 + nr) of src0 as the to_fp16/to_fp32 kernels read them. A plain layout is addressed in place. A
+// reordered one stores each plane for all rows, and the reorder kernels find the planes from the row count they are
+// given, so the slice's share of every plane is copied into tmp as a reordered matrix of nr rows.
+static const char * ggml_sycl_mul_mat_src0_rows(const ggml_tensor * src0, const char * src0_dd_i, bool reordered,
+                                                int64_t r0, int64_t nr, int64_t nrows, char * tmp,
+                                                const queue_ptr & stream) {
+    if (!reordered) {
+        return src0_dd_i + r0 * ggml_row_size(src0->type, src0->ne[0]);
+    }
+    if (r0 == 0 && nr == nrows) {
+        return src0_dd_i;
+    }
+    size_t planes[4];
+    const int n_planes = ggml_sycl_reorder_planes(src0->type, planes);
+    GGML_ASSERT(n_planes > 0 && tmp != nullptr);
+    const int64_t blocks_per_row = src0->ne[0] / ggml_blck_size(src0->type);
+    const int64_t nb_all   = nrows * blocks_per_row;
+    const int64_t nb_slice = nr * blocks_per_row;
+    const int64_t b0       = r0 * blocks_per_row;
+    size_t plane_off = 0; // bytes per block of the planes before this one
+    for (int i = 0; i < n_planes; ++i) {
+        SYCL_CHECK(CHECK_TRY_ERROR(stream->memcpy(tmp + plane_off * nb_slice, src0_dd_i + plane_off * nb_all + b0 * planes[i],
+                                                  nb_slice * planes[i])));
+        plane_off += planes[i];
+    }
+    return tmp;
+}
+
 inline void ggml_sycl_op_mul_mat_sycl(
     ggml_backend_sycl_context & ctx,
     const ggml_tensor *src0, const ggml_tensor *src1, ggml_tensor *dst,
@@ -3391,50 +3468,57 @@ inline void ggml_sycl_op_mul_mat_sycl(
                 ? (const sycl::half *)src1_ddf_i
                 : src1_as_f16.get();
 
+        const int64_t slice_rows = src0->type == GGML_TYPE_F16 ? row_diff :
+            ggml_sycl_mul_mat_slice_rows(src0, src0_reordered, row_low, row_diff, sizeof(sycl::half));
         ggml_sycl_pool_alloc<sycl::half> src0_as_f16(ctx.pool());
+        ggml_sycl_pool_alloc<char> src0_q_slice(ctx.pool());
+        to_fp16_sycl_t to_fp16_sycl = nullptr;
         if (src0->type != GGML_TYPE_F16) {
-            scope_op_debug_print scope_dbg_print(__func__, "/to_fp16_sycl", dst, /*num_src=*/2,
-                                                 " : converting src0 to fp16");
-            const to_fp16_sycl_t to_fp16_sycl = ggml_get_to_fp16_sycl(src0->type, dst);
+            to_fp16_sycl = ggml_get_to_fp16_sycl(src0->type, dst);
             GGML_ASSERT(to_fp16_sycl != nullptr);
-            size_t ne = row_diff*ne00;
-            src0_as_f16.alloc(ne);
-            to_fp16_sycl(src0_dd_i, src0_as_f16.get(), ne, stream);
+            src0_as_f16.alloc(slice_rows*ne00);
+            if (src0_reordered && slice_rows < row_diff) {
+                src0_q_slice.alloc(slice_rows*ggml_row_size(src0->type, ne00));
+            }
         }
-        const sycl::half *src0_ptr = src0->type == GGML_TYPE_F16
-                                         ? (const sycl::half *)src0_dd_i
-                                         : src0_as_f16.get();
+
+        for (int64_t r0 = 0; r0 < row_diff; r0 += slice_rows) {
+            const int64_t nr = std::min(slice_rows, row_diff - r0);
+            const sycl::half * src0_ptr = (const sycl::half *) src0_dd_i;
+            if (src0->type != GGML_TYPE_F16) {
+                scope_op_debug_print scope_dbg_print(__func__, "/to_fp16_sycl", dst, /*num_src=*/2,
+                                                     " : converting src0 to fp16");
+                const char * src0_rows = ggml_sycl_mul_mat_src0_rows(src0, src0_dd_i, src0_reordered, r0, nr, row_diff,
+                                                                     src0_q_slice.get(), stream);
+                to_fp16_sycl(src0_rows, src0_as_f16.get(), nr*ne00, stream);
+                src0_ptr = src0_as_f16.get();
+            }
+            float * dst_ptr = dst_dd_i + r0;
 
 #if GGML_SYCL_DNNL
-        if (g_ggml_sycl_enable_dnn && ggml_sycl_dnnl_has_optimized_gemm(ggml_sycl_get_device())) {
-                DnnlGemmWrapper::row_gemm(ctx,row_diff, src1_ncols , ne10, src0_ptr,
-                                     DnnlGemmWrapper::to_dt<sycl::half>(), src1_ptr, DnnlGemmWrapper::to_dt<sycl::half>(),
-                                      dst_dd_i, DnnlGemmWrapper::to_dt<float>(), stream);
-        }
-        else
+            if (g_ggml_sycl_enable_dnn && ggml_sycl_dnnl_has_optimized_gemm(ggml_sycl_get_device())) {
+                // unsliced keeps the packed output stride the wrapper always used
+                DnnlGemmWrapper::row_gemm(ctx, nr, src1_ncols, ne10, src0_ptr,
+                                          DnnlGemmWrapper::to_dt<sycl::half>(), src1_ptr, DnnlGemmWrapper::to_dt<sycl::half>(),
+                                          dst_ptr, DnnlGemmWrapper::to_dt<float>(), stream, nr < row_diff ? ldc : 0);
+            }
+            else
 #endif
-        {
-            const float alpha = 1.0f;
-            const float beta  = 0.0f;
-            SYCL_CHECK(CHECK_TRY_ERROR(dpct::gemm(
-                *stream, oneapi::mkl::transpose::trans,
-                oneapi::mkl::transpose::nontrans, row_diff, src1_ncols, ne10,
-                &alpha, src0_ptr, dpct::library_data_t::real_half, ne00,
-                src1_ptr, dpct::library_data_t::real_half, ne10, &beta,
-                dst_dd_i, dpct::library_data_t::real_float, ldc,
-                dpct::library_data_t::real_float)));
+            {
+                const float alpha = 1.0f;
+                const float beta  = 0.0f;
+                SYCL_CHECK(CHECK_TRY_ERROR(dpct::gemm(
+                    *stream, oneapi::mkl::transpose::trans,
+                    oneapi::mkl::transpose::nontrans, nr, src1_ncols, ne10,
+                    &alpha, src0_ptr, dpct::library_data_t::real_half, ne00,
+                    src1_ptr, dpct::library_data_t::real_half, ne10, &beta,
+                    dst_ptr, dpct::library_data_t::real_float, ldc,
+                    dpct::library_data_t::real_float)));
+            }
         }
     } else {
         ggml_sycl_pool_alloc<float> src0_ddq_as_f32(ctx.pool());
         ggml_sycl_pool_alloc<float> src1_ddq_as_f32(ctx.pool());
-        if (src0->type != GGML_TYPE_F32) {
-            scope_op_debug_print scope_dbg_print(__func__, "/to_fp32_sycl", dst, /*num_src=*/2,
-                                                 " : converting src0 to fp32");
-            const to_fp32_sycl_t to_fp32_sycl = ggml_get_to_fp32_sycl(src0->type, dst);
-            GGML_ASSERT(to_fp32_sycl != nullptr);
-            src0_ddq_as_f32.alloc(row_diff*ne00);
-            to_fp32_sycl(src0_dd_i, src0_ddq_as_f32.get(), row_diff*ne00, stream);
-        }
         if (src1->type != GGML_TYPE_F32) {
             scope_op_debug_print scope_dbg_print(__func__, "/to_fp32_sycl", dst, /*num_src=*/2,
                                                  " : converting src1 to fp32");
@@ -3443,17 +3527,41 @@ inline void ggml_sycl_op_mul_mat_sycl(
             src1_ddq_as_f32.alloc(src1_ncols*ne10);
             to_fp32_sycl(src1_ddf_i, src1_ddq_as_f32.get(), src1_ncols*ne10, stream);
         }
-        const float * src0_ddf_i = src0->type == GGML_TYPE_F32 ? (const float *) src0_dd_i : src0_ddq_as_f32.get();
         const float * src1_ddf1_i = src1->type == GGML_TYPE_F32 ? (const float *) src1_ddf_i : src1_ddq_as_f32.get();
 
-        {
+        const int64_t slice_rows = src0->type == GGML_TYPE_F32 ? row_diff :
+            ggml_sycl_mul_mat_slice_rows(src0, src0_reordered, row_low, row_diff, sizeof(float));
+        ggml_sycl_pool_alloc<char> src0_q_slice(ctx.pool());
+        to_fp32_sycl_t to_fp32_sycl = nullptr;
+        if (src0->type != GGML_TYPE_F32) {
+            to_fp32_sycl = ggml_get_to_fp32_sycl(src0->type, dst);
+            GGML_ASSERT(to_fp32_sycl != nullptr);
+            src0_ddq_as_f32.alloc(slice_rows*ne00);
+            if (src0_reordered && slice_rows < row_diff) {
+                src0_q_slice.alloc(slice_rows*ggml_row_size(src0->type, ne00));
+            }
+        }
+
+        for (int64_t r0 = 0; r0 < row_diff; r0 += slice_rows) {
+            const int64_t nr = std::min(slice_rows, row_diff - r0);
+            const float * src0_ddf_i = (const float *) src0_dd_i;
+            if (src0->type != GGML_TYPE_F32) {
+                scope_op_debug_print scope_dbg_print(__func__, "/to_fp32_sycl", dst, /*num_src=*/2,
+                                                     " : converting src0 to fp32");
+                const char * src0_rows = ggml_sycl_mul_mat_src0_rows(src0, src0_dd_i, src0_reordered, r0, nr, row_diff,
+                                                                     src0_q_slice.get(), stream);
+                to_fp32_sycl(src0_rows, src0_ddq_as_f32.get(), nr*ne00, stream);
+                src0_ddf_i = src0_ddq_as_f32.get();
+            }
+            float * dst_ptr = dst_dd_i + r0;
+
 #if GGML_SYCL_DNNL
-            const int64_t gemm_flops = (int64_t)row_diff * src1_ncols * ne10;
+            const int64_t gemm_flops = (int64_t)nr * src1_ncols * ne10;
             const bool use_mkl_direct = gemm_flops < SYCL_F32_DNNL_MIN_GEMM_FLOPS;
             if (g_ggml_sycl_enable_dnn && !use_mkl_direct && ggml_sycl_dnnl_has_optimized_gemm(ggml_sycl_get_device())) {
-                DnnlGemmWrapper::row_gemm(ctx, row_diff, src1_ncols, ne10, src0_ddf_i,
+                DnnlGemmWrapper::row_gemm(ctx, nr, src1_ncols, ne10, src0_ddf_i,
                                           DnnlGemmWrapper::to_dt<float>(), src1_ddf1_i, DnnlGemmWrapper::to_dt<float>(),
-                                          dst_dd_i, DnnlGemmWrapper::to_dt<float>(), stream);
+                                          dst_ptr, DnnlGemmWrapper::to_dt<float>(), stream, nr < row_diff ? ldc : 0);
             }
             else
 #endif
@@ -3461,9 +3569,9 @@ inline void ggml_sycl_op_mul_mat_sycl(
                 const float alpha = 1.0f;
                 const float beta  = 0.0f;
                 SYCL_CHECK(CHECK_TRY_ERROR(oneapi::mkl::blas::column_major::gemm(
-                    *stream, oneapi::mkl::transpose::trans, oneapi::mkl::transpose::nontrans, row_diff,
+                    *stream, oneapi::mkl::transpose::trans, oneapi::mkl::transpose::nontrans, nr,
                     src1_ncols, ne10, dpct::get_value(&alpha, *stream), src0_ddf_i, ne00, src1_ddf1_i, ne10,
-                    dpct::get_value(&beta, *stream), dst_dd_i, ldc)));
+                    dpct::get_value(&beta, *stream), dst_ptr, ldc)));
             }
         }
     }
