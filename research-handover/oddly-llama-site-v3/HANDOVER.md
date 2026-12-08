@@ -1,4 +1,11 @@
-# Local site handover — 3 December 2026
+# Local site handover - 9 December 2026
+
+## Catch-up for 8-9 December 2026 - 9 December 2026
+
+Eight journal entries added by `research-handover/scripts/catchup-20261209-site-update.py` (safe to rerun): the overnight test of every model that fits the card (`overnight-all-models-2026-12-08`), review items U1-U2 (`u1-u2-reference-spread-2026-12-08`), U3 (`u3-slice-conversion-2026-12-08`), U4 (`u4-gemma12-helper-2026-12-08`), U5 (`u5-repeatable-answers-2026-12-08`), U6 (`u6-bonsai-q2-reorder-2026-12-08`), U7 (`u7-q8-chat-memory-2026-12-08`) and Caveling 2 Mini (`caveling-2-mini-2026-12-09`). Each has a measured lookup control and a dated roadmap snapshot. Figures come from `PROJECT-HANDOVER.md`, `CODE-REVIEW-20261208.md` ("U1 result" to "U7 result") and `MODEL-CANDIDATES.md`. Stage text, `updated` (2026-12-09) and milestones updated: new Overnight, Review and Caveling milestones; the Strata milestone is now Complete, its code reading set aside by the owner on 8 December. The benchmark and accuracy record tables and the home page tiles were not changed (they hold the archive-based early results, as in the previous two catch-ups).
+
+Checks: `check_site.py --rebuild` passed (five pages, 68 journal entries), `node --check site.js` passed. Brave headless screenshots and a DOM dump in `Testing/validation/site-catchup-20261209/`: home and journal at 1400 and 390 pixels wide; every new control title and the 9 December roadmap note are in the rendered page; the journal index lists the eight entries newest first at both widths. The featured entry was caught mid fade-in in the desktop screenshot (the page's reveal effect), and a reduced-motion render jumped to a deep link and came out blank, so reduced-motion appearance was not confirmed by eye. Keyboard operation of the new controls and a screen-reader pass were not checked.
+
 
 ## v0.3e F16 tile comparison - 3 December 2026
 
