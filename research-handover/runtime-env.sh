@@ -21,4 +21,8 @@ export GGML_SYCL_FA_INDEXED_BIAS=${GGML_SYCL_FA_INDEXED_BIAS:-1}
 # Without it a 512-token batch that scores every token (KL, perplexity) runs out of card memory on vocabulary-sized
 # output weights (Qwen 3.8 27B, Ternary Bonsai 27B, Gemma 4 12B). Compiled default stays 0; set 0 here to compare.
 export GGML_SYCL_MUL_MAT_SLICE_MB=${GGML_SYCL_MUL_MAT_SLICE_MB:-256}
+# Release profile (review item U5, 8 Dec 2026): ask oneDNN for matmul kernels that give the same result on every run.
+# Without it the same question gives slightly different answers from run to run (prompt reading is not repeatable).
+# Compiled default stays 0; set 0 here to compare.
+export GGML_SYCL_DNN_DETERMINISTIC=${GGML_SYCL_DNN_DETERMINISTIC:-1}
 unset GGML_SYCL_TRACE_MMID LLAMA_TRACE_WEIGHT_PLACEMENT GGML_TRACE_SCHED_COPIES
