@@ -29,4 +29,5 @@ export GGML_SYCL_DNN_DETERMINISTIC=${GGML_SYCL_DNN_DETERMINISTIC:-1}
 # takes the fast one-word kernel. Ternary Bonsai 2.5 27B writes 3.6x faster, Bonsai 2 9B 2.5x; same accuracy.
 # Compiled default stays 0; set 0 here to compare.
 export GGML_SYCL_Q2_0_REORDER=${GGML_SYCL_Q2_0_REORDER:-1}
+export GGML_SYCL_FA_DPAS_Q8_DIRECT=${GGML_SYCL_FA_DPAS_Q8_DIRECT:-1}
 unset GGML_SYCL_TRACE_MMID LLAMA_TRACE_WEIGHT_PLACEMENT GGML_TRACE_SCHED_COPIES

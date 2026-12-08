@@ -683,6 +683,15 @@ template <bool Q8> static void fattn_dpas_dispatch(ggml_backend_sycl_context & c
     for (const ggml_tensor * t : { K, V }) {
         aligned4 = aligned4 && t->nb[1] % 4 == 0 && t->nb[2] % 4 == 0 && t->nb[3] % 4 == 0 && (uintptr_t) t->data % 4 == 0;
     }
+    // GGML_SYCL_FA_DPAS_Q8_DIRECT: on the B580 per-lane reads beat the SLM staging below, about 2x for decode and 20-30% for wider batches
+    if (Q8 && D == 128 && g_ggml_sycl_fa_dpas_q8_direct) {
+        if (rows16) {
+            fattn_dpas_case<128, 1, 8, 1, 0, Q8>(ctx, dst);
+        } else {
+            fattn_dpas_case<128, 2, 8, 2, 0, Q8>(ctx, dst);
+        }
+        return;
+    }
     if (Q8 && D == 128 && aligned4) {
         if (rows16) {
             fattn_dpas_case<128, 1, 16, 1, 2, Q8>(ctx, dst);

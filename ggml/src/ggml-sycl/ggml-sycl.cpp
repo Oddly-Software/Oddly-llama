@@ -114,6 +114,7 @@ static int g_ggml_sycl_mul_mat_slice_mb = 0;
 // put dense Q2_0 weights in the reorder layout so one-token mul_mats take the reordered MMVQ kernel
 static int g_ggml_sycl_q2_0_reorder = 0;
 int g_ggml_sycl_fa_dpas = 1;
+int g_ggml_sycl_fa_dpas_q8_direct = 0;
 int g_ggml_sycl_memtrace = 0;
 int g_ggml_sycl_memtrace_step = 64;
 int g_ggml_sycl_enable_vmm = 1;
@@ -454,6 +455,7 @@ static void ggml_check_sycl() try {
         g_ggml_sycl_mul_mat_slice_mb = ggml_sycl_get_env("GGML_SYCL_MUL_MAT_SLICE_MB", 0);
         g_ggml_sycl_q2_0_reorder = ggml_sycl_get_env("GGML_SYCL_Q2_0_REORDER", 0);
         g_ggml_sycl_fa_dpas = ggml_sycl_get_env("GGML_SYCL_FA_DPAS", 1);
+        g_ggml_sycl_fa_dpas_q8_direct = ggml_sycl_get_env("GGML_SYCL_FA_DPAS_Q8_DIRECT", 0);
         g_ggml_sycl_memtrace = ggml_sycl_get_env("GGML_SYCL_MEMTRACE", 0);
         g_ggml_sycl_memtrace_step = ggml_sycl_get_env("GGML_SYCL_MEMTRACE_STEP", 64);
         g_ggml_sycl_enable_vmm = ggml_sycl_get_env("GGML_SYCL_ENABLE_VMM", 1);
@@ -581,6 +583,7 @@ static void ggml_check_sycl() try {
         GGML_LOG_INFO("  GGML_SYCL_MUL_MAT_SLICE_MB: %d\n", g_ggml_sycl_mul_mat_slice_mb);
         GGML_LOG_INFO("  GGML_SYCL_Q2_0_REORDER: %d\n", g_ggml_sycl_q2_0_reorder);
         GGML_LOG_INFO("  GGML_SYCL_FA_DPAS: %d\n", g_ggml_sycl_fa_dpas);
+        GGML_LOG_INFO("  GGML_SYCL_FA_DPAS_Q8_DIRECT: %d\n", g_ggml_sycl_fa_dpas_q8_direct);
         GGML_LOG_INFO("  GGML_SYCL_MEMTRACE: %d\n", g_ggml_sycl_memtrace);
         GGML_LOG_INFO("  GGML_SYCL_MEMTRACE_STEP: %d\n", g_ggml_sycl_memtrace_step);
 #ifdef SYCL_FLASH_ATTN
