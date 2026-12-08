@@ -857,6 +857,25 @@ static void dequantize_block_q4_0_reorder_wide(const void * __restrict__ vx, dst
     *reinterpret_cast<sycl::vec<dst_t, 4> *>(yb + QK4_0/2) = hi.convert<dst_t, sycl::rounding_mode::automatic>();
 }
 
+// Q2_0 reorder layout: [all qs (k/4 bytes)][all d values]. One qs byte (four outputs, one store) per item, so
+// neighbouring items write neighbouring 4-value runs.
+template<typename dst_t>
+static void dequantize_block_q2_0_reorder_wide(const void * __restrict__ vx, dst_t * __restrict__ yy, int64_t k,
+                                               const sycl::id<1> idx) {
+    const int64_t i = (int64_t) idx[0];
+
+    const sycl::half * d_ptr = (const sycl::half *) ((const uint8_t *) vx + k/4);
+    const float        d     = float(d_ptr[i / (QK2_0/4)]);
+    const int          q     = ((const uint8_t *) vx)[i];
+
+    sycl::vec<float, 4> v;
+    v[0] = d * ((q >> 0 & 3) - 1);
+    v[1] = d * ((q >> 2 & 3) - 1);
+    v[2] = d * ((q >> 4 & 3) - 1);
+    v[3] = d * ((q >> 6 & 3) - 1);
+    *reinterpret_cast<sycl::vec<dst_t, 4> *>(yy + 4*i) = v.convert<dst_t, sycl::rounding_mode::automatic>();
+}
+
 // Dequantize Q8_0 from reorder layout: [all qs (k bytes)][all d values]
 template<typename dst_t>
 static void dequantize_block_q8_0_reorder(const void * __restrict__ vx, dst_t * __restrict__ yy, int64_t k,

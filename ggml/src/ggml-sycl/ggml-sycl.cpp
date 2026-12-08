@@ -111,6 +111,8 @@ int g_ggml_sycl_enable_mkl_fa = 1;
 int g_ggml_sycl_fa_indexed_bias = 0;
 // cap in MiB on the temporary F16/F32 copy of a weight in the library GEMM route; 0 converts the whole matrix at once
 static int g_ggml_sycl_mul_mat_slice_mb = 0;
+// put dense Q2_0 weights in the reorder layout so one-token mul_mats take the reordered MMVQ kernel
+static int g_ggml_sycl_q2_0_reorder = 0;
 int g_ggml_sycl_fa_dpas = 1;
 int g_ggml_sycl_memtrace = 0;
 int g_ggml_sycl_memtrace_step = 64;
@@ -450,6 +452,7 @@ static void ggml_check_sycl() try {
         g_ggml_sycl_enable_mkl_fa = ggml_sycl_get_env("GGML_SYCL_ENABLE_MKL_FA", 1);
         g_ggml_sycl_fa_indexed_bias = ggml_sycl_get_env("GGML_SYCL_FA_INDEXED_BIAS", 0);
         g_ggml_sycl_mul_mat_slice_mb = ggml_sycl_get_env("GGML_SYCL_MUL_MAT_SLICE_MB", 0);
+        g_ggml_sycl_q2_0_reorder = ggml_sycl_get_env("GGML_SYCL_Q2_0_REORDER", 0);
         g_ggml_sycl_fa_dpas = ggml_sycl_get_env("GGML_SYCL_FA_DPAS", 1);
         g_ggml_sycl_memtrace = ggml_sycl_get_env("GGML_SYCL_MEMTRACE", 0);
         g_ggml_sycl_memtrace_step = ggml_sycl_get_env("GGML_SYCL_MEMTRACE_STEP", 64);
@@ -576,6 +579,7 @@ static void ggml_check_sycl() try {
         GGML_LOG_INFO("  GGML_SYCL_ENABLE_MKL_FA: %d\n", g_ggml_sycl_enable_mkl_fa);
         GGML_LOG_INFO("  GGML_SYCL_FA_INDEXED_BIAS: %d\n", g_ggml_sycl_fa_indexed_bias);
         GGML_LOG_INFO("  GGML_SYCL_MUL_MAT_SLICE_MB: %d\n", g_ggml_sycl_mul_mat_slice_mb);
+        GGML_LOG_INFO("  GGML_SYCL_Q2_0_REORDER: %d\n", g_ggml_sycl_q2_0_reorder);
         GGML_LOG_INFO("  GGML_SYCL_FA_DPAS: %d\n", g_ggml_sycl_fa_dpas);
         GGML_LOG_INFO("  GGML_SYCL_MEMTRACE: %d\n", g_ggml_sycl_memtrace);
         GGML_LOG_INFO("  GGML_SYCL_MEMTRACE_STEP: %d\n", g_ggml_sycl_memtrace_step);
@@ -863,6 +867,13 @@ ggml_backend_sycl_buffer_init_tensor(ggml_backend_buffer_t buffer,
                 ctx->tensor_extras.push_back(extra);
                 break;
             }
+            case GGML_TYPE_Q2_0:
+                if (g_ggml_sycl_q2_0_reorder) {
+                    ggml_tensor_extra_gpu * extra = new ggml_tensor_extra_gpu{};
+                    tensor->extra                 = extra;
+                    ctx->tensor_extras.push_back(extra);
+                }
+                break;
             default:
                 break;
         }
@@ -3313,6 +3324,7 @@ static int ggml_sycl_reorder_planes(ggml_type type, size_t planes[4]) {
     int n = 0;
     switch (type) {
         case GGML_TYPE_Q4_0:    planes[n++] = QK4_0 / 2;  planes[n++] = sizeof(sycl::half); break;
+        case GGML_TYPE_Q2_0:    planes[n++] = QK2_0 / 4;  planes[n++] = sizeof(sycl::half); break;
         case GGML_TYPE_Q8_0:    planes[n++] = QK8_0;      planes[n++] = sizeof(sycl::half); break;
         case GGML_TYPE_Q2_K:    planes[n++] = QK_K / 4;   planes[n++] = QK_K / 16; planes[n++] = sizeof(sycl::half2); break;
         case GGML_TYPE_Q3_K:    planes[n++] = QK_K / 4;   planes[n++] = QK_K / 8;  planes[n++] = 12; planes[n++] = sizeof(sycl::half); break;
@@ -4556,6 +4568,8 @@ inline bool ggml_sycl_supports_reorder_mmvq(enum ggml_type type) {
         case GGML_TYPE_IQ4_NL:
         case GGML_TYPE_IQ4_XS:
             return true;
+        case GGML_TYPE_Q2_0:
+            return g_ggml_sycl_q2_0_reorder != 0;
         default:
             return false;
     }
@@ -4755,6 +4769,13 @@ static bool reorder_qw_q4_0(uint8_t * data_device, const int ncols, const int nr
     GGML_ASSERT((size_t) ncols * nrows / 2 == size / sizeof(block_q4_0) * (QK4_0 / 2));
     return reorder_qw_planar<block_q4_0>(__func__, data_device, size, offsetof(block_q4_0, qs), QK4_0 / 2,
         [](const block_q4_0 & x, int64_t ib, uint8_t * tail, int64_t) {
+            ((sycl::half *) tail)[ib] = x.d;
+        }, stream);
+}
+
+static bool reorder_qw_q2_0(uint8_t * data_device, size_t size, dpct::queue_ptr stream) {
+    return reorder_qw_planar<block_q2_0>(__func__, data_device, size, offsetof(block_q2_0, qs), QK2_0 / 4,
+        [](const block_q2_0 & x, int64_t ib, uint8_t * tail, int64_t) {
             ((sycl::half *) tail)[ib] = x.d;
         }, stream);
 }
@@ -5189,6 +5210,8 @@ static bool reorder_qw(const ggml_tensor * src0, dpct::queue_ptr stream) {
     switch (src0->type) {
         case GGML_TYPE_Q4_0:
             return reorder_qw_q4_0(data_device, ncols, nrows, size, 0, stream);
+        case GGML_TYPE_Q2_0:
+            return reorder_qw_q2_0(data_device, size, stream);
         case GGML_TYPE_Q8_0:
             return reorder_qw_q8_0(data_device, ncols, nrows, size, 0, stream);
         case GGML_TYPE_Q2_K:
