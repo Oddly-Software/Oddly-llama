@@ -453,6 +453,47 @@ template <> struct reorder_vec_dot_q_sycl<GGML_TYPE_Q4_0> {
     }
 };
 
+template <> struct reorder_vec_dot_q_sycl<GGML_TYPE_Q2_0> {
+    static constexpr ggml_type gtype = GGML_TYPE_Q2_0;
+
+    using q2_0_block  = ggml_sycl_reordered::block_q_t<GGML_TYPE_Q2_0>;
+    using q2_0_traits = typename q2_0_block::traits;
+
+    // The four 2-bit values of one byte, one per byte lane. OR instead of add, so no carries cross lanes.
+    static __dpct_inline__ int spread_q2(const uint32_t b) {
+        return (int) ((b | (b << 6) | (b << 12) | (b << 18)) & 0x03030303u);
+    }
+
+    // iqs is 0 or 2: the work item covers ints iqs and iqs + 1 of the block, which is Q8_1 block iqs / 2.
+    __dpct_inline__ float operator()(const void * __restrict__ vbq, const std::pair<int, int> ibx_offset,
+                                     const std::pair<int, int> d_offset, const int8_t * q8_1_quant_ptr,
+                                     const sycl::half2 * q8_1_ds, const int & iqs) {
+        static_assert(q2_0_traits::vdr_mmvq == 2, "one work item covers exactly one Q8_1 block");
+
+        const uint8_t * base = static_cast<const uint8_t *>(vbq);
+        const uint8_t * qs   = base + ibx_offset.first;
+        const float     d    = *reinterpret_cast<const ggml_half *>(base + d_offset.first);
+
+        const sycl::int2 v = *reinterpret_cast<const sycl::int2 *>(qs + sizeof(int) * iqs);
+        const sycl::int4 u0 = *reinterpret_cast<const sycl::int4 *>(q8_1_quant_ptr + sizeof(int) * 4 * iqs);
+        const sycl::int4 u1 = *reinterpret_cast<const sycl::int4 *>(q8_1_quant_ptr + sizeof(int) * (4 * iqs + 4));
+
+        int sumi = 0;
+#pragma unroll
+        for (int j = 0; j < 4; ++j) {
+            sumi = dpct::dp4a(spread_q2(((uint32_t) v[0] >> (8 * j)) & 0xFF), u0[j], sumi);
+        }
+#pragma unroll
+        for (int j = 0; j < 4; ++j) {
+            sumi = dpct::dp4a(spread_q2(((uint32_t) v[1] >> (8 * j)) & 0xFF), u1[j], sumi);
+        }
+
+        // stored values are 0..3 for -1..2: subtract the Q8_1 block sum once
+        const sycl::float2 ds8f = q8_1_ds[iqs / 2].convert<float, sycl::rounding_mode::automatic>();
+        return d * (sumi * ds8f.x() - ds8f.y());
+    }
+};
+
 // Load four contiguous dwords per operand instead of loading each value separately.
 struct reorder_vec_dot_q8_0_wide {
     static constexpr ggml_type gtype = GGML_TYPE_Q8_0;

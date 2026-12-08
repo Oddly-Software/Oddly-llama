@@ -41,6 +41,17 @@ It checks an earlier AI-written shortlist of 14 models against the model cards a
 | 13 | Devstral Small 2 24B | IQ3_XXS, 9.28 GB | Barely. A dense model with a large cache; realistically 8K, below Unsloth's recommended minimum of 16K | Multi-file agent coding | Skip. The 3-bit squeeze hurts most on a dense model, and bartowski reports chained tool calls breaking in llama.cpp. |
 | 14 | Qwen3-Coder-30B-A3B trimmed to 19B (continuum-ai) | Q4_K_M, about 12 GB | Not fully. Needs some experts in main memory | Python coding | Skip for now. Only Python HumanEval was measured (88.4 against 92.1 for the original), self-reported, nothing above 32K tested, and the original model is from mid-2025. |
 
+### Caveling 2 Mini (caveman-so), looked at 8 December 2026
+
+Owner decision, 8 December 2026: test Caveling 2 Mini after review items U6 and U7; download of the 9.28 GB `Caveling-2-Mini-GSQ-RCO-IQ2_S.gguf` approved for then.
+
+- What it is: Inkling 2 Mini with only its 168 attention projection tensors retrained (2.4% of the weights) to cut redundant thinking; experts, router, loop gates and the DSpark helper are byte-identical to Inkling. Same `inkling2_loop` architecture, Apache-2.0. Publisher's figures (vLLM, native NVFP4 on an RTX PRO 6000, mostly single runs, not measured by us): 42.6% fewer thinking tokens at effort 0.99 and 25.6% at 0.2, scores about level with Inkling, Terminal-Bench 2.1 52.8% against 48.7%.
+- Files that could fit the card (`caveman-so/caveling-2-mini-GSQ-RCO-GGUF`, ISTA-DASLab GSQ-RCO experts grafted with Caveling attention at Q8_0): IQ2_S 9.28 GB (about our Inkling UD-Q2_K_XL, 9.14 GB, which fits 64K), Q2_K_XL 10.07 GB, IQ3_XXS 10.87 GB, IQ3_S 11.64 GB (does not fit with the desktop). The 4-bit files (17.6-18.4 GB) do not fit. Publisher's accuracy against their NVFP4 file: IQ2_S KL 0.125, top-1 85.3% (CPU, 24 x 512 wikitext).
+- Expected on the B580: writing speed about Inkling's (same shape; our file already uses Q2_0, IQ2_S and IQ2_XXS experts), so the gain is shorter thinking, i.e. answers sooner. To measure: thinking length, time to a finished answer, answer quality on the showcase prompts, accuracy against a processor-only reference, card memory at 32K and 64K.
+- Also noted: `ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF` (base Inkling, IQ2_S 8.98 GB, Q2_K_XL 9.79 GB) as a possible quality upgrade over our current Inkling file. Not scheduled.
+- Not a candidate: `caveman-so/trim-1` is a LightGBM context-compression helper for coding agents, not a model for this engine.
+- Sources: https://huggingface.co/caveman-so/caveling-2-mini, https://huggingface.co/caveman-so/caveling-2-mini-GSQ-RCO-GGUF
+
 ## Recommended settings
 
 All commands assume `source research-handover/runtime-env.sh` first and start from:

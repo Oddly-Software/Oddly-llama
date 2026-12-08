@@ -247,6 +247,47 @@ static void get_rows_sycl_reorder(const ggml_tensor *src0, const ggml_tensor *sr
     GGML_UNUSED(src0);
 }
 
+// Q2_0 in reorder layout ([all qs][all d]): one work item expands one qs byte (four values)
+static void get_rows_sycl_reorder_q2_0(const ggml_tensor * src0, const ggml_tensor * src1, ggml_tensor * dst,
+                                       const int32_t * src1_dd, float * dst_dd, queue_ptr stream) {
+    GGML_TENSOR_BINARY_OP_LOCALS
+
+    // reorder is done only on 2D weights
+    GGML_ASSERT(ne02 == 1 && ne03 == 1);
+    GGML_ASSERT(ne00 % QK2_0 == 0);
+
+    const int64_t nq = ne00 / 4; // qs bytes per row
+
+    const size_t s1 = nb1 / ggml_element_size(dst);
+    const size_t s2 = nb2 / ggml_element_size(dst);
+    const size_t s3 = nb3 / ggml_element_size(dst);
+
+    const size_t s10 = nb10 / ggml_element_size(src1);
+    const size_t s11 = nb11 / ggml_element_size(src1);
+    const size_t s12 = nb12 / ggml_element_size(src1);
+
+    const uint8_t *    qs = (const uint8_t *) src0->data;
+    const sycl::half * d  = (const sycl::half *) (qs + nq * ne01);
+
+    stream->parallel_for(sycl::range<1>((size_t) (ne10 * ne11 * ne12 * nq)), [=](sycl::id<1> idx) {
+        const int64_t j   = idx[0] % nq;
+        const int64_t r   = idx[0] / nq;
+        const int64_t i10 = r % ne10;
+        const int64_t i11 = (r / ne10) % ne11;
+        const int64_t i12 = r / (ne10 * ne11);
+
+        const int64_t ibyte = (int64_t) src1_dd[i10*s10 + i11*s11 + i12*s12] * nq + j;
+        const float   dv    = d[ibyte / (QK2_0 / 4)];
+        const int     q     = qs[ibyte];
+
+        float * y = dst_dd + i10*s1 + i11*s2 + i12*s3 + 4*j;
+        y[0] = dv * ((q >> 0 & 3) - 1);
+        y[1] = dv * ((q >> 2 & 3) - 1);
+        y[2] = dv * ((q >> 4 & 3) - 1);
+        y[3] = dv * ((q >> 6 & 3) - 1);
+    });
+}
+
 // K-quants in reorder layout: one work-group dequantizes one QK_K block of one row
 template <int dims, int nthreads, int nlocal, typename F>
 static void get_rows_sycl_reorder_k(const ggml_tensor *src0, const ggml_tensor *src1,
@@ -538,6 +579,10 @@ void ggml_sycl_op_get_rows(ggml_backend_sycl_context & ctx, ggml_tensor * dst) {
             src1_i32, (float *)dst->data, ctx.stream());
             break;
         case GGML_TYPE_Q2_0:
+            if (src0_reordered) {
+                get_rows_sycl_reorder_q2_0(dst->src[0], dst->src[1], dst, src1_i32, (float *) dst->data, ctx.stream());
+                break;
+            }
             get_rows_sycl<QK2_0, QR2_0, dequantize_q2_0>(ctx, dst->src[0], dst->src[1], dst, (const float *)dst->src[0]->data,
             src1_i32, (float *)dst->data, ctx.stream());
             break;
