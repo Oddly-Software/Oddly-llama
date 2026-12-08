@@ -1,6 +1,7 @@
 #!/bin/bash
 # Start llama-server for one local model with its recommended settings (6 Dec 2026).
 # Usage: bash research-handover/scripts/serve.sh <model> [extra llama-server options]
+# HELPER=0 starts Mellum and Gemma 4 12B without their MTP helper (--spec-type adds to the list, so it cannot be undone by an option).
 # Chat page: http://127.0.0.1:8080. Run with plain bash (oneAPI setvars.sh aborts under set -u).
 # MEASURED = settings measured and accepted on the B580. ESTIMATE = context worked out from the file's
 # layout, not yet measured; if it does not fit, use the Q8_0 memory line or a smaller -c.
@@ -24,8 +25,9 @@ mellum)   # MEASURED, v0.5.4/v0.5.5 owner decisions: 64K, F16 memory (128K fits 
   ARGS=(-m $M/bartowski-Mellum/Mellum2.1-12B-A2.5B-Instruct-Q5_K_S.gguf -c 65536 -ub 1024
         -md $M/JetBrains/mtp-Mellum2.1-12B-A2.5B-Instruct-Q8_0.gguf -ngld 99 --spec-type draft-mtp --spec-draft-n-max 2
         --temp 0.6 --top-p 0.95 --top-k 20) ;;
-gemma12)  # ESTIMATE, 64K at F16 memory
+gemma12)  # ESTIMATE, 64K at F16 memory; 8 Dec 2026 (U4, owner decision): MTP helper drafting 3 tokens, about 2x answer speed
   ARGS=(-m $M/Gemma-4-12B-it-qat/gemma-4-12B-it-qat-UD-Q4_K_XL.gguf -c 65536
+        -md $M/Gemma-4-12B-it-qat/mtp-gemma-4-12B-it.gguf -ngld 99 --spec-type draft-mtp --spec-draft-n-max 3
         --mmproj $M/Gemma-4-12B-it-qat/mmproj-F16.gguf --temp 1.0 --top-p 0.95 --top-k 64) ;;
 gemma-e4b) # ESTIMATE, full 128K fits (about 2 GB of memory)
   ARGS=(-m $M/Gemma-4-E4B/gemma-4-E4B-it-UD-Q4_K_XL.gguf -c 131072
@@ -60,6 +62,9 @@ gemma26)  # ESTIMATE, bigger than the card: --fit moves some experts to main mem
         --temp 1.0 --top-p 0.95 --top-k 64) ;;
 *) echo "models: inkling mellum gemma12 gemma-e4b lfm ornith bonsai minicpm5 qwen3-vl qwen38 qwen36 minicpm-v gemma26"; exit 1 ;;
 esac
+if [ "${HELPER:-1}" = 0 ]; then
+  for i in "${!ARGS[@]}"; do [ "${ARGS[i]}" = -md ] && { ARGS=("${ARGS[@]:0:i}" "${ARGS[@]:i+8}"); break; }; done
+fi
 # models that fit on the card get every layer there; --fit decides for the bigger ones
 [[ " ${ARGS[*]} " == *" --fit on "* ]] || ARGS+=(-ngl 99)
 exec env "${ENVS[@]}" "$BIN/llama-server" "${ARGS[@]}" -fa on --jinja --host 127.0.0.1 --port 8080 "$@"

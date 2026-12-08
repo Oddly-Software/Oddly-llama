@@ -179,12 +179,21 @@
       "on",
       "-c",
       "32768",
-      "--jinja"
+      "--jinja",
+      "-md",
+      "/mnt/Data/Projects/Models/Gemma-4-12B-it-qat/mtp-gemma-4-12B-it.gguf",
+      "-ngld",
+      "99",
+      "--spec-type",
+      "draft-mtp",
+      "--spec-draft-n-max",
+      "3"
     ],
     "request": {
       "temperature": 1.0,
       "top_p": 0.95,
       "top_k": 64
-    }
+    },
+    "note": "Owner decision 8 December 2026 (review item U4): runs with its MTP helper (mtp-gemma-4-12B-it.gguf, Q4_0, the same file as mtp-gemma-4-12B-it-Q4_0.gguf) drafting 3 tokens. Nine showcase prompts, eight alternating greedy sessions: 94.3 +/- 0.7 against 44.6 +/- 0.0 tokens/s; Gemma's sampling: 87.5 against 44.6; drafting 4 and 5 is slower (90.8, 84.8). +342 MiB card memory. Accuracy: the card checking 2-5 tokens at once gives mean KL 0.380 against the processor reference (one at a time 0.371, 2 chunks), so no further from it, but 0.237 from the card's own one-at-a-time result (processor 2-4 against 1: 0.018); noted for U5. Logs Testing/logs/u4-gemma12-helper-20261208/."
   }
 }
