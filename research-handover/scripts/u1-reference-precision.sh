@@ -22,6 +22,7 @@ declare -A FILE=(
   [qwen3vl]=$M/Qwen3-VL-8B/Qwen3-VL-8B-Instruct-UD-Q4_K_XL.gguf
   [gemma-e4b]=$M/Gemma-4-E4B/gemma-4-E4B-it-UD-Q4_K_XL.gguf
   [gemma12-qat]=$M/Gemma-4-12B-it-qat/gemma-4-12B-it-qat-UD-Q4_K_XL.gguf
+  [gemma12-ud]=$M/Gemma-4-12b-it-UD/gemma-4-12b-it-UD-Q5_K_XL.gguf
   [lfm]=$M/LFM2.5-24B-A2B/LFM2.5-24B-A2B-UD-Q2_K_XL.gguf
   [minicpm5]=$M/MiniCPM5-15B-A2.5B/MiniCPM5-15B-A2.5B-Q4_K_M.gguf
   [ornith]=$M/Ornith-1.5-9B/Ornith-1.5-9B-Q6_K.gguf

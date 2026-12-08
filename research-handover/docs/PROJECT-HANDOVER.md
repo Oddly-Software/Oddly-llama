@@ -1,5 +1,9 @@
 # Project handover — 4 December 2026 (AWST)
 
+## RESUME HERE - 8 December 2026, 09:50 AWST: review item U2 done, U3 next
+
+Branch `review-u2-first-divergence`. U2 (first differing operation) on Gemma 4 12B, processor builds only, no card work and no engine change: details in `CODE-REVIEW-20261208.md` ("U2 result so far"). No single wrong operation; the spread grows layer by layer and the largest jumps are the attention output projection followed by the post-attention norm, where heavy cancellation makes rounding a large share of the result. The Gemma 4 12B standard file (Q5) shows the same spread (KL 0.152 processor against processor), so it is the model, not the QAT file. New tool `research-handover/scripts/kld-per-token.py` (per-token KL between two saved base files); `u1-reference-precision.sh` gained the `gemma12-ud` entry. Owner decisions, 8 December 2026 (about 09:55 AWST): skip the higher-precision Gemma 4 12B download for now; judge each model's card accuracy against its own processor-to-processor spread (rule added to `VALIDATION.md`). U3 (out-of-resources crash on Qwen 3.8 27B, Ternary Bonsai 27B and Gemma 4 12B UD) is next, in a fresh session. The research site does not yet show U1 or U2; add both in the next site catch-up.
+
 ## RESUME HERE - 8 December 2026, 08:55 AWST: review item U1 done, U2 next
 
 Owner decision, 8 December 2026 (about 07:40 AWST): work through `CODE-REVIEW-20261208.md` in its revised order (U1, U2 with U3, U4, U5, U6, U7) with a handover after each item. Branch `review-u1-reference-precision`.
