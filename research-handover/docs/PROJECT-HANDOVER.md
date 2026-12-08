@@ -1,5 +1,13 @@
 # Project handover — 4 December 2026 (AWST)
 
+## RESUME HERE - 8 December 2026, 08:55 AWST: review item U1 done, U2 next
+
+Owner decision, 8 December 2026 (about 07:40 AWST): work through `CODE-REVIEW-20261208.md` in its revised order (U1, U2 with U3, U4, U5, U6, U7) with a handover after each item. Branch `review-u1-reference-precision`.
+
+U1 (is the processor reference part of the accuracy gap?): answered, details in `CODE-REVIEW-20261208.md` ("U1 result") and two cautions in `VALIDATION.md`. Two new CPU-only builds (not SYCL, not used for anything else): `build-cpu-gcc-20261208` (gcc 14.2) and `build-cpu-icx-precise-20261208` (icx, `-fp-model=precise` everywhere). Findings: (1) two correct processor builds of the same code disagree on the new models as much as the card does (batched KL 0.004-0.013, Gemma 4 12B 0.198); each build repeats itself exactly; exact maths does not remove it. (2) The printed PPL ratio is biased on Gemma's vocabulary (+3.7% even processor against processor); Gemma 4 E4B's card perplexity is actually within 0.14%. (3) So Gemma 4 E4B, Qwen3-VL, LFM2.5 and MiniCPM5 are not shown to have a card fault; Ornith is about twice its spread; Gemma 4 12B is unstable on the processor too. Nothing in the engine was changed.
+
+Next (U2): `llama-eval-callback` dumps from the gcc and the icx processor builds on Gemma 4 12B QAT, `research-handover/scripts/tensor-compare.py` to find the first operation where they part, then the same against the card. Candidate from reading: CPU flash attention (one-row path, `ggml-cpu/ops.cpp` about line 9073-9119) rounds Q to F16 before the dot product with an F16 K cache (the value sum itself is F32). U3 (out-of-resources crash) follows with U2.
+
 ## RESUME HERE - 8 December 2026, 06:20 AWST: every model that fits the card is tested
 
 Owner decisions, 8 December 2026 (about 03:15 AWST): (1) test the models that fit the card; the five split models stay on hold until the 02:00 fault is understood; (2) admin access is fine. Admin commands still need a password, so the owner ran the new one-time setup `research-handover/scripts/install-devcoredump-capture.sh` (udev rule `/etc/udev/rules.d/90-xe-devcoredump.rules`, saver `/usr/local/sbin/xe-devcoredump-save`): every xe crash report is now copied to `/var/crash/xe/` (root-owned, readable by the owner's group). Crash reports were already enabled (`/sys/class/devcoredump/disabled` = 0); they were lost only because the driver deletes them after about five minutes.
