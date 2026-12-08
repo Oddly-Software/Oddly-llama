@@ -18,6 +18,25 @@
     },
     "note": "reasoning_effort 0.1 (template level \"minimal\"; template default 0.9), owner decision 3 December 2026"
   },
+  "caveling-2-mini": {
+    "name": "Caveling 2 Mini GSQ-RCO IQ2_S (Inkling 2 Mini with retrained attention)",
+    "path": "/mnt/Data/Projects/Models/Caveling/Caveling-2-Mini-GSQ-RCO-IQ2_S.gguf",
+    "server_args": [
+      "-ngl",
+      "99",
+      "-fa",
+      "on",
+      "-c",
+      "32768",
+      "--jinja"
+    ],
+    "request": {
+      "chat_template_kwargs": {
+        "reasoning_effort": 0.1
+      }
+    },
+    "note": "Replaces Inkling for everyday use, owner decision 9 December 2026 (MODEL-CANDIDATES.md); reasoning_effort 0.1 as Inkling"
+  },
   "mellum-2.1": {
     "name": "Mellum 2.1 12B-A2.5B Instruct Q5_K_S (bartowski)",
     "path": "/mnt/Data/Projects/Models/bartowski-Mellum/Mellum2.1-12B-A2.5B-Instruct-Q5_K_S.gguf",
