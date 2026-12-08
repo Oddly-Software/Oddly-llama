@@ -22,6 +22,11 @@ def speed(rows):
     return n / ms * 1000 if ms else 0.0
 
 
+def full(r):
+    # thinking models (Gemma 4) can spend every answer token on the reasoning text, leaving text empty
+    return (r.get('reasoning') or '') + r['text']
+
+
 def prefix_share(a, b):
     n = next((i for i, (x, y) in enumerate(zip(a, b)) if x != y), min(len(a), len(b)))
     return 1.0 if a == b else n / max(len(a), len(b), 1)
@@ -30,7 +35,7 @@ def prefix_share(a, b):
 def main():
     root = Path(sys.argv[1])
     ref = load(root / (sys.argv[2] if len(sys.argv) > 2 else 'screen-off'))
-    reftext = {r['id']: r['text'] for r in ref['results']} if ref else {}
+    reftext = {r['id']: full(r) for r in ref['results']} if ref else {}
     groups = {}
     print(f"{'session':22} {'tok/s':>7} {'long':>7} {'accept':>7} {'card MiB':>9} {'same':>5} {'prefix':>7}")
     for d in sorted(p for p in root.iterdir() if p.is_dir() and p.name != 'interrupted-attempts'):
@@ -44,7 +49,7 @@ def main():
         da = sum(r['draft_n_accepted'] or 0 for r in run['results'])
         same, shares = '', ''
         if reftext and run['sampling'].get('temperature') == 0:
-            pairs = [(r['text'], reftext[r['id']]) for r in short if r['id'] in reftext]
+            pairs = [(full(r), reftext[r['id']]) for r in short if r['id'] in reftext]
             same = f"{sum(a == b for a, b in pairs)}/{len(pairs)}"
             shares = f"{statistics.mean(prefix_share(a, b) for a, b in pairs):.2f}"
         s = speed(short)
