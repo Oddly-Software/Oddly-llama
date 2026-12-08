@@ -15,7 +15,11 @@ F16ENV=(GGML_SYCL_DYNAMIC_PRECISION=F16 GGML_SYCL_DYNAMIC_REQUIRED_PRECISION=F16
 m=$1; shift
 ENVS=(); ARGS=()
 case $m in
-inkling)  # MEASURED, release profile, owner settings 3 Dec 2026
+inkling)  # MEASURED, release profile, owner settings 3 Dec 2026; 9 Dec 2026 (owner decision): Caveling 2 Mini, Inkling
+          # with retrained attention, thinks about a third less and answers about a quarter sooner, same accuracy and speed
+  ARGS=(-m $M/Caveling/Caveling-2-Mini-GSQ-RCO-IQ2_S.gguf -c 32768
+        --chat-template-kwargs '{"reasoning_effort":0.1}') ;;
+inkling-orig)  # MEASURED, the original Inkling file used until 9 Dec 2026
   ARGS=(-m $M/Inkling/Inkling-2-Mini-UD-Q2_K_XL.gguf -c 32768
         --chat-template-kwargs '{"reasoning_effort":0.1}') ;;
 mellum)   # MEASURED, v0.5.4/v0.5.5 owner decisions: 64K, F16 memory (128K fits at 10.2 GB peak), 1,024-token micro-batches;
@@ -61,7 +65,7 @@ minicpm-v) # ESTIMATE, bigger than the card, as qwen36; 32K F16 with the image p
 gemma26)  # ESTIMATE, bigger than the card: --fit moves some experts to main memory; 32K F16
   ARGS=(-m $M/Gemma4-26B-A4B/gemma-4-26B-A4B-it-UD-Q3_K_XL.gguf -c 32768 --fit on
         --temp 1.0 --top-p 0.95 --top-k 64) ;;
-*) echo "models: inkling mellum gemma12 gemma-e4b lfm ornith bonsai minicpm5 qwen3-vl qwen38 qwen36 minicpm-v gemma26"; exit 1 ;;
+*) echo "models: inkling inkling-orig mellum gemma12 gemma-e4b lfm ornith bonsai minicpm5 qwen3-vl qwen38 qwen36 minicpm-v gemma26"; exit 1 ;;
 esac
 if [ "${HELPER:-1}" = 0 ]; then
   for i in "${!ARGS[@]}"; do [ "${ARGS[i]}" = -md ] && { ARGS=("${ARGS[@]:0:i}" "${ARGS[@]:i+8}"); break; }; done

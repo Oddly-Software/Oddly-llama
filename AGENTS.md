@@ -12,6 +12,7 @@ This repository is Oddly Llama, Oddly Software's research copy of llama.cpp, tun
 
 - The owner directs the project and is not a programmer. Explain results in plain Australian English: what changed, what it means in practice, what was not tested.
 - Ask decisions as rounds of selectable questions, in plain words, with a recommendation.
+- "Flavour text" (owner's name for this rule, 8 December 2026): write-ups keep the checks and surprises found along the way: what was found, then what it means or could have broken. Usually one sentence, up to a short paragraph of 5 sentences when needed to make it clear to someone who is not a programmer or AI specialist. Owner's example, 8 December 2026: "The Inkling file puts some expert layers in NVFP4 and Caveling uses IQ4_NL and IQ1_M, so I need to check the card supports those for expert layers or parts will fall back to the CPU." Technical names are fine when the same note says why they matter.
 - The owner's latest instruction overrides anything here. Record each decision with its date in the handover and the relevant record.
 
 ## Priorities
