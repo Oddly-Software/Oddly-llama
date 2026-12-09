@@ -63,6 +63,21 @@ Owner decision, 9 December 2026 (after the loop check): **Caveling replaces Inkl
 - Not a candidate: `caveman-so/trim-1` is a LightGBM context-compression helper for coding agents, not a model for this engine.
 - Sources: https://huggingface.co/caveman-so/caveling-2-mini, https://huggingface.co/caveman-so/caveling-2-mini-GSQ-RCO-GGUF
 
+### Ling 3.0 tiny (inclusionAI), tested 9 December 2026
+
+Suggested by a friend; owner asked for the full set of checks on bartowski's Q6_K (`inclusionAI/Ling-3.0-tiny/Ling-3.0-tiny-Q6_K.gguf`, 6.4 GiB, sha256 matches the published file). Small expert model: 7.9B parts, 1.3B used per word, a new mix of linear and normal attention (`bailingmoe3`), thinking on by default. Our own conversion was considered and dropped: it would repeat bartowski's work with no gain.
+
+**Result (16:23-18:22 AWST; script `research-handover/scripts/ling-tiny-20261209.sh`; logs `Testing/logs/ling-tiny-20261209/`; build `build-b580-sync-20261209`, release profile; kernel monitor `Testing/logs/sync-20261206-kernel-monitor.log`, no reset or card error line; every step exit 0).**
+
+- Card checks: `test-backend-ops` for GATED_DELTA_NET, SSM_CONV, MUL_MAT_ID, MUL_MAT and GET_ROWS all pass on SYCL0. Everything runs on the card, 2 graph splits, so nothing falls back to the processor.
+- Accuracy against a processor-only run of the same file: batched mean KL 0.0037 and 0.0041 (two runs), same top word 98.4% and 98.3%; one word at a time 0.0041, 98.3%. About Caveling's figures (0.0030 / 0.0041), inside the `VALIDATION.md` limits.
+- Speed (llama-bench, four alternating sessions): writing 66-68 words/s at both precisions, about 4x Caveling's 17. Prompt reading 1,350-1,370 words/s at F32 (release profile) and 3,000-3,200 at F16: the F16 setting reads prompts 2.3x faster. Found the F16 gain, so the F16 accuracy matters before it is used: not measured yet.
+- Long conversations (F16 / Q8_0 memory): the full 128K fits, card peak 8.3 / 7.9 GB. Writing slows with length: 68 at the start, 63 at 32K, 45 at 64K, 28 at 128K (F16 memory; Q8_0 is 5-10% slower and saves only 0.2-0.4 GB, so F16 memory suits this model). Prompt reading falls from 1,365 to 306 at 32K and 90 at 128K.
+- Showcase, nine prompts, maker's sampling (temperature 1.0, top_p 0.95, top_k 20), 28,000-word limit, 32K window: 3 finished (fireworks, navier-stokes, pelican), 6 ran out of room, mostly still thinking. Screenshots after 8 seconds: pelican on a bicycle good; snake reaches its start screen; corvette, fireworks and lighthouse show only their control panels with an empty scene; glowing-tide and navier-stokes show a black screen; falling-sand and spinning-balls produced no page. Not the same method as Caveling's showcase (greedy, 8,192 limit, 6 of 9 finished pages), so only a rough comparison.
+- Quick set (11 coding tasks, 6,144-word limit): 4 of 11 solved, all four easy tasks; all seven medium and hard tasks ran out of room before an answer. No desktop model has a quick-set score yet, so nothing to compare with.
+
+Reading: fast and accurate on the card, but the answers are weak; it thinks at length and often runs out of room before finishing, and most of its pages do not work. Not a replacement for Caveling 2 Mini. Possible use: quick, short tasks where speed matters, with thinking turned down (`enable_thinking` off per request), which was not tested. Entry `ling-3.0-tiny` added to `benches/oddly-bench/models.json`.
+
 ## Recommended settings
 
 All commands assume `source research-handover/runtime-env.sh` first and start from:
