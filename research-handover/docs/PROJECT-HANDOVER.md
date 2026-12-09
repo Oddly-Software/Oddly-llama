@@ -1,6 +1,8 @@
 # Project handover — 4 December 2026 (AWST)
 
-## RESUME HERE - 9 December 2026, morning AWST: fourth upstream update checked, waiting for owner acceptance
+## RESUME HERE - 9 December 2026, morning AWST: fourth upstream update accepted, rewrite comparison next
+
+Owner decision, 9 December 2026: the fourth upstream update is accepted, merged into `main` and pushed; `runtime-env.sh` now points at `build-b580-sync-20261209`. The research site devlog does not have this update yet (add it in the next site catch-up). Next: the head-to-head of upstream's XMX rewrite against our routes on Inkling (comparison build below).
 
 Check results, 9 December 2026 (08:00-08:43 AWST, `Testing/logs/sync-20261209/summary.txt`, kernel monitor `Testing/logs/sync-20261206-kernel-monitor.log`, no card error line): backend tests all pass (MUL_MAT 2,725, MUL_MAT_ID 1,615 including upstream's new weight-scale cases, which ran against our weight-scale code, FLASH_ATTN_EXT 4,552 and 4,586, GET_ROWS 239, SCALE 6, TOP_K_MASK 38); Inkling 2 graph splits on both builds, every attention operation on the card; Inkling batched KL 0.0040 (top 98.94%), decode KL 0.0074 (identical to 7 December, top 98.63%); speed against `build-b580-u3`, eight alternating sessions: PP512 135.7 against 133.4 (+1.7%), TG128 16.7 against 16.9 (-1.5%), TG256 17.1 against 16.9 (+1.3%), all inside the noise. Flavour note: both builds measured about 5% below the 7 December figures (PP512 about 140, TG128 about 17.9), and equally so, so it is not this update; the desktop had Discord, a music player and btop running, which is the likely cause, not checked further.
 
