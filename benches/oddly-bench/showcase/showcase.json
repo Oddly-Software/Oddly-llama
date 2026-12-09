@@ -36,14 +36,14 @@
       "id": "glowing-tide",
       "title": "The Glowing Tide beach",
       "deliver": "html",
-      "credit": "Unbiased Bob showcase prompt",
+      "credit": "Unbiased Bob showcase prompt, rewritten to load no outside code on 9 December 2026 (earlier runs used the original, which allowed Three.js from a CDN)",
       "source": "https://unbiasedbob.com/showcase/biowaves-prompt.txt"
     },
     {
       "id": "corvette",
       "title": "1984 Corvette showroom kiosk",
       "deliver": "html",
-      "credit": "Unbiased Bob showcase prompt",
+      "credit": "Unbiased Bob showcase prompt, rewritten to load no outside code on 9 December 2026 (earlier runs used the original, which allowed Three.js from a CDN)",
       "source": "https://unbiasedbob.com/showcase/corvette-prompt.txt"
     },
     {
