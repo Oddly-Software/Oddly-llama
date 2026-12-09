@@ -29,33 +29,28 @@ Most llama.cpp performance work targets NVIDIA cards. The Intel Arc B580 is an a
 
 Results on other Arc cards or other systems have not been tested.
 
-## Results: Inkling 2 Mini (v0.4.5)
+## Results: every model tested on the B580
 
-Model file: `Inkling-2-Mini-UD-Q2_K_XL.gguf` (9.1 GB), a mixture-of-experts model.
+Speeds are tokens per second (a token is about three quarters of a word): **reading** is a 512-token prompt (PP512), **writing** is a 128-token answer (TG128). **Longest tested** is the longest conversation measured fully on the card, with its peak graphics memory (the card has 12 GiB). **Accuracy** is how often the card picks the same next word as a processor-only run of the same file (our limit: at least 98%, with the other limits in [VALIDATION.md](research-handover/docs/VALIDATION.md)).
 
-| Measure | Before | After | Change | What it means |
-|---|---:|---:|---:|---|
-| Reading a prompt (PP512) | 105.5 tokens/s | 140.5 tokens/s | +33% | How quickly the model takes in what you type or paste |
-| Writing a reply (TG128) | 13.2 tokens/s | 16.2 tokens/s | +22% | How quickly a short answer appears |
-| Writing a longer reply (TG256) | 12.9 tokens/s | 16.1 tokens/s | +26% | The same, for a longer answer |
-| Longest conversation that runs | 8,192 tokens | 65,536 tokens | 8x | How much text the model can hold in mind at once (peak 11,984 MiB of graphics memory) |
-| Accuracy against a processor-only reference | - | Passes | - | Picks the same next word 98.6% of the time; all agreed limits met |
-| Stability | - | 60 minutes | - | One-hour continuous test, no graphics driver reset |
+| Model | File (size) | Status | Reading | Writing | Longest tested | Accuracy | Notes |
+|---|---|---|---:|---:|---|---:|---|
+| Inkling 2 Mini | UD-Q2_K_XL (9.1 GB) | **Optimised** (v0.4.5) | 140.5 | 16.2 | 64K (11.7 GiB) | 98.6% | Up from 105.5 / 13.2 and 8K before our work. One-hour stability test passed |
+| Caveling 2 Mini | GSQ-RCO IQ2_S (9.3 GB) | **Everyday chat** | 137.0 | 17.2 | 32K (9.8 GiB) | 98.2% | Inkling with retrained attention: same code and speed, thinks about a third less |
+| Mellum 2.1 12B-A2.5B | bartowski Q5_K_S (9.0 GB) | **Optimised** (v0.5) | about 2,400 | about 90 | 64K (10.8 GiB) | 99.2-99.4% | Coding model. Up from 1,370 / 86. Its draft model makes coding answers 20-35% faster |
+| Gemma 4 12B | QAT Q4_0 (6.7 GB) | First look | 451 | 47.5 | 128K (10.1 GiB) | 85.3% | Outside the accuracy limits (review item U2, open). About 95 writing with its draft model |
+| Gemma 4 12B | UD-Q5_K_XL (8.6 GB) | First look | 511 | 39.7 | 64K (10.7 GiB) | 92.2% | Outside the accuracy limits, as above |
+| Gemma 4 E4B | UD-Q4_K_XL | First look | 2,198 | 65.8 | 128K (6.4 GiB) | 97.6% | |
+| LFM2.5 24B-A2B | UD-Q2_K_XL | First look | 964 | 80.1 | 130K (10.8 GiB) | 96.7% | |
+| MiniCPM5 15B-A2.5B | Q4_K_M | First look | 871 | 74.9 | 64K (10.1 GiB, Q8_0 memory) | 96.7% | |
+| Ornith 1.5 9B | Q6_K (7.6 GB) | First look | 790 | 53.7 | 128K (9.6 GiB, Q8_0 memory) | 97.6% | |
+| Qwen3-VL 8B | UD-Q4_K_XL | First look | 817 | 67.6 | 64K (10.3 GiB, Q8_0 memory) | 97.3% | |
+| Qwen 3.8 27B | UD-Q2_K_XL (10.0 GB) | First look | 204 | 15.2 | 32K (11.2 GiB, Q8_0 memory) | 98.0% | |
+| Ternary Bonsai 2.5 27B | Q2_0 | First look | 230 | 35.0 | 64K (10.5 GiB, Q8_0 memory) | 99.8% | Writing was 10.4 until our Q2_0 fix (review item U6) |
+| Ling 3.0 tiny | bartowski Q6_K (6.8 GB) | Tried, not adopted | 1,365 | 67 | 128K (8.1 GiB) | 98.3% | Reads 3,200 at F16 precision. Fast, but finished only 3 of 9 showcase pages |
+| Gemma 4 26B-A4B | UD-Q3_K_XL (12.9 GB) | Not working yet | - | - | - | - | Larger than the card; the card's engine reset while loading the split, so testing stopped |
 
-"Before" is the same build with the new attention path switched off. Speeds are the average of eight alternating on/off sessions; every "after" session was faster than every "before" session. A token is roughly three quarters of a word. Full figures and their limits are in the [release record](research-handover/docs/RELEASE-CANDIDATE.md).
-
-## Results: Mellum 2.1 12B-A2.5B (v0.5)
-
-Model file: bartowski's `Mellum2.1-12B-A2.5B-Instruct-Q5_K_S.gguf` (9.0 GB), JetBrains' coding model, a mixture-of-experts model, with its own small draft model (MTP) that guesses a few words ahead.
-
-| Measure | First baseline | Now | What it means |
-|---|---:|---:|---|
-| Reading a prompt (PP512) | 1,370 tokens/s | about 2,400 tokens/s (+77%) | Faster maths precision (F16, checked for accuracy) and a grouped route for its expert weights |
-| Writing an answer | 86 tokens/s | about 90 tokens/s on the showcase answers; the draft makes coding answers 20-35% faster | The draft model guesses ahead and the main model checks several words at once |
-| Conversation length | - | 64K tokens | 11.1 GB peak at 64K; 128K fitted with the first test file |
-| Accuracy | - | Passes | Within the same limits as Inkling; this file picks the near-full-quality top word 97.3% of the time |
-
-Full figures are in [MODEL-SUPPORT-MATRIX.md](research-handover/docs/MODEL-SUPPORT-MATRIX.md).
+"First look" figures come from the overnight test of 8-9 December 2026, before the code review fixes, so they are starting points rather than finished results. Qwen 4 35B-A3B, Qwen 3.6 35B-A3B and MiniCPM-V 4.7 35B-A3B are on hold. They are larger than the card and would need to share it with main memory. Full figures: [RELEASE-CANDIDATE.md](research-handover/docs/RELEASE-CANDIDATE.md) (Inkling), [MODEL-SUPPORT-MATRIX.md](research-handover/docs/MODEL-SUPPORT-MATRIX.md) (Mellum and the targets) and [MODEL-CANDIDATES.md](research-handover/docs/MODEL-CANDIDATES.md) (Caveling, Ling and other candidates).
 
 ## Since the releases
 
