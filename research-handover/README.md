@@ -4,7 +4,7 @@ Everything Oddly Software has added to llama.cpp, apart from the source code its
 
 ## Current state
 
-Inkling 2 Mini is optimised: the owner accepted release v0.4.5 on 3 December 2026. Two upstream updates are merged. Mellum 2.1 (v0.5) is in progress: steps v0.5.1-v0.5.5 and the MTP draft test are done (Mellum now runs with its draft, +20-35% answer speed); v0.5.6, a higher-quality file comparison, is next. The model targets and their order are in [MODEL-SUPPORT-MATRIX.md](docs/MODEL-SUPPORT-MATRIX.md). For the exact point to resume from, read the "RESUME HERE" section of [PROJECT-HANDOVER.md](docs/PROJECT-HANDOVER.md).
+Two models are optimised: Inkling 2 Mini (release v0.4.5, accepted 3 December 2026) and Mellum 2.1 12B-A2.5B (v0.5, accepted 7 December 2026). Since 9 December 2026 everyday chat runs Caveling 2 Mini, a retrained Inkling that thinks less, on the same code and settings. The code review fixes of 8 December 2026 (U1-U7) are in the release profile, every other model on hand has a first measured look, and four llama.cpp updates are merged (now at `4e79b86`). Paused next step: comparing llama.cpp's XMX rewrite with our own routes on Inkling, at F16 and TF32 precision. The model targets and their order are in [MODEL-SUPPORT-MATRIX.md](docs/MODEL-SUPPORT-MATRIX.md); other models tried are in [MODEL-CANDIDATES.md](docs/MODEL-CANDIDATES.md). For the exact point to resume from, read the "RESUME HERE" section of [PROJECT-HANDOVER.md](docs/PROJECT-HANDOVER.md).
 
 ## Read in this order
 
@@ -19,11 +19,15 @@ Inkling 2 Mini is optimised: the owner accepted release v0.4.5 on 3 December 202
 
 | Path | Contents |
 |---|---|
+| `docs/MODEL-CANDIDATES.md` | Models considered and tried beyond the targets, with results (Caveling 2 Mini, Ling 3.0 tiny, ...) |
+| `docs/CODE-REVIEW-20261208.md` | The 8 December 2026 code review and the results of its items U1-U7 |
+| `docs/FLAVOUR-NOTES.md` | Checks and surprises found along the way |
 | `docs/INKLING-ACCEPTANCE.md` | The Inkling completion checklist and acceptance policy |
 | `docs/Q2-GROUPED-GEMM.md`, `docs/MXFP4-GROUPED-GEMM.md` | Research notes on two closed experiments |
 | `docs/PUBLISHING.md` | How the research site is updated and checked |
 | `docs/latest-benchmarks.csv`, `docs/archive-inventory.tsv` | Benchmark rows and the index of evidence archives |
-| `runtime-env.sh` | The run profile: source it in Bash to set oneAPI, the build folder, the model and the accepted switches |
+| `runtime-env.sh` | The run profile: source it in Bash to set oneAPI, the build folder (set `BIN` first to use your own), the model and the accepted switches |
+| `scripts/serve.sh` | Starts `llama-server` for one model with its tested settings (`serve.sh mellum`, `serve.sh inkling`, ...); set `MODELS_DIR` for your own models folder |
 | `scripts/` | Test campaigns, samplers and site update scripts, named by milestone |
 | `oddly-llama-site-v3/` | The research site: home, benchmarks, showcase, report and devlog. Open `index.html` in a browser |
 | `SKILL.md`, `references/` | The site publisher workflow and its reference material, plus older site and result archives |

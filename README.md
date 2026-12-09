@@ -10,9 +10,9 @@ Oddly Llama is Oddly Software's research copy of llama.cpp. We tune its Intel gr
 
 | | |
 |---|---|
-| **Status** | Inkling 2 Mini optimised (v0.4.5, accepted 3 December 2026); Mellum 2.1 12B-A2.5B optimised (v0.5, accepted 7 December 2026) |
-| **Now** | Comparison with the Strata engine on the B580, then ideas from the research review |
-| **Based on** | llama.cpp commit [`786da85`](https://github.com/ggml-org/llama.cpp/commit/786da85942d22520a5384a7a8f447422a6b4994e) (28 November 2026). See [Staying current with llama.cpp](#staying-current-with-llamacpp) |
+| **Status** | Inkling 2 Mini optimised (v0.4.5, accepted 3 December 2026); Mellum 2.1 12B-A2.5B optimised (v0.5, accepted 7 December 2026). Everyday chat runs Caveling 2 Mini, a retrained Inkling that thinks less (since 9 December 2026) |
+| **Now** | Paused: comparing llama.cpp's new rewrite of the card's fast maths (XMX) with our own routes, on Inkling |
+| **Based on** | llama.cpp commit [`4e79b86`](https://github.com/ggml-org/llama.cpp/commit/4e79b86168a054ee3ad936cb805eda25bd72cb5b) (8 December 2026), our fourth update. See [Staying current with llama.cpp](#staying-current-with-llamacpp) |
 
 ## Why this exists
 
@@ -44,7 +44,27 @@ Model file: `Inkling-2-Mini-UD-Q2_K_XL.gguf` (9.1 GB), a mixture-of-experts mode
 
 "Before" is the same build with the new attention path switched off. Speeds are the average of eight alternating on/off sessions; every "after" session was faster than every "before" session. A token is roughly three quarters of a word. Full figures and their limits are in the [release record](research-handover/docs/RELEASE-CANDIDATE.md).
 
-### What made the difference
+## Results: Mellum 2.1 12B-A2.5B (v0.5)
+
+Model file: bartowski's `Mellum2.1-12B-A2.5B-Instruct-Q5_K_S.gguf` (9.0 GB), JetBrains' coding model, a mixture-of-experts model, with its own small draft model (MTP) that guesses a few words ahead.
+
+| Measure | First baseline | Now | What it means |
+|---|---:|---:|---|
+| Reading a prompt (PP512) | 1,370 tokens/s | about 2,400 tokens/s (+77%) | Faster maths precision (F16, checked for accuracy) and a grouped route for its expert weights |
+| Writing an answer | 86 tokens/s | about 90 tokens/s on the showcase answers; the draft makes coding answers 20-35% faster | The draft model guesses ahead and the main model checks several words at once |
+| Conversation length | - | 64K tokens | 11.1 GB peak at 64K; 128K fitted with the first test file |
+| Accuracy | - | Passes | Within the same limits as Inkling; this file picks the near-full-quality top word 97.3% of the time |
+
+Full figures are in [MODEL-SUPPORT-MATRIX.md](research-handover/docs/MODEL-SUPPORT-MATRIX.md).
+
+## Since the releases
+
+- **Code review fixes (8 December 2026), now in the release profile:** the same question now gives the same answer every time (oneDNN set to add in a fixed order); a memory spike when scoring long texts is gone (big matrices are handled in slices); Ternary Bonsai writes 3.6 times faster (its 2-bit weights are rearranged for the card); and with Q8_0 chat memory the card's attention step runs about twice as fast, so the smaller memory format no longer costs speed. Details: [CODE-REVIEW-20261208.md](research-handover/docs/CODE-REVIEW-20261208.md).
+- **Every other model on hand was tried** (overnight, 8-9 December 2026), including ones larger than the card, so each has a measured starting point and settings in `serve.sh`.
+- **New models checked:** Caveling 2 Mini (adopted for everyday use) and Ling 3.0 tiny (fast, but its answers were too weak). See [MODEL-CANDIDATES.md](research-handover/docs/MODEL-CANDIDATES.md).
+- **Four llama.cpp updates brought in**, each re-checked on the optimised models.
+
+### What made the difference for Inkling
 
 - **Attention moved to the graphics card.** Inkling uses a position bias that the SYCL backend did not support, so all 336 attention steps in each run fell back to the processor, copying memory back and forth for every layer. We added that support to SYCL flash attention, for both reading and writing.
 - **The expert router stays on the card.** A small scaling step that forced data back to the processor now runs on the card. This also speeds up the default path, with the new attention switch off.
@@ -61,20 +81,20 @@ Build:
 
 ```sh
 source /opt/intel/oneapi/setvars.sh
-cmake -B build-b580-v04 -DGGML_SYCL=ON -DGGML_SYCL_TARGET=INTEL \
+cmake -B build -DGGML_SYCL=ON -DGGML_SYCL_TARGET=INTEL \
   -DCMAKE_C_COMPILER=icx -DCMAKE_CXX_COMPILER=icpx -DCMAKE_BUILD_TYPE=Release
-cmake --build build-b580-v04 --config Release -j
+cmake --build build --config Release -j
 ```
 
-Run the Inkling release profile as a chat server, then open http://127.0.0.1:8080 in a browser:
+Start a model with its tested settings, then open http://127.0.0.1:8080 in a browser:
 
 ```sh
-source research-handover/runtime-env.sh
-MODEL=/path/to/Inkling-2-Mini-UD-Q2_K_XL.gguf
-"$BIN/llama-server" -m "$MODEL" -ngl 99 -fa on -c 32768 --jinja
+export BIN=$PWD/build/bin                  # your build folder
+export MODELS_DIR=/path/to/your/models     # laid out as <maker>/<model>/, see serve.sh for the file names
+bash research-handover/scripts/serve.sh mellum
 ```
 
-The profile in [runtime-env.sh](research-handover/runtime-env.sh) sets the accepted switches and the build folder. Context up to 65,536 tokens fits; at that size there is little memory to spare while the desktop is running. The release was measured with benchmark and accuracy tools; a long chat-server session has not been tested yet.
+[serve.sh](research-handover/scripts/serve.sh) knows every model we have tested: `inkling` (starts Caveling 2 Mini), `inkling-orig`, `mellum`, `gemma12`, `gemma-e4b`, `gemma26`, `lfm`, `ornith`, `bonsai`, `minicpm5`, `minicpm-v`, `qwen3-vl`, `qwen36` and `qwen38`. Each line in it says whether its settings were measured or are still an estimate. It loads [runtime-env.sh](research-handover/runtime-env.sh), the release profile with every accepted switch; source that file yourself to run any other llama.cpp tool with the same settings. The server also answers apps through an OpenAI-compatible API at http://127.0.0.1:8080/v1.
 
 ## Model targets
 
@@ -82,13 +102,13 @@ Each differently shaped model is its own goal: full, fast and accurate support o
 
 | Order | Model | Shape | Files | Status |
 |---:|---|---|---|---|
-| 1 | Inkling 2 Mini | Mixture of experts, 128 experts with 8 used per token | Q2_K_XL mix, 9.1 GB | Optimised (v0.1 to v0.4.5) |
+| 1 | Inkling 2 Mini | Mixture of experts, 128 experts with 8 used per token | Q2_K_XL mix, 9.1 GB; everyday use: Caveling 2 Mini IQ2_S, 9.3 GB | Optimised (v0.1 to v0.4.5) |
 | 2 | Mellum 2.1 12B-A2.5B (JetBrains coding model) | Mixture of experts, 64 experts with 8 used, 128k context | bartowski Q5_K_S, 9.0 GB, with its MTP draft | Optimised (v0.5) |
 | 3 | Gemma 4 12B | Standard model: every part used for every token. Image add-on and a speed-up drafter | QAT Q4_0, 6.7 GB; UD Q5_K_XL, 8.6 GB | Not yet optimised |
 | 4 | Gemma 4 26B-A4B | Mixture of experts, 128 experts with 8 used. The current file is larger than the card | UD Q3_K_XL, 12.9 GB; a smaller file that fits fully on the card will be compared | Not yet optimised |
 | 5 | Qwen 3.8 27B | Standard model mixing ordinary attention with state-space layers, built-in drafter | UD Q2_K_XL, 10.0 GB | Not yet optimised |
 
-Details for each target, and the evidence a target needs before it counts as optimised, are in [MODEL-SUPPORT-MATRIX.md](research-handover/docs/MODEL-SUPPORT-MATRIX.md).
+Other models we have tried, and why they were or were not taken further, are in [MODEL-CANDIDATES.md](research-handover/docs/MODEL-CANDIDATES.md). Details for each target, and the evidence a target needs before it counts as optimised, are in [MODEL-SUPPORT-MATRIX.md](research-handover/docs/MODEL-SUPPORT-MATRIX.md).
 
 ## Roadmap
 
@@ -105,6 +125,7 @@ The full history, with every finished and closed experiment, is in [MASTER-ROADM
 - **Correct first, then fast.** A change must pass the backend tests and be shown to actually run on the card before it is timed.
 - **Accuracy against an independent reference.** Model output is compared with a processor-only run: average divergence at most 0.005 when reading and 0.010 when writing, probability difference at most 3%, same top word at least 98% of the time, and perplexity within 1%.
 - **Fair timing.** On and off runs alternate across eight separate sessions, and all of them are reported, including slow ones.
+- **Real answers, not just numbers.** Our own test set, [oddly-bench](benches/oddly-bench/README.md), asks each model we test the same nine showcase prompts (web pages and drawings, checked by eye) and a quick set of coding problems marked automatically.
 - **Watched hardware.** The kernel log, card memory and temperatures are monitored during every run; a graphics driver reset stops the test.
 - **Nothing on by default until accepted.** Each experiment has its own switch, and the processor and other fallback paths are kept working.
 - **Failures stay in the record.** Closed experiments and their reasons are kept, so no one repeats them.
@@ -122,10 +143,11 @@ Problems with llama.cpp in general belong with the original project. Problems wi
 | [research-handover/](research-handover/README.md) | Everything Oddly: records, run profile, test scripts, research site and history |
 | [research-handover/docs/](research-handover/docs/) | Roadmap, handover, validation method, release record, model list, upstream updates |
 | [research-handover/oddly-llama-site-v3/](research-handover/oddly-llama-site-v3/README.md) | The research site: benchmarks, devlog and showcase. Open `index.html` in a browser; it works offline |
+| [benches/oddly-bench/](benches/oddly-bench/README.md) | Our answer-quality tests: the showcase prompts and the quick coding set, plus the list of models and their settings |
 | [ggml/src/ggml-sycl/](ggml/src/ggml-sycl/) | The Intel graphics backend, where most of our code changes are |
 | Everything else | llama.cpp as published, plus small fixes. Its general guides are in [docs/](docs/) |
 
-Raw test logs are kept on the test machine, not in the repository; the records name each log they rely on.
+The repository lives at [git.oddsoul.net](https://git.oddsoul.net/Oddly_Software/Oddly-llama) and is copied to [GitHub](https://github.com/Oddly-Software/Oddly-llama). Raw test logs are kept on the test machine, not in the repository; the records name each log they rely on.
 
 ## Credits and licence
 

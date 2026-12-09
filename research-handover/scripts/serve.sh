@@ -9,7 +9,7 @@ cd "$(dirname "$0")/../.." || exit 1
 source research-handover/runtime-env.sh >/dev/null 2>&1 || exit 1
 # BIN comes from runtime-env.sh (build-b580-sync-20261206 since 7 Dec 2026); before that this launcher
 # silently ran the 3 Dec build, because runtime-env.sh always set BIN before a fallback here could apply.
-M=/mnt/Data/Projects/Models
+M=${MODELS_DIR:-/mnt/Data/Projects/Models}  # set MODELS_DIR to use your own models folder (same <maker>/<model>/ layout)
 Q8=(-ctk q8_0 -ctv q8_0)
 F16ENV=(GGML_SYCL_DYNAMIC_PRECISION=F16 GGML_SYCL_DYNAMIC_REQUIRED_PRECISION=F16)
 m=$1; shift
