@@ -1,0 +1,9 @@
+Build an interactive 3D Rubik's Cube (3x3x3) simulator with a solver, in a single HTML file.
+- Draw the cube in 3D yourself with WebGL or Canvas 2D: 27 cubies with black bodies and the six standard face colours (white opposite yellow, green opposite blue, red opposite orange). Use plain JavaScript with no libraries.
+- Drag on empty space to rotate the view around the cube. Turn layers with the keyboard using standard notation (U D L R F B, Shift for the prime turn), with on-screen buttons for the same twelve moves, and optionally by dragging across a face.
+- Every layer turn animates smoothly; moves queue up and never overlap or tear the cube.
+- A Scramble button applies 25 random moves (no move directly undoes the previous one) and shows the scramble in notation.
+- A Solve button computes a real solution from the current state, using any correct method (for example layer-by-layer, or Kociemba's two-phase algorithm). Show the solution as a move list, then play it back on the cube one move at a time with Play, Pause, Step forward, Step back and a speed slider, highlighting the current move.
+- Show the move count and a "Solved" message when the cube is solved. Pressing Solve on a solved cube says so.
+- Keep a separate logical model of the cube state, and make sure the solver works from that model, not from what is drawn.
+- A Reset button returns to the solved cube.

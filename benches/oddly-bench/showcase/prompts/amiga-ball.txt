@@ -1,0 +1,9 @@
+Recreate the classic 1980s Amiga-style bouncing ball demo in a single HTML file, drawn on a canvas.
+- A light grey background with a magenta (purple) grid on the back wall, and the same grid continuing as a floor that recedes in perspective at the bottom.
+- A large sphere checkered in red and white (about 16 segments around and 8 down), shaded so it reads as a round 3D ball, tilted slightly to one side.
+- The ball spins steadily around its tilted axis, so the checkers visibly roll across its surface.
+- It bounces in a smooth gravity arc off the floor and moves left and right, reversing its spin direction each time it hits a side wall.
+- It casts a soft, dark, semi-transparent shadow on the back wall, offset to one side.
+- Optionally add a short synthesized "boing" thud with Web Audio on each bounce, started by a click, with a small "click for sound" hint.
+- Keep it smooth at 60 frames per second and keep the look crisp and retro, scaled to fit the window.
+- Draw the sphere and its checker pattern yourself in plain JavaScript with no libraries.

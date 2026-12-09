@@ -1,0 +1,10 @@
+Build a dice roller for Dungeons & Dragons and other tabletop games in a single HTML file.
+- Buttons for d4, d6, d8, d10, d12, d20 and d100. Clicking one adds that die to the tray; show how many of each are queued.
+- A text box that also accepts standard dice notation such as 2d6+3, 1d20-1, 4d6kh3 (keep the highest 3) and 2d20kl1 (keep the lowest 1, disadvantage). Show a clear message for notation it cannot read.
+- Quick buttons for Advantage and Disadvantage on a d20, and a modifier field.
+- Rolling shows each die tumbling in a short animation, drawn as its real shape (triangle for d4, square for d6, and so on) with its result on its face, then shows each die's value, which dice were dropped, the modifier and the total.
+- Highlight a natural 20 as a critical hit and a natural 1 as a critical miss.
+- Keep a roll history of the last 20 rolls with the notation, the dice and the total, plus a button to clear it.
+- Use a fair random source (crypto.getRandomValues) with no bias from the modulo operator.
+- Make it look like a polished tabletop tool, and make it usable with a mouse, the keyboard and on a phone-sized screen.
+- Use plain JavaScript with no libraries.

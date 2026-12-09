@@ -1,26 +1,92 @@
 {
   "suffix": {
-    "html": "\n\nDeliver the result as one complete, self-contained HTML file. Reply with the whole file in a single code block.",
-    "svg": "\n\nReply with the complete SVG in a single code block."
+    "html": "\n\nDeliver the result as one complete, self-contained HTML file. Do not load anything from the network: no libraries, CDNs, web fonts, images, audio or other files. All code, styles and art must be inline. Reply with the whole file in a single code block.",
+    "svg": "\n\nDo not link to any outside file, font or image. Reply with the complete SVG in a single code block."
   },
   "prompts": [
-    {"id": "fireworks", "title": "Fireworks and particle simulator", "deliver": "html",
-     "credit": "Unbiased Bob showcase prompt", "source": "https://unbiasedbob.com/showcase/fireworks-prompt.txt"},
-    {"id": "falling-sand", "title": "Falling sand physics", "deliver": "html",
-     "credit": "Unbiased Bob showcase prompt, written by luke", "source": "https://unbiasedbob.com/showcase/luke-sand-physics-prompt.txt"},
-    {"id": "lighthouse", "title": "Pixel-art lighthouse cutaway", "deliver": "html",
-     "credit": "Unbiased Bob showcase prompt, idea by @loktar00", "source": "https://unbiasedbob.com/showcase/lighthouse-prompt.txt"},
-    {"id": "navier-stokes", "title": "Navier-Stokes fluid solver", "deliver": "html",
-     "credit": "Unbiased Bob showcase prompt, idea by @aijoey", "source": "https://unbiasedbob.com/showcase/navier-stokes-prompt.txt"},
-    {"id": "glowing-tide", "title": "The Glowing Tide beach", "deliver": "html",
-     "credit": "Unbiased Bob showcase prompt", "source": "https://unbiasedbob.com/showcase/biowaves-prompt.txt"},
-    {"id": "corvette", "title": "1984 Corvette showroom kiosk", "deliver": "html",
-     "credit": "Unbiased Bob showcase prompt", "source": "https://unbiasedbob.com/showcase/corvette-prompt.txt"},
-    {"id": "pelican-svg", "title": "Pelican riding a bicycle", "deliver": "svg",
-     "credit": "Community test popularised by Simon Willison", "source": "https://simonwillison.net/tags/pelican-riding-a-bicycle/"},
-    {"id": "spinning-balls", "title": "Balls in a spinning heptagon", "deliver": "html",
-     "credit": "Community test, Oddly wording", "source": ""},
-    {"id": "snake", "title": "Snake", "deliver": "html",
-     "credit": "Oddly prompt", "source": ""}
+    {
+      "id": "fireworks",
+      "title": "Fireworks and particle simulator",
+      "deliver": "html",
+      "credit": "Unbiased Bob showcase prompt",
+      "source": "https://unbiasedbob.com/showcase/fireworks-prompt.txt"
+    },
+    {
+      "id": "falling-sand",
+      "title": "Falling sand physics",
+      "deliver": "html",
+      "credit": "Unbiased Bob showcase prompt, written by luke",
+      "source": "https://unbiasedbob.com/showcase/luke-sand-physics-prompt.txt"
+    },
+    {
+      "id": "lighthouse",
+      "title": "Pixel-art lighthouse cutaway",
+      "deliver": "html",
+      "credit": "Unbiased Bob showcase prompt, idea by @loktar00",
+      "source": "https://unbiasedbob.com/showcase/lighthouse-prompt.txt"
+    },
+    {
+      "id": "navier-stokes",
+      "title": "Navier-Stokes fluid solver",
+      "deliver": "html",
+      "credit": "Unbiased Bob showcase prompt, idea by @aijoey",
+      "source": "https://unbiasedbob.com/showcase/navier-stokes-prompt.txt"
+    },
+    {
+      "id": "glowing-tide",
+      "title": "The Glowing Tide beach",
+      "deliver": "html",
+      "credit": "Unbiased Bob showcase prompt",
+      "source": "https://unbiasedbob.com/showcase/biowaves-prompt.txt"
+    },
+    {
+      "id": "corvette",
+      "title": "1984 Corvette showroom kiosk",
+      "deliver": "html",
+      "credit": "Unbiased Bob showcase prompt",
+      "source": "https://unbiasedbob.com/showcase/corvette-prompt.txt"
+    },
+    {
+      "id": "pelican-svg",
+      "title": "Pelican riding a bicycle",
+      "deliver": "svg",
+      "credit": "Community test popularised by Simon Willison",
+      "source": "https://simonwillison.net/tags/pelican-riding-a-bicycle/"
+    },
+    {
+      "id": "spinning-balls",
+      "title": "Balls in a spinning heptagon",
+      "deliver": "html",
+      "credit": "Community test, Oddly wording",
+      "source": ""
+    },
+    {
+      "id": "snake",
+      "title": "Snake",
+      "deliver": "html",
+      "credit": "Oddly prompt",
+      "source": ""
+    },
+    {
+      "id": "dice-roller",
+      "title": "Tabletop dice roller",
+      "deliver": "html",
+      "credit": "Oddly prompt",
+      "source": ""
+    },
+    {
+      "id": "rubiks-cube",
+      "title": "Rubik's Cube solver simulator",
+      "deliver": "html",
+      "credit": "Oddly prompt",
+      "source": ""
+    },
+    {
+      "id": "amiga-ball",
+      "title": "Amiga-style bouncing ball demo",
+      "deliver": "html",
+      "credit": "Oddly prompt",
+      "source": ""
+    }
   ]
 }
