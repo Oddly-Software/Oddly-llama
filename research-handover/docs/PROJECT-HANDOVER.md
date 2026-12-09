@@ -336,6 +336,8 @@ v0.4.5 open-items results (`Testing/logs/v045-open-items-20261203/`, summary `op
 
 Push: done; `main` is pushed to `origin` (https://git.oddsoul.net/Oddly_Software/Oddly-llama.git). Push new commits with `git push origin main`, which `.claude/settings.local.json` allows in both `Oddly llama/` and `llama-master/` (force pushes denied). Never force push.
 
+Public copy on GitHub (owner decision, 9 December 2026): `main` is also pushed to the remote `github` (https://github.com/Oddly-Software/Oddly-llama, public, the first repo of the Oddly-Software organisation). Push new commits to both: `git push origin main && git push github main`. Checked before publishing: no keys or passwords in the files; owner commits use the no-reply address.
+
 Environment notes: build tree `build-b580-v04` (configured for the current folder name); `source research-handover/runtime-env.sh` sets the release profile. DSpark draft at `/mnt/Data/Projects/Models/Inkling/Inkling-2-Mini-DSpark-bf16.gguf`; HF checkpoint at `/mnt/Data/Projects/Models/Inkling/Inkling-2-Mini-hf/` (about 20 GB, can be deleted once no further conversion is needed). Converter venv `llama-master/.venv`. Use `tee -a` for the kernel monitor so a restart does not overwrite the log. When killing processes, do not use `pkill -f`/`pgrep -f` with a pattern that also matches the calling shell.
 
 ## Mellum 2.1 (v0.5) - scope agreed 3 December 2026, late evening AWST
