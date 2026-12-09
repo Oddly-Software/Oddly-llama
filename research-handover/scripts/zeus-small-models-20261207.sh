@@ -18,11 +18,11 @@ M=/mnt/Data/Projects/Models
 MODELS=${MODELS:-"qwen3.5-4b bonsai-2-9b lfm3-1.7b minicpm5-2b lfm2.5-8b-a1b"}
 STEPS=${STEPS:-"dispatch perf ref kl fit showcase quickset"}
 declare -A FILE=(
-  [bonsai-2-9b]=$M/Ternary-Bonsai-2-9B/Ternary-Bonsai-2-9B-Q2_0.gguf
-  [qwen3.5-4b]=$M/Qwen3.5-4B/Qwen3.5-4B-Q4_K_M.gguf
-  [lfm3-1.7b]=$M/LFM3-1.7B/LFM3-1.7B-Q8_0.gguf
-  [minicpm5-2b]=$M/MiniCPM5-2B/MiniCPM5-2B-Q8_0.gguf
-  [lfm2.5-8b-a1b]=$M/LFM2.5-8B-A1B/LFM2.5-8B-A1B-Q4_0.gguf
+  [bonsai-2-9b]=$M/PrismML/Ternary-Bonsai-2-9B/Ternary-Bonsai-2-9B-Q2_0.gguf
+  [qwen3.5-4b]=$M/Qwen/Qwen3.5-4B/Qwen3.5-4B-Q4_K_M.gguf
+  [lfm3-1.7b]=$M/LiquidAI/LFM3-1.7B/LFM3-1.7B-Q8_0.gguf
+  [minicpm5-2b]=$M/OpenBMB/MiniCPM5-2B/MiniCPM5-2B-Q8_0.gguf
+  [lfm2.5-8b-a1b]=$M/LiquidAI/LFM2.5-8B-A1B/LFM2.5-8B-A1B-Q4_0.gguf
 )
 DEPTHS="0,16384,32768,65536"
 mkdir -p "$BASE"

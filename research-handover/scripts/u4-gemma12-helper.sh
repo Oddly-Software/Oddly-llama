@@ -12,7 +12,7 @@
 # Run with plain bash (oneAPI setvars.sh aborts under set -u).
 cd "$(dirname "$0")/../.." || exit 1
 source research-handover/runtime-env.sh >/dev/null 2>&1 || exit 1
-M=/mnt/Data/Projects/Models/Gemma-4-12B-it-qat
+M=/mnt/Data/Projects/Models/Google/Gemma-4-12B-it-QAT
 MODEL=$M/gemma-4-12B-it-qat-UD-Q4_K_XL.gguf
 DRAFT=$M/mtp-gemma-4-12B-it.gguf
 MON=${MON:-Testing/logs/sync-20261206-kernel-monitor.log}

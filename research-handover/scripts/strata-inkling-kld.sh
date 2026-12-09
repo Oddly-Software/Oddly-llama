@@ -6,7 +6,7 @@
 cd "$(dirname "$0")/../.." || exit 1
 VARIANT=${1:-build-ink-cmake}
 B="/mnt/Data/Projects/Oddly Software/Oddly llama/Strata/$VARIANT/strata-inkling"
-MODEL=/mnt/Data/Projects/Models/Inkling/Inkling-2-Mini-UD-Q2_K_XL.gguf
+MODEL=/mnt/Data/Projects/Models/ThinkingMachines/Inkling-2-Mini/Inkling-2-Mini-UD-Q2_K_XL.gguf
 REF=Testing/logs/v041-cpu-reference-20261203/cpu-ref-b512.kld
 OUT=Testing/logs/strata-inkling-20261207/kld-$VARIANT
 MON=${MON:-Testing/logs/sync-20261206-kernel-monitor.log}

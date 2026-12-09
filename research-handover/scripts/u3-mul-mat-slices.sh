@@ -15,9 +15,9 @@ REFS=Testing/logs/overnight-20261208
 OUTROOT=Testing/logs/u3-mul-mat-slices-20261208
 
 declare -A MODELS=(
-  [gemma12-ud]=/mnt/Data/Projects/Models/Gemma-4-12b-it-UD/gemma-4-12b-it-UD-Q5_K_XL.gguf
-  [qwen38]=/mnt/Data/Projects/Models/Qwen3.8-27B/Qwen3.8-27B-UD-Q2_K_XL.gguf
-  [bonsai]=/mnt/Data/Projects/Models/Ternary-Bonsai-2.5-27B/Ternary-Bonsai-2.5-27B-Q2_0.gguf
+  [gemma12-ud]=/mnt/Data/Projects/Models/Google/Gemma-4-12B-it-UD/gemma-4-12b-it-UD-Q5_K_XL.gguf
+  [qwen38]=/mnt/Data/Projects/Models/Qwen/Qwen3.8-27B/Qwen3.8-27B-UD-Q2_K_XL.gguf
+  [bonsai]=/mnt/Data/Projects/Models/PrismML/Ternary-Bonsai-2.5-27B/Ternary-Bonsai-2.5-27B-Q2_0.gguf
 )
 LIST=("$@"); [ ${#LIST[@]} -eq 0 ] && LIST=(gemma12-ud qwen38 bonsai)
 [ "$1" = --recheck ] && LIST=()
@@ -40,7 +40,7 @@ done
 # Optimised models, switch off against on (before promoting it into runtime-env.sh): the scores must not move.
 # Same settings as sync-20261207-checks.sh steps C and E. Usage: bash research-handover/scripts/u3-mul-mat-slices.sh --recheck
 [ "$1" = --recheck ] || exit 0
-MELLUM=/mnt/Data/Projects/Models/bartowski-Mellum/Mellum2.1-12B-A2.5B-Instruct-Q5_K_S.gguf
+MELLUM=/mnt/Data/Projects/Models/JetBrains/Mellum-2.1-12B-A2.5B-bartowski/Mellum2.1-12B-A2.5B-Instruct-Q5_K_S.gguf
 for s in 0 256; do
   OUT="$OUTROOT/inkling"; mkdir -p "$OUT"
   ( export GGML_SYCL_DYNAMIC_PRECISION=F32 GGML_SYCL_DYNAMIC_REQUIRED_PRECISION=F32 GGML_SYCL_MMID_SCHED=1 \

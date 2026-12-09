@@ -8,7 +8,7 @@ VARIANT=${1:-build-ink-cmake}
 source research-handover/runtime-env.sh >/dev/null 2>&1 || exit 1
 OURS="$PROJECT_ROOT/build-b580-sync-20261206/bin/llama-bench"
 STRATA="/mnt/Data/Projects/Oddly Software/Oddly llama/Strata/$VARIANT/strata-inkling"
-INKLING=/mnt/Data/Projects/Models/Inkling/Inkling-2-Mini-UD-Q2_K_XL.gguf
+INKLING=/mnt/Data/Projects/Models/ThinkingMachines/Inkling-2-Mini/Inkling-2-Mini-UD-Q2_K_XL.gguf
 OUT=Testing/logs/strata-inkling-20261207/timing-$VARIANT
 MON=${MON:-Testing/logs/sync-20261206-kernel-monitor.log}
 WRAP=research-handover/scripts/v04-monitored-run.py

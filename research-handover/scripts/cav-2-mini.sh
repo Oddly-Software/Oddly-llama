@@ -9,7 +9,7 @@
 cd "$(dirname "$0")/../.." || exit 1
 source research-handover/runtime-env.sh >/dev/null 2>&1 || exit 1
 INK="$MODEL"
-CAV=/mnt/Data/Projects/Models/Caveling/Caveling-2-Mini-GSQ-RCO-IQ2_S.gguf
+CAV=/mnt/Data/Projects/Models/caveman-so/Caveling-2-Mini/Caveling-2-Mini-GSQ-RCO-IQ2_S.gguf
 MON=${MON:-Testing/logs/sync-20261206-kernel-monitor.log}
 OUT=${OUT:-Testing/logs/cav-2-mini-20261208}
 CORPUS=Testing/validation/validation-v03b4/evaluation.txt

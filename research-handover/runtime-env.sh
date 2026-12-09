@@ -5,7 +5,7 @@ export PROJECT_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 export TEST_DIR="$PROJECT_ROOT/Testing"
 export LOG_DIR="$TEST_DIR/logs" BENCH_DIR="$TEST_DIR/benchmarks" VALIDATION_DIR="$TEST_DIR/validation" ARCHIVE_DIR="$TEST_DIR/archives"
 export BIN="$PROJECT_ROOT/build-b580-sync-20261209/bin"
-export MODEL=/mnt/Data/Projects/Models/Inkling/Inkling-2-Mini-UD-Q2_K_XL.gguf
+export MODEL=/mnt/Data/Projects/Models/ThinkingMachines/Inkling-2-Mini/Inkling-2-Mini-UD-Q2_K_XL.gguf
 export REF_DIR="$VALIDATION_DIR/validation-v03b4"
 export ONEAPI_DEVICE_SELECTOR=level_zero:gpu SYCL_UR_USE_LEVEL_ZERO_V2=0 UR_LOADER_USE_LEVEL_ZERO_V2=0 UR_L0_ENABLE_RELAXED_ALLOCATION_LIMITS=1
 export GGML_SYCL_ENABLE_OPT=1 GGML_SYCL_ENABLE_DNN=1 GGML_SYCL_ENABLE_GRAPH=0 GGML_SYCL_ENABLE_VMM=0 GGML_SYCL_ENABLE_FUSION=0 GGML_SYCL_ENABLE_FLASH_ATTN=1 GGML_SYCL_USE_LEVEL_ZERO_API=1

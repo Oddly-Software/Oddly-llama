@@ -21,10 +21,10 @@ CORPUS=Testing/validation/validation-v03b4/evaluation.txt
 STEPS=${STEPS:-"S K L G"}
 MODELS=${MODELS:-"qwen3vl minicpm5 inkling mellum"}
 declare -A FILE=(
-  [qwen3vl]=$M/Qwen3-VL-8B/Qwen3-VL-8B-Instruct-UD-Q4_K_XL.gguf
-  [minicpm5]=$M/MiniCPM5-15B-A2.5B/MiniCPM5-15B-A2.5B-Q4_K_M.gguf
-  [inkling]=$M/Inkling/Inkling-2-Mini-UD-Q2_K_XL.gguf
-  [mellum]=$M/bartowski-Mellum/Mellum2.1-12B-A2.5B-Instruct-Q5_K_S.gguf
+  [qwen3vl]=$M/Qwen/Qwen3-VL-8B/Qwen3-VL-8B-Instruct-UD-Q4_K_XL.gguf
+  [minicpm5]=$M/OpenBMB/MiniCPM5-15B-A2.5B/MiniCPM5-15B-A2.5B-Q4_K_M.gguf
+  [inkling]=$M/ThinkingMachines/Inkling-2-Mini/Inkling-2-Mini-UD-Q2_K_XL.gguf
+  [mellum]=$M/JetBrains/Mellum-2.1-12B-A2.5B-bartowski/Mellum2.1-12B-A2.5B-Instruct-Q5_K_S.gguf
 )
 # long depth: where the overnight fit sweep has both memory types (Qwen3-VL F16 stops at 32K)
 declare -A DEPTH=( [qwen3vl]=32768 [minicpm5]=65536 [inkling]=32768 [mellum]=65536 )
@@ -96,7 +96,7 @@ if [[ " $STEPS " == *" L "* ]]; then
 fi
 
 if [[ " $STEPS " == *" G "* ]]; then
-  MODEL=$M/Gemma-4-12B-it-qat/gemma-4-12B-it-qat-UD-Q4_K_XL.gguf
+  MODEL=$M/Google/Gemma-4-12B-it-QAT/gemma-4-12B-it-qat-UD-Q4_K_XL.gguf
   GREF=Testing/logs/overnight-20261208/gemma12-qat
   for kv in f16 q8_0; do
     run gemma12-kl-ub1-$kv 1 "$BIN/llama-perplexity" -m "$MODEL" -f "$CORPUS" -c 512 -b 512 -ub 1 --chunks 2 \

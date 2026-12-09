@@ -11,7 +11,7 @@
 cd "$(dirname "$0")/../.." || exit 1
 source research-handover/runtime-env.sh >/dev/null 2>&1 || exit 1
 export BIN=$PROJECT_ROOT/build-b580-sync-20261206/bin
-D=/mnt/Data/Projects/Models/JetBrains/mtp-Mellum2.1-12B-A2.5B-Instruct
+D=/mnt/Data/Projects/Models/JetBrains/Mellum-2.1-12B-A2.5B/mtp-Mellum2.1-12B-A2.5B-Instruct
 MON=${MON:-Testing/logs/sync-20261206-kernel-monitor.log}
 OUT=${OUT:-Testing/logs/v055-mellum-mtp-20261207}
 STEPS=${STEPS:-"A"}
@@ -60,7 +60,7 @@ D)
     if [ ! -e "$OUT/$prefix-summary.json" ]; then
       compgen -G "$OUT/$prefix*" >/dev/null && { d="$OUT/interrupted-attempts/$(date +%Y%m%d-%H%M%S)"; mkdir -p "$d"; mv "$OUT/$prefix"* "$d/"; }
       python3 research-handover/scripts/v04-monitored-run.py --prefix "$OUT/$prefix" --monitor-log "$MON" --interval 1 -- \
-        "$BIN/llama-perplexity" -m /mnt/Data/Projects/Models/JetBrains/Mellum2.1-12B-A2.5B-Instruct-Q4_K_M.gguf \
+        "$BIN/llama-perplexity" -m /mnt/Data/Projects/Models/JetBrains/Mellum-2.1-12B-A2.5B/Mellum2.1-12B-A2.5B-Instruct-Q4_K_M.gguf \
         -f Testing/validation/validation-v03b4/evaluation.txt -c 512 -b 512 -ub $ub -ngl 99 -fa on -ctk f16 -ctv f16 \
         --kl-divergence-base "$REF" --kl-divergence
       rc=$?; echo "$prefix rc=$rc"; if [ $rc -eq 3 ] || [ $rc -eq 4 ]; then exit $rc; fi; sleep 10

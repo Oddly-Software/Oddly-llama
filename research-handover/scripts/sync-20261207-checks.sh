@@ -13,7 +13,7 @@ source research-handover/runtime-env.sh >/dev/null 2>&1 || exit 1
 OLD_BIN="$PROJECT_ROOT/build-b580-sync-20261206/bin"
 NEW_BIN="$PROJECT_ROOT/build-b580-sync-20261207/bin"
 INKLING="$MODEL"
-MELLUM=/mnt/Data/Projects/Models/bartowski-Mellum/Mellum2.1-12B-A2.5B-Instruct-Q5_K_S.gguf
+MELLUM=/mnt/Data/Projects/Models/JetBrains/Mellum-2.1-12B-A2.5B-bartowski/Mellum2.1-12B-A2.5B-Instruct-Q5_K_S.gguf
 MON=${MON:-Testing/logs/sync-20261206-kernel-monitor.log}
 OUT=${OUT:-Testing/logs/sync-20261207}
 STEPS=${STEPS:-"A B C D E F"}  # G (soak) skipped by the owner, 7 Dec 2026

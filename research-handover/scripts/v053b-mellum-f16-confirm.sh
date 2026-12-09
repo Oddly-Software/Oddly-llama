@@ -4,7 +4,7 @@
 # batched KL run and a decode KL run at F16, all against the v0.5.1 CPU-only references.
 cd "$(dirname "$0")/../.." || exit 1
 source research-handover/runtime-env.sh >/dev/null 2>&1 || exit 1
-MODEL=/mnt/Data/Projects/Models/JetBrains/Mellum2.1-12B-A2.5B-Instruct-Q4_K_M.gguf
+MODEL=/mnt/Data/Projects/Models/JetBrains/Mellum-2.1-12B-A2.5B/Mellum2.1-12B-A2.5B-Instruct-Q4_K_M.gguf
 MON=${MON:-Testing/logs/v04-kernel-monitor-20261203.log}
 OUT=${OUT:-Testing/logs/v053b-mellum-f16-20261204}
 REF=Testing/logs/v051-mellum-baseline-20261204

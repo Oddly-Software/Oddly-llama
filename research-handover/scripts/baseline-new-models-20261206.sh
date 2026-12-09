@@ -17,9 +17,9 @@ M=/mnt/Data/Projects/Models
 MODELS=${MODELS:-"lfm bonsai minicpm5"}
 STEPS=${STEPS:-"ops dispatch perf ref kl fit"}
 declare -A FILE=(
-  [lfm]=$M/LFM2.5-24B-A2B/LFM2.5-24B-A2B-UD-Q2_K_XL.gguf
-  [bonsai]=$M/Ternary-Bonsai-2.5-27B/Ternary-Bonsai-2.5-27B-Q2_0.gguf
-  [minicpm5]=$M/MiniCPM5-15B-A2.5B/MiniCPM5-15B-A2.5B-Q4_K_M.gguf
+  [lfm]=$M/LiquidAI/LFM2.5-24B-A2B/LFM2.5-24B-A2B-UD-Q2_K_XL.gguf
+  [bonsai]=$M/PrismML/Ternary-Bonsai-2.5-27B/Ternary-Bonsai-2.5-27B-Q2_0.gguf
+  [minicpm5]=$M/OpenBMB/MiniCPM5-15B-A2.5B/MiniCPM5-15B-A2.5B-Q4_K_M.gguf
 )
 # context depths for the fit sweep (each model's own maximum is the last entry)
 declare -A DEPTHS=(

@@ -8,7 +8,7 @@
 # Run with plain bash (oneAPI setvars.sh aborts under set -u). Extra settings: R_ONLY="name ..." / V_ONLY="name ...".
 cd "$(dirname "$0")/../.." || exit 1
 source research-handover/runtime-env.sh >/dev/null 2>&1 || exit 1
-MODEL=${U5_MODEL:-/mnt/Data/Projects/Models/Gemma-4-12B-it-qat/gemma-4-12B-it-qat-UD-Q4_K_XL.gguf}
+MODEL=${U5_MODEL:-/mnt/Data/Projects/Models/Google/Gemma-4-12B-it-QAT/gemma-4-12B-it-qat-UD-Q4_K_XL.gguf}
 MON=${MON:-Testing/logs/sync-20261206-kernel-monitor.log}
 OUT=${OUT:-Testing/logs/u5-repeatability-20261208}
 STEPS=${STEPS:-"R V"}
@@ -77,9 +77,9 @@ bench() { # prefix "ENV=1 ..." model [llama-bench options]
   local rc=$?; echo "$prefix rc=$rc"; stop_on $rc; sleep 5
 }
 if [[ " $STEPS " == *" S "* ]]; then
-  declare -A SM=([gemma12]=/mnt/Data/Projects/Models/Gemma-4-12B-it-qat/gemma-4-12B-it-qat-UD-Q4_K_XL.gguf
-                 [inkling]=/mnt/Data/Projects/Models/Inkling/Inkling-2-Mini-UD-Q2_K_XL.gguf
-                 [mellum]=/mnt/Data/Projects/Models/bartowski-Mellum/Mellum2.1-12B-A2.5B-Instruct-Q5_K_S.gguf)
+  declare -A SM=([gemma12]=/mnt/Data/Projects/Models/Google/Gemma-4-12B-it-QAT/gemma-4-12B-it-qat-UD-Q4_K_XL.gguf
+                 [inkling]=/mnt/Data/Projects/Models/ThinkingMachines/Inkling-2-Mini/Inkling-2-Mini-UD-Q2_K_XL.gguf
+                 [mellum]=/mnt/Data/Projects/Models/JetBrains/Mellum-2.1-12B-A2.5B-bartowski/Mellum2.1-12B-A2.5B-Instruct-Q5_K_S.gguf)
   for m in gemma12 inkling mellum; do
     for round in 1 2 3; do
       case $round in 1) order="release no-dnn dnn-det";; 2) order="dnn-det release no-dnn";; 3) order="no-dnn dnn-det release";; esac

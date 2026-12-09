@@ -22,20 +22,20 @@ M=/mnt/Data/Projects/Models
 MODELS=${MODELS:-"gemma12-qat gemma12-ud gemma26 qwen38 lfm bonsai minicpm5 qwen4-iq1m qwen4-iq2m qwen36 minicpmv gemma-e4b ornith qwen3vl gemma12-helper"}
 STEPS=${STEPS:-"dispatch perf ref kl fit split helper"}
 declare -A FILE=(
-  [gemma12-qat]=$M/Gemma-4-12B-it-qat/gemma-4-12B-it-qat-UD-Q4_K_XL.gguf
-  [gemma12-ud]=$M/Gemma-4-12b-it-UD/gemma-4-12b-it-UD-Q5_K_XL.gguf
-  [gemma26]=$M/Gemma4-26B-A4B/gemma-4-26B-A4B-it-UD-Q3_K_XL.gguf
-  [qwen38]=$M/Qwen3.8-27B/Qwen3.8-27B-UD-Q2_K_XL.gguf
-  [lfm]=$M/LFM2.5-24B-A2B/LFM2.5-24B-A2B-UD-Q2_K_XL.gguf
-  [bonsai]=$M/Ternary-Bonsai-2.5-27B/Ternary-Bonsai-2.5-27B-Q2_0.gguf
-  [minicpm5]=$M/MiniCPM5-15B-A2.5B/MiniCPM5-15B-A2.5B-Q4_K_M.gguf
-  [qwen4-iq1m]=$M/Qwen4-35B-A3B/UD-IQ1_M/Qwen4-35B-A3B-UD-IQ1_M-00001-of-00002.gguf
-  [qwen4-iq2m]=$M/Qwen4-35B-A3B/UD-IQ2_M/Qwen4-35B-A3B-UD-IQ2_M-00001-of-00002.gguf
-  [qwen36]=$M/Qwen3.6-35B-A3B/Qwen3.6-35B-A3B-UD-IQ3_S.gguf
-  [minicpmv]=$M/MiniCPM-V-4.7-35B-A3B/MiniCPM-V-4_7-35B-A3B-IQ3_M.gguf
-  [gemma-e4b]=$M/Gemma-4-E4B/gemma-4-E4B-it-UD-Q4_K_XL.gguf
-  [ornith]=$M/Ornith-1.5-9B/Ornith-1.5-9B-Q6_K.gguf
-  [qwen3vl]=$M/Qwen3-VL-8B/Qwen3-VL-8B-Instruct-UD-Q4_K_XL.gguf
+  [gemma12-qat]=$M/Google/Gemma-4-12B-it-QAT/gemma-4-12B-it-qat-UD-Q4_K_XL.gguf
+  [gemma12-ud]=$M/Google/Gemma-4-12B-it-UD/gemma-4-12b-it-UD-Q5_K_XL.gguf
+  [gemma26]=$M/Google/Gemma-4-26B-A4B/gemma-4-26B-A4B-it-UD-Q3_K_XL.gguf
+  [qwen38]=$M/Qwen/Qwen3.8-27B/Qwen3.8-27B-UD-Q2_K_XL.gguf
+  [lfm]=$M/LiquidAI/LFM2.5-24B-A2B/LFM2.5-24B-A2B-UD-Q2_K_XL.gguf
+  [bonsai]=$M/PrismML/Ternary-Bonsai-2.5-27B/Ternary-Bonsai-2.5-27B-Q2_0.gguf
+  [minicpm5]=$M/OpenBMB/MiniCPM5-15B-A2.5B/MiniCPM5-15B-A2.5B-Q4_K_M.gguf
+  [qwen4-iq1m]=$M/Qwen/Qwen4-35B-A3B/UD-IQ1_M/Qwen4-35B-A3B-UD-IQ1_M-00001-of-00002.gguf
+  [qwen4-iq2m]=$M/Qwen/Qwen4-35B-A3B/UD-IQ2_M/Qwen4-35B-A3B-UD-IQ2_M-00001-of-00002.gguf
+  [qwen36]=$M/Qwen/Qwen3.6-35B-A3B/Qwen3.6-35B-A3B-UD-IQ3_S.gguf
+  [minicpmv]=$M/OpenBMB/MiniCPM-V-4.7-35B-A3B/MiniCPM-V-4_7-35B-A3B-IQ3_M.gguf
+  [gemma-e4b]=$M/Google/Gemma-4-E4B/gemma-4-E4B-it-UD-Q4_K_XL.gguf
+  [ornith]=$M/Ornith-AI/Ornith-1.5-9B/Ornith-1.5-9B-Q6_K.gguf
+  [qwen3vl]=$M/Qwen/Qwen3-VL-8B/Qwen3-VL-8B-Instruct-UD-Q4_K_XL.gguf
 )
 # split models: expert layers kept in main memory to try (the file does not fit the 12 GB card);
 # the middle value is used for dispatch, accuracy is not possible (no CPU reference fits 15 GB main memory)
@@ -95,7 +95,7 @@ for m in $MODELS; do
     if [[ " $STEPS " == *" helper "* ]]; then
       for sess in none:0 mtp-n1:1 mtp-n2:2 mtp-n3:3 none-rev:0; do
         name=${sess%%:*}; n=${sess##*:}; draft=(); rev=()
-        [ $n != 0 ] && draft=(--draft $M/Gemma-4-12B-it-qat/mtp-gemma-4-12B-it.gguf --n-max $n)
+        [ $n != 0 ] && draft=(--draft $M/Google/Gemma-4-12B-it-QAT/mtp-gemma-4-12B-it.gguf --n-max $n)
         [ $name = none-rev ] && rev=(--reverse)
         python3 research-handover/scripts/v055-mtp-session.py --model-key gemma-4-12b --out "$OUT/$name" \
           --monitor-log "$MON" --port 8094 "${draft[@]}" "${rev[@]}"

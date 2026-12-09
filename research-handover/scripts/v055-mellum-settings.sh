@@ -15,7 +15,7 @@ cd "$(dirname "$0")/../.." || exit 1
 source research-handover/runtime-env.sh >/dev/null 2>&1 || exit 1
 export BIN=$PROJECT_ROOT/build-b580-sync-20261206/bin
 export GGML_SYCL_DYNAMIC_PRECISION=F16 GGML_SYCL_DYNAMIC_REQUIRED_PRECISION=F16 GGML_SYCL_MMID_SCHED=3 GGML_SYCL_Q5_0_GROUPED_GEMM=1
-MODEL=/mnt/Data/Projects/Models/JetBrains/Mellum2.1-12B-A2.5B-Instruct-Q4_K_M.gguf
+MODEL=/mnt/Data/Projects/Models/JetBrains/Mellum-2.1-12B-A2.5B/Mellum2.1-12B-A2.5B-Instruct-Q4_K_M.gguf
 MON=${MON:-Testing/logs/sync-20261206-kernel-monitor.log}
 OUT=${OUT:-Testing/logs/v055-mellum-settings-20261207}
 REF8K=Testing/logs/v054-mellum-long-20261204/cpu-ref-c8k.kld

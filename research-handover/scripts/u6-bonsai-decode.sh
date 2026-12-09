@@ -10,7 +10,7 @@
 # Run with plain bash (oneAPI setvars.sh aborts under set -u). STEPS="P K I S" selects.
 cd "$(dirname "$0")/../.." || exit 1
 source research-handover/runtime-env.sh >/dev/null 2>&1 || exit 1
-MODEL=${U6_MODEL:-/mnt/Data/Projects/Models/Ternary-Bonsai-2.5-27B/Ternary-Bonsai-2.5-27B-Q2_0.gguf}
+MODEL=${U6_MODEL:-/mnt/Data/Projects/Models/PrismML/Ternary-Bonsai-2.5-27B/Ternary-Bonsai-2.5-27B-Q2_0.gguf}
 REF=${REF:-Testing/logs/overnight-20261208/bonsai}
 MON=${MON:-Testing/logs/sync-20261206-kernel-monitor.log}
 OUT=${OUT:-Testing/logs/u6-bonsai-decode-20261208}
@@ -38,8 +38,8 @@ if [[ " $STEPS " == *" P "* ]]; then
   done
 fi
 
-INKLING=/mnt/Data/Projects/Models/Inkling/Inkling-2-Mini-UD-Q2_K_XL.gguf
-BONSAI9=/mnt/Data/Projects/Models/Ternary-Bonsai-2-9B/Ternary-Bonsai-2-9B-Q2_0.gguf
+INKLING=/mnt/Data/Projects/Models/ThinkingMachines/Inkling-2-Mini/Inkling-2-Mini-UD-Q2_K_XL.gguf
+BONSAI9=/mnt/Data/Projects/Models/PrismML/Ternary-Bonsai-2-9B/Ternary-Bonsai-2-9B-Q2_0.gguf
 
 if [[ " $STEPS " == *" I "* ]]; then
   for ub in 512 1; do

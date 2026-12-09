@@ -1,7 +1,7 @@
 {
   "inkling-2-mini": {
     "name": "Inkling 2 Mini UD-Q2_K_XL",
-    "path": "/mnt/Data/Projects/Models/Inkling/Inkling-2-Mini-UD-Q2_K_XL.gguf",
+    "path": "/mnt/Data/Projects/Models/ThinkingMachines/Inkling-2-Mini/Inkling-2-Mini-UD-Q2_K_XL.gguf",
     "server_args": [
       "-ngl",
       "99",
@@ -20,7 +20,7 @@
   },
   "caveling-2-mini": {
     "name": "Caveling 2 Mini GSQ-RCO IQ2_S (Inkling 2 Mini with retrained attention)",
-    "path": "/mnt/Data/Projects/Models/Caveling/Caveling-2-Mini-GSQ-RCO-IQ2_S.gguf",
+    "path": "/mnt/Data/Projects/Models/caveman-so/Caveling-2-Mini/Caveling-2-Mini-GSQ-RCO-IQ2_S.gguf",
     "server_args": [
       "-ngl",
       "99",
@@ -39,7 +39,7 @@
   },
   "mellum-2.1": {
     "name": "Mellum 2.1 12B-A2.5B Instruct Q5_K_S (bartowski)",
-    "path": "/mnt/Data/Projects/Models/bartowski-Mellum/Mellum2.1-12B-A2.5B-Instruct-Q5_K_S.gguf",
+    "path": "/mnt/Data/Projects/Models/JetBrains/Mellum-2.1-12B-A2.5B-bartowski/Mellum2.1-12B-A2.5B-Instruct-Q5_K_S.gguf",
     "server_args": [
       "-ngl",
       "99",
@@ -55,7 +55,7 @@
       "q8_0",
       "--jinja",
       "-md",
-      "/mnt/Data/Projects/Models/JetBrains/mtp-Mellum2.1-12B-A2.5B-Instruct-Q8_0.gguf",
+      "/mnt/Data/Projects/Models/JetBrains/Mellum-2.1-12B-A2.5B/mtp-Mellum2.1-12B-A2.5B-Instruct-Q8_0.gguf",
       "-ngld",
       "99",
       "--spec-type",
@@ -79,7 +79,7 @@
   },
   "bonsai-2-9b": {
     "name": "Ternary Bonsai 2 9B Q2_0",
-    "path": "/mnt/Data/Projects/Models/Ternary-Bonsai-2-9B/Ternary-Bonsai-2-9B-Q2_0.gguf",
+    "path": "/mnt/Data/Projects/Models/PrismML/Ternary-Bonsai-2-9B/Ternary-Bonsai-2-9B-Q2_0.gguf",
     "server_args": [
       "-ngl",
       "99",
@@ -102,7 +102,7 @@
   },
   "qwen3.5-4b": {
     "name": "Qwen3.5-4B Q4_K_M (unsloth)",
-    "path": "/mnt/Data/Projects/Models/Qwen3.5-4B/Qwen3.5-4B-Q4_K_M.gguf",
+    "path": "/mnt/Data/Projects/Models/Qwen/Qwen3.5-4B/Qwen3.5-4B-Q4_K_M.gguf",
     "server_args": [
       "-ngl",
       "99",
@@ -125,7 +125,7 @@
   },
   "lfm3-1.7b": {
     "name": "LFM3 1.7B Q8_0",
-    "path": "/mnt/Data/Projects/Models/LFM3-1.7B/LFM3-1.7B-Q8_0.gguf",
+    "path": "/mnt/Data/Projects/Models/LiquidAI/LFM3-1.7B/LFM3-1.7B-Q8_0.gguf",
     "server_args": [
       "-ngl",
       "99",
@@ -148,7 +148,7 @@
   },
   "minicpm5-2b": {
     "name": "MiniCPM5 2B Q8_0",
-    "path": "/mnt/Data/Projects/Models/MiniCPM5-2B/MiniCPM5-2B-Q8_0.gguf",
+    "path": "/mnt/Data/Projects/Models/OpenBMB/MiniCPM5-2B/MiniCPM5-2B-Q8_0.gguf",
     "server_args": [
       "-ngl",
       "99",
@@ -171,7 +171,7 @@
   },
   "lfm2.5-8b-a1b": {
     "name": "LFM2.5 8B-A1B Q4_0",
-    "path": "/mnt/Data/Projects/Models/LFM2.5-8B-A1B/LFM2.5-8B-A1B-Q4_0.gguf",
+    "path": "/mnt/Data/Projects/Models/LiquidAI/LFM2.5-8B-A1B/LFM2.5-8B-A1B-Q4_0.gguf",
     "server_args": [
       "-ngl",
       "99",
@@ -194,7 +194,7 @@
   },
   "gemma-4-12b": {
     "name": "Gemma 4 12B it QAT (unsloth UD-Q4_K_XL, Q4_0 weights)",
-    "path": "/mnt/Data/Projects/Models/Gemma-4-12B-it-qat/gemma-4-12B-it-qat-UD-Q4_K_XL.gguf",
+    "path": "/mnt/Data/Projects/Models/Google/Gemma-4-12B-it-QAT/gemma-4-12B-it-qat-UD-Q4_K_XL.gguf",
     "server_args": [
       "-ngl",
       "99",
@@ -204,7 +204,7 @@
       "32768",
       "--jinja",
       "-md",
-      "/mnt/Data/Projects/Models/Gemma-4-12B-it-qat/mtp-gemma-4-12B-it.gguf",
+      "/mnt/Data/Projects/Models/Google/Gemma-4-12B-it-QAT/mtp-gemma-4-12B-it.gguf",
       "-ngld",
       "99",
       "--spec-type",

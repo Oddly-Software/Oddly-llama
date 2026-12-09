@@ -17,53 +17,53 @@ ENVS=(); ARGS=()
 case $m in
 inkling)  # MEASURED, release profile, owner settings 3 Dec 2026; 9 Dec 2026 (owner decision): Caveling 2 Mini, Inkling
           # with retrained attention, thinks about a third less and answers about a quarter sooner, same accuracy and speed
-  ARGS=(-m $M/Caveling/Caveling-2-Mini-GSQ-RCO-IQ2_S.gguf -c 32768
+  ARGS=(-m $M/caveman-so/Caveling-2-Mini/Caveling-2-Mini-GSQ-RCO-IQ2_S.gguf -c 32768
         --chat-template-kwargs '{"reasoning_effort":0.1}') ;;
 inkling-orig)  # MEASURED, the original Inkling file used until 9 Dec 2026
-  ARGS=(-m $M/Inkling/Inkling-2-Mini-UD-Q2_K_XL.gguf -c 32768
+  ARGS=(-m $M/ThinkingMachines/Inkling-2-Mini/Inkling-2-Mini-UD-Q2_K_XL.gguf -c 32768
         --chat-template-kwargs '{"reasoning_effort":0.1}') ;;
 mellum)   # MEASURED, v0.5.4/v0.5.5 owner decisions: 64K, F16 memory (128K fits at 10.2 GB peak), 1,024-token micro-batches;
           # 7 Dec 2026: MTP draft (local Q8_0 copy), 2 tokens ahead; v0.5.6: bartowski's Q5_K_S file with the
           # Q5_1 grouped route (much closer to full quality, about 90 words/s answers, 11.1 GB peak at 64K);
           # 8 Dec 2026 (U7): Q8_0 memory, 10% faster answers at 64K, about 0.4 GB less, accuracy equal to F16
   ENVS=("${F16ENV[@]}" GGML_SYCL_MMID_SCHED=3 GGML_SYCL_Q5_0_GROUPED_GEMM=1 GGML_SYCL_Q5_1_GROUPED_GEMM=1)
-  ARGS=(-m $M/bartowski-Mellum/Mellum2.1-12B-A2.5B-Instruct-Q5_K_S.gguf -c 65536 -ub 1024 "${Q8[@]}"
-        -md $M/JetBrains/mtp-Mellum2.1-12B-A2.5B-Instruct-Q8_0.gguf -ngld 99 --spec-type draft-mtp --spec-draft-n-max 2
+  ARGS=(-m $M/JetBrains/Mellum-2.1-12B-A2.5B-bartowski/Mellum2.1-12B-A2.5B-Instruct-Q5_K_S.gguf -c 65536 -ub 1024 "${Q8[@]}"
+        -md $M/JetBrains/Mellum-2.1-12B-A2.5B/mtp-Mellum2.1-12B-A2.5B-Instruct-Q8_0.gguf -ngld 99 --spec-type draft-mtp --spec-draft-n-max 2
         --temp 0.6 --top-p 0.95 --top-k 20) ;;
 gemma12)  # ESTIMATE, 64K at F16 memory; 8 Dec 2026 (U4, owner decision): MTP helper drafting 3 tokens, about 2x answer speed
-  ARGS=(-m $M/Gemma-4-12B-it-qat/gemma-4-12B-it-qat-UD-Q4_K_XL.gguf -c 65536
-        -md $M/Gemma-4-12B-it-qat/mtp-gemma-4-12B-it.gguf -ngld 99 --spec-type draft-mtp --spec-draft-n-max 3
-        --mmproj $M/Gemma-4-12B-it-qat/mmproj-F16.gguf --temp 1.0 --top-p 0.95 --top-k 64) ;;
+  ARGS=(-m $M/Google/Gemma-4-12B-it-QAT/gemma-4-12B-it-qat-UD-Q4_K_XL.gguf -c 65536
+        -md $M/Google/Gemma-4-12B-it-QAT/mtp-gemma-4-12B-it.gguf -ngld 99 --spec-type draft-mtp --spec-draft-n-max 3
+        --mmproj $M/Google/Gemma-4-12B-it-QAT/mmproj-F16.gguf --temp 1.0 --top-p 0.95 --top-k 64) ;;
 gemma-e4b) # ESTIMATE, full 128K; Q8_0 memory (U7, 8 Dec 2026: 49 against 34 words/s at 128K, 5.7 GB peak)
-  ARGS=(-m $M/Gemma-4-E4B/gemma-4-E4B-it-UD-Q4_K_XL.gguf -c 131072 "${Q8[@]}"
-        --mmproj $M/Gemma-4-E4B/mmproj-F16.gguf --temp 1.0 --top-p 0.95 --top-k 64) ;;
+  ARGS=(-m $M/Google/Gemma-4-E4B/gemma-4-E4B-it-UD-Q4_K_XL.gguf -c 131072 "${Q8[@]}"
+        --mmproj $M/Google/Gemma-4-E4B/mmproj-F16.gguf --temp 1.0 --top-p 0.95 --top-k 64) ;;
 lfm)      # ESTIMATE, 128K with Q8_0 memory (U7, 8 Dec 2026: 9.9 GB peak at 130K, 51 against 46 words/s)
-  ARGS=(-m $M/LFM2.5-24B-A2B/LFM2.5-24B-A2B-UD-Q2_K_XL.gguf -c 131072 "${Q8[@]}"
+  ARGS=(-m $M/LiquidAI/LFM2.5-24B-A2B/LFM2.5-24B-A2B-UD-Q2_K_XL.gguf -c 131072 "${Q8[@]}"
         --temp 0.1 --top-k 50 --top-p 0.1 --repeat-penalty 1.05) ;;
 ornith)   # ESTIMATE, 128K with Q8_0 memory (U7, 8 Dec 2026: 9.8 GB peak; 64K 41 against 32 words/s); coding sampling from the Ornith card
-  ARGS=(-m $M/Ornith-1.5-9B/Ornith-1.5-9B-Q6_K.gguf -c 131072 "${Q8[@]}"
+  ARGS=(-m $M/Ornith-AI/Ornith-1.5-9B/Ornith-1.5-9B-Q6_K.gguf -c 131072 "${Q8[@]}"
         --temp 0.6 --top-p 0.95 --top-k 20 --min-p 0 --presence-penalty 0) ;;
 bonsai)   # ESTIMATE, 64K with Q8_0 memory (U7, 8 Dec 2026: 10.8 GB peak measured before the U6 speed-up)
-  ARGS=(-m $M/Ternary-Bonsai-2.5-27B/Ternary-Bonsai-2.5-27B-Q2_0.gguf -c 65536 "${Q8[@]}"
+  ARGS=(-m $M/PrismML/Ternary-Bonsai-2.5-27B/Ternary-Bonsai-2.5-27B-Q2_0.gguf -c 65536 "${Q8[@]}"
         --temp 1.0 --top-p 0.95 --top-k 20) ;;
 minicpm5) # ESTIMATE, 64K with Q8_0 memory (U7, 8 Dec 2026: 67 against 38 words/s at 64K, 10.5 GB peak); 128K not shown to fit
-  ARGS=(-m $M/MiniCPM5-15B-A2.5B/MiniCPM5-15B-A2.5B-Q4_K_M.gguf -c 65536 "${Q8[@]}"
+  ARGS=(-m $M/OpenBMB/MiniCPM5-15B-A2.5B/MiniCPM5-15B-A2.5B-Q4_K_M.gguf -c 65536 "${Q8[@]}"
         --temp 0.7 --top-p 0.95 --top-k 20) ;;
 qwen3-vl) # ESTIMATE, 32K with Q8_0 memory and the image projector (U7, 8 Dec 2026: 41 against 36 words/s at 32K, 8.4 GB peak without the projector)
-  ARGS=(-m $M/Qwen3-VL-8B/Qwen3-VL-8B-Instruct-UD-Q4_K_XL.gguf -c 32768 "${Q8[@]}"
-        --mmproj $M/Qwen3-VL-8B/mmproj-F16.gguf
+  ARGS=(-m $M/Qwen/Qwen3-VL-8B/Qwen3-VL-8B-Instruct-UD-Q4_K_XL.gguf -c 32768 "${Q8[@]}"
+        --mmproj $M/Qwen/Qwen3-VL-8B/mmproj-F16.gguf
         --temp 0.7 --top-p 0.8 --top-k 20 --min-p 0 --presence-penalty 1.5) ;;
 qwen38)   # ESTIMATE, 32K with Q8_0 memory (U7, 8 Dec 2026: 11.4 GB peak, the most of any model); thinking on
-  ARGS=(-m $M/Qwen3.8-27B/Qwen3.8-27B-UD-Q2_K_XL.gguf -c 32768 "${Q8[@]}"
+  ARGS=(-m $M/Qwen/Qwen3.8-27B/Qwen3.8-27B-UD-Q2_K_XL.gguf -c 32768 "${Q8[@]}"
         --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0 --presence-penalty 0) ;;
 qwen36)   # ESTIMATE, bigger than the card: --fit moves some experts to main memory; 64K F16
-  ARGS=(-m $M/Qwen3.6-35B-A3B/Qwen3.6-35B-A3B-UD-IQ3_S.gguf -c 65536 --fit on
+  ARGS=(-m $M/Qwen/Qwen3.6-35B-A3B/Qwen3.6-35B-A3B-UD-IQ3_S.gguf -c 65536 --fit on
         --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0 --presence-penalty 0) ;;
 minicpm-v) # ESTIMATE, bigger than the card, as qwen36; 32K F16 with the image projector
-  ARGS=(-m $M/MiniCPM-V-4.7-35B-A3B/MiniCPM-V-4_7-35B-A3B-IQ3_M.gguf -c 32768 --fit on
-        --mmproj $M/MiniCPM-V-4.7-35B-A3B/mmproj-model-f16.gguf --temp 0.7 --top-p 0.8 --top-k 20) ;;
+  ARGS=(-m $M/OpenBMB/MiniCPM-V-4.7-35B-A3B/MiniCPM-V-4_7-35B-A3B-IQ3_M.gguf -c 32768 --fit on
+        --mmproj $M/OpenBMB/MiniCPM-V-4.7-35B-A3B/mmproj-model-f16.gguf --temp 0.7 --top-p 0.8 --top-k 20) ;;
 gemma26)  # ESTIMATE, bigger than the card: --fit moves some experts to main memory; 32K F16
-  ARGS=(-m $M/Gemma4-26B-A4B/gemma-4-26B-A4B-it-UD-Q3_K_XL.gguf -c 32768 --fit on
+  ARGS=(-m $M/Google/Gemma-4-26B-A4B/gemma-4-26B-A4B-it-UD-Q3_K_XL.gguf -c 32768 --fit on
         --temp 1.0 --top-p 0.95 --top-k 64) ;;
 *) echo "models: inkling inkling-orig mellum gemma12 gemma-e4b lfm ornith bonsai minicpm5 qwen3-vl qwen38 qwen36 minicpm-v gemma26"; exit 1 ;;
 esac

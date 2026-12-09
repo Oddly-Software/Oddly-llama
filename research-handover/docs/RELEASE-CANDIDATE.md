@@ -33,7 +33,7 @@ source research-handover/runtime-env.sh
 "$BIN/llama-server" -m "$MODEL" -ngl 99 -fa on -c 32768 --jinja
 ```
 
-Context up to 65,536 fits with F16 KV (peak 11,984 MiB measured; little headroom with the desktop running). Optional for code-heavy use: add `-md /mnt/Data/Projects/Models/Inkling/Inkling-2-Mini-DSpark-bf16.gguf -ngld 99 --spec-type draft-dspark --spec-draft-n-max 3` (+1.6 GB VRAM).
+Context up to 65,536 fits with F16 KV (peak 11,984 MiB measured; little headroom with the desktop running). Optional for code-heavy use: add `-md /mnt/Data/Projects/Models/ThinkingMachines/Inkling-2-Mini/Inkling-2-Mini-DSpark-bf16.gguf -ngld 99 --spec-type draft-dspark --spec-draft-n-max 3` (+1.6 GB VRAM).
 
 ## Measured performance (release profile)
 

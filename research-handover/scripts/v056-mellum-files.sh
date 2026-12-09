@@ -27,12 +27,12 @@ export BIN=$PROJECT_ROOT/build-b580-sync-20261206/bin
 export $(python3 -c "import json;print(' '.join(f'{k}={v}' for k,v in json.load(open('benches/oddly-bench/models.json'))['mellum-2.1']['env'].items()))")
 M=/mnt/Data/Projects/Models
 declare -A FILE=(
-  [q4km]=$M/JetBrains/Mellum2.1-12B-A2.5B-Instruct-Q4_K_M.gguf
-  [q5ks]=$M/bartowski-Mellum/Mellum2.1-12B-A2.5B-Instruct-Q5_K_S.gguf
-  [q5km]=$M/bartowski-Mellum/Mellum2.1-12B-A2.5B-Instruct-Q5_K_M.gguf
+  [q4km]=$M/JetBrains/Mellum-2.1-12B-A2.5B/Mellum2.1-12B-A2.5B-Instruct-Q4_K_M.gguf
+  [q5ks]=$M/JetBrains/Mellum-2.1-12B-A2.5B-bartowski/Mellum2.1-12B-A2.5B-Instruct-Q5_K_S.gguf
+  [q5km]=$M/JetBrains/Mellum-2.1-12B-A2.5B-bartowski/Mellum2.1-12B-A2.5B-Instruct-Q5_K_M.gguf
 )
-Q8=$M/JetBrains/Mellum2.1-12B-A2.5B-Instruct-Q8_0.gguf
-DRAFT=$M/JetBrains/mtp-Mellum2.1-12B-A2.5B-Instruct-Q8_0.gguf
+Q8=$M/JetBrains/Mellum-2.1-12B-A2.5B/Mellum2.1-12B-A2.5B-Instruct-Q8_0.gguf
+DRAFT=$M/JetBrains/Mellum-2.1-12B-A2.5B/mtp-Mellum2.1-12B-A2.5B-Instruct-Q8_0.gguf
 MON=${MON:-Testing/logs/sync-20261206-kernel-monitor.log}
 OUT=${OUT:-Testing/logs/v056-mellum-files-20261207}
 CORPUS=Testing/validation/validation-v03b4/evaluation.txt
@@ -122,9 +122,9 @@ G)
   unset GGML_SYCL_Q5_1_GROUPED_GEMM
   ;;
 H)
-  MTP=$M/JetBrains/mtp-Mellum2.1-12B-A2.5B-Instruct
+  MTP=$M/JetBrains/Mellum-2.1-12B-A2.5B/mtp-Mellum2.1-12B-A2.5B-Instruct
   for t in Q5_K_M Q4_K_M; do
-    [ -e "$MTP-$t.gguf" ] || "$BIN/llama-quantize" "$MTP-BF16.gguf" "$MTP-$t.gguf" $t > "$M/JetBrains/quantize-mtp-$t.log" 2>&1 || exit 1
+    [ -e "$MTP-$t.gguf" ] || "$BIN/llama-quantize" "$MTP-BF16.gguf" "$MTP-$t.gguf" $t > "$M/JetBrains/Mellum-2.1-12B-A2.5B/quantize-mtp-$t.log" 2>&1 || exit 1
   done
   export GGML_SYCL_Q5_1_GROUPED_GEMM=1
   for t in Q5_K_M Q4_K_M; do
