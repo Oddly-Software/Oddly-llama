@@ -30,6 +30,24 @@ mkdir -p "$(dirname "$PRESET")"
         echo "model = $f"
         mmproj="$(find "$(dirname "$f")" -maxdepth 1 -type f -name 'mmproj*.gguf' | head -n1)"
         if [ -n "$mmproj" ]; then echo "mmproj = $mmproj"; fi
+        # Models bigger than the card (measured 10 Dec 2026 at 32K, Q8_0 memory, image reader loaded where the
+        # folder has one; Oddsoul selected 32K for every big model): some layers' experts stay in main memory and
+        # the expert cache keeps the most-used ones on the card. Card peak 10.5-10.8 GB each.
+        big=""
+        case "$name" in
+            gemma-4-26B-A4B-it-UD-Q3_K_XL) big="22 2000" ;;   # 27 tokens/s with the image reader
+            Qwen4-35B-A3B-UD-IQ1_M)        big="16 3000" ;;   # 34 tokens/s
+            Qwen4-35B-A3B-UD-IQ2_M)        big="26 3250" ;;   # 30 tokens/s
+            Qwen3.6-35B-A3B-UD-IQ3_S)      big="24 2250" ;;   # 31 tokens/s with the image reader
+            MiniCPM-V-4_7-35B-A3B-IQ3_M)   big="24 1750" ;;   # 27 tokens/s with the image reader
+        esac
+        if [ -n "$big" ]; then
+            echo "n-cpu-moe = ${big% *}"
+            echo "moe-cache-mib = ${big#* }"
+            echo "cache-type-k = q8_0"
+            echo "cache-type-v = q8_0"
+            echo "ctx-size = 32768"
+        fi
     done
 } > "$PRESET"
 

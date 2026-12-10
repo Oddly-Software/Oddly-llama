@@ -56,20 +56,32 @@ qwen3-vl) # ESTIMATE, 32K with Q8_0 memory and the image projector (U7, 8 Dec 20
 qwen38)   # ESTIMATE, 32K with Q8_0 memory (U7, 8 Dec 2026: 11.4 GB peak, the most of any model); thinking on
   ARGS=(-m $M/Qwen/Qwen3.8-27B/Qwen3.8-27B-UD-Q2_K_XL.gguf -c 32768 "${Q8[@]}"
         --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0 --presence-penalty 0) ;;
-qwen36)   # ESTIMATE, bigger than the card: --fit moves some experts to main memory; 64K F16
-  ARGS=(-m $M/Qwen/Qwen3.6-35B-A3B/Qwen3.6-35B-A3B-UD-IQ3_S.gguf -c 65536 --fit on
+qwen36)   # MEASURED, bigger than the card (10 Dec 2026, Oddsoul selected 32K for every big model): 24 layers' experts in
+          # main memory, 3,250 MiB expert cache, Q8_0 memory; 38.5 tokens/s at 32K, 10.6 GB card peak
+  ARGS=(-m $M/Qwen/Qwen3.6-35B-A3B/Qwen3.6-35B-A3B-UD-IQ3_S.gguf -c 32768 "${Q8[@]}" -ncmoe 24 --moe-cache-mib 3250
         --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0 --presence-penalty 0) ;;
-minicpm-v) # ESTIMATE, bigger than the card, as qwen36; 32K F16 with the image projector
-  ARGS=(-m $M/OpenBMB/MiniCPM-V-4.7-35B-A3B/MiniCPM-V-4_7-35B-A3B-IQ3_M.gguf -c 32768 --fit on
+qwen4)    # MEASURED, bigger than the card (10 Dec 2026): UD-IQ1_M, 16 layers' experts in main memory, 3,000 MiB cache,
+          # Q8_0 memory; 34.2 tokens/s at 32K, 10.8 GB card peak
+  ARGS=(-m $M/Qwen/Qwen4-35B-A3B/UD-IQ1_M/Qwen4-35B-A3B-UD-IQ1_M-00001-of-00002.gguf -c 32768 "${Q8[@]}" -ncmoe 16 --moe-cache-mib 3000
+        --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0 --presence-penalty 0) ;;
+qwen4-iq2m) # MEASURED, bigger than the card (10 Dec 2026): the larger UD-IQ2_M file, 26 layers' experts in main memory,
+          # 3,250 MiB cache, Q8_0 memory; 30.5 tokens/s at 32K, 10.7 GB card peak
+  ARGS=(-m $M/Qwen/Qwen4-35B-A3B/UD-IQ2_M/Qwen4-35B-A3B-UD-IQ2_M-00001-of-00002.gguf -c 32768 "${Q8[@]}" -ncmoe 26 --moe-cache-mib 3250
+        --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0 --presence-penalty 0) ;;
+minicpm-v) # MEASURED, bigger than the card (10 Dec 2026): 24 layers' experts in main memory, Q8_0 memory; the image
+          # projector takes about 1.1 GB of card memory, so the cache is 1,750 MiB here: 27.0 tokens/s at 32K, 10.6 GB card
+          # peak (without the projector a 3,000 MiB cache gives 33.6)
+  ARGS=(-m $M/OpenBMB/MiniCPM-V-4.7-35B-A3B/MiniCPM-V-4_7-35B-A3B-IQ3_M.gguf -c 32768 "${Q8[@]}" -ncmoe 24 --moe-cache-mib 1750
         --mmproj $M/OpenBMB/MiniCPM-V-4.7-35B-A3B/mmproj-model-f16.gguf --temp 0.7 --top-p 0.8 --top-k 20) ;;
-gemma26)  # ESTIMATE, bigger than the card: --fit moves some experts to main memory; 32K F16
-  ARGS=(-m $M/Google/Gemma-4-26B-A4B/gemma-4-26B-A4B-it-UD-Q3_K_XL.gguf -c 32768 --fit on
+gemma26)  # MEASURED, bigger than the card (10 Dec 2026): 16 layers' experts in main memory, 1,750 MiB cache, Q8_0 memory;
+          # 32.1 tokens/s at 32K, 10.8 GB card peak
+  ARGS=(-m $M/Google/Gemma-4-26B-A4B/gemma-4-26B-A4B-it-UD-Q3_K_XL.gguf -c 32768 "${Q8[@]}" -ncmoe 16 --moe-cache-mib 1750
         --temp 1.0 --top-p 0.95 --top-k 64) ;;
-*) echo "models: inkling inkling-orig mellum gemma12 gemma-e4b lfm ornith bonsai minicpm5 qwen3-vl qwen38 qwen36 minicpm-v gemma26"; exit 1 ;;
+*) echo "models: inkling inkling-orig mellum gemma12 gemma-e4b lfm ornith bonsai minicpm5 qwen3-vl qwen38 qwen36 qwen4 qwen4-iq2m minicpm-v gemma26"; exit 1 ;;
 esac
 if [ "${HELPER:-1}" = 0 ]; then
   for i in "${!ARGS[@]}"; do [ "${ARGS[i]}" = -md ] && { ARGS=("${ARGS[@]:0:i}" "${ARGS[@]:i+8}"); break; }; done
 fi
-# models that fit on the card get every layer there; --fit decides for the bigger ones
+# every layer goes to the card; for the bigger models -ncmoe keeps some layers' experts in main memory
 [[ " ${ARGS[*]} " == *" --fit on "* ]] || ARGS+=(-ngl 99)
 exec env "${ENVS[@]}" "$BIN/llama-server" "${ARGS[@]}" -fa on --jinja --host 127.0.0.1 --port 8080 "$@"

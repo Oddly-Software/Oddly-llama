@@ -5,7 +5,7 @@ export PROJECT_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 export TEST_DIR="$PROJECT_ROOT/Testing"
 export LOG_DIR="$TEST_DIR/logs" BENCH_DIR="$TEST_DIR/benchmarks" VALIDATION_DIR="$TEST_DIR/validation" ARCHIVE_DIR="$TEST_DIR/archives"
 # BIN: the build folder; set BIN before sourcing to use your own (default: our current build)
-export BIN="${BIN:-$PROJECT_ROOT/build-b580-sync-20261209/bin}"
+export BIN="${BIN:-$PROJECT_ROOT/build-b580-20261210/bin}"
 export MODEL=/mnt/Data/Projects/Models/ThinkingMachines/Inkling-2-Mini/Inkling-2-Mini-UD-Q2_K_XL.gguf
 export REF_DIR="$VALIDATION_DIR/validation-v03b4"
 export ONEAPI_DEVICE_SELECTOR=level_zero:gpu SYCL_UR_USE_LEVEL_ZERO_V2=0 UR_LOADER_USE_LEVEL_ZERO_V2=0 UR_L0_ENABLE_RELAXED_ALLOCATION_LIMITS=1
