@@ -919,6 +919,29 @@ catch (sycl::exception const &exc) {
 }
 
 // allocates the pinned upload staging on first use; returns false if staging is disabled or the allocation failed
+// copy host memory to the device through the buffer's pinned slots, so the device never reads
+// mmap()ed or other pageable pages directly; chunks pipeline on the given in-order queue
+static void ggml_sycl_staged_upload(ggml_backend_sycl_buffer_context * ctx, queue_ptr stream,
+                                    char * dst, const void * data, size_t size) {
+    const char * src       = (const char *) data;
+    size_t       remaining = size;
+    while (remaining > 0) {
+        const size_t chunk = std::min(remaining, ctx->staging_slot_size);
+        const int    slot  = ctx->staging.next;
+        ctx->staging.next = (ctx->staging.next + 1) % (int) ctx->staging.submitted.size();
+        if (ctx->staging.submitted[slot]) {
+            ctx->staging.events[slot].wait_and_throw();
+        }
+        void * stage = (char *) ctx->staging.data + slot * ctx->staging_slot_size;
+        memcpy(stage, src, chunk);
+        ctx->staging.events[slot] = stream->memcpy(dst, stage, chunk);
+        ctx->staging.submitted[slot] = true;
+        src       += chunk;
+        dst       += chunk;
+        remaining -= chunk;
+    }
+}
+
 static bool ggml_sycl_buffer_init_staging(ggml_backend_sycl_buffer_context * ctx) {
     const int n_slots = g_ggml_sycl_upload_staging_slots;
     if (n_slots > 0 && ctx->staging.data == nullptr) {
@@ -944,25 +967,7 @@ static void ggml_backend_sycl_buffer_set_tensor(ggml_backend_buffer_t buffer,
     // copy through pinned memory so the device never reads mmap()ed pages directly
     // chunks pipeline on the in-order compute queue, so no drain per tensor is needed
     if (ggml_sycl_buffer_init_staging(ctx)) {
-        queue_ptr    stream    = ctx->stream;
-        char *       dst       = (char *) tensor->data + offset;
-        const char * src       = (const char *) data;
-        size_t       remaining = size;
-        while (remaining > 0) {
-            const size_t chunk = std::min(remaining, ctx->staging_slot_size);
-            const int    slot  = ctx->staging.next;
-            ctx->staging.next = (ctx->staging.next + 1) % (int) ctx->staging.submitted.size();
-            if (ctx->staging.submitted[slot]) {
-                ctx->staging.events[slot].wait_and_throw();
-            }
-            void * stage = (char *) ctx->staging.data + slot * ctx->staging_slot_size;
-            memcpy(stage, src, chunk);
-            ctx->staging.events[slot] = stream->memcpy(dst, stage, chunk);
-            ctx->staging.submitted[slot] = true;
-            src       += chunk;
-            dst       += chunk;
-            remaining -= chunk;
-        }
+        ggml_sycl_staged_upload(ctx, ctx->stream, (char *) tensor->data + offset, data, size);
         return;
     }
 
@@ -6921,6 +6926,14 @@ static void ggml_backend_sycl_set_tensor_async(ggml_backend_t backend,
 
     GGML_ASSERT(buf->buft == ggml_backend_sycl_buffer_type(sycl_ctx->device) && "unsupported buffer type");
     const queue_ptr stream = sycl_ctx->stream(sycl_ctx->device, 0);
+    // the scheduler and the MoE cache pass host weights here, often mmap()ed file pages; the copy engine
+    // faults on those (xe "Engine memory CAT error", class=bcs), so stage memory the device does not know
+    auto * buf_ctx = (ggml_backend_sycl_buffer_context *) buf->context;
+    if (sycl::get_pointer_type(data, stream->get_context()) == sycl::usm::alloc::unknown &&
+        ggml_sycl_buffer_init_staging(buf_ctx)) {
+        ggml_sycl_staged_upload(buf_ctx, stream, (char *) tensor->data + offset, data, size);
+        return;
+    }
     SYCL_CHECK(CHECK_TRY_ERROR(
         (stream)->memcpy((char *)tensor->data + offset, data, size)));
 }
