@@ -918,7 +918,6 @@ catch (sycl::exception const &exc) {
   std::exit(1);
 }
 
-// allocates the pinned upload staging on first use; returns false if staging is disabled or the allocation failed
 // copy host memory to the device through the buffer's pinned slots, so the device never reads
 // mmap()ed or other pageable pages directly; chunks pipeline on the given in-order queue
 static void ggml_sycl_staged_upload(ggml_backend_sycl_buffer_context * ctx, queue_ptr stream,
@@ -942,6 +941,7 @@ static void ggml_sycl_staged_upload(ggml_backend_sycl_buffer_context * ctx, queu
     }
 }
 
+// allocates the pinned upload staging on first use; returns false if staging is disabled or the allocation failed
 static bool ggml_sycl_buffer_init_staging(ggml_backend_sycl_buffer_context * ctx) {
     const int n_slots = g_ggml_sycl_upload_staging_slots;
     if (n_slots > 0 && ctx->staging.data == nullptr) {
