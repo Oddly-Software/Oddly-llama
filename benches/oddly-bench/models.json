@@ -241,5 +241,121 @@
       "top_k": 20
     },
     "note": "Suggested by a friend, 9 December 2026. Small MoE (7.9B total, 1.3B active, bailingmoe3). Maker's sampling (temperature 1.0, top_p 0.95, top_k 20), template default thinking, 32K context, Q8_0 conversation memory, release profile."
+  },
+  "gemma-4-26b-a4b-nocache": {
+    "name": "Gemma 4 26B-A4B UD-Q3_K_XL (bigger than the card), no expert cache",
+    "path": "/mnt/Data/Projects/Models/Google/Gemma-4-26B-A4B/gemma-4-26B-A4B-it-UD-Q3_K_XL.gguf",
+    "server_args": [
+      "-ngl",
+      "99",
+      "-fa",
+      "on",
+      "-c",
+      "8192",
+      "-ctk",
+      "q8_0",
+      "-ctv",
+      "q8_0",
+      "--jinja",
+      "-ncmoe",
+      "12"
+    ],
+    "request": {
+      "temperature": 0,
+      "top_k": 1,
+      "chat_template_kwargs": {
+        "enable_thinking": false
+      }
+    },
+    "env": {},
+    "note": "Big-model plan step 3, 10 December 2026: real-chat check of upstream's expert cache. Needs the split-model host-copy fix (branch split-model-host-copy-20261210); greedy, thinking off, so with and without the cache answer alike."
+  },
+  "gemma-4-26b-a4b": {
+    "name": "Gemma 4 26B-A4B UD-Q3_K_XL (bigger than the card)",
+    "path": "/mnt/Data/Projects/Models/Google/Gemma-4-26B-A4B/gemma-4-26B-A4B-it-UD-Q3_K_XL.gguf",
+    "server_args": [
+      "-ngl",
+      "99",
+      "-fa",
+      "on",
+      "-c",
+      "8192",
+      "-ctk",
+      "q8_0",
+      "-ctv",
+      "q8_0",
+      "--jinja",
+      "-ncmoe",
+      "12",
+      "--moe-cache-mib",
+      "1000"
+    ],
+    "request": {
+      "temperature": 0,
+      "top_k": 1,
+      "chat_template_kwargs": {
+        "enable_thinking": false
+      }
+    },
+    "env": {},
+    "note": "Big-model plan step 3, 10 December 2026: real-chat check of upstream's expert cache. Needs the split-model host-copy fix (branch split-model-host-copy-20261210); greedy, thinking off, so with and without the cache answer alike."
+  },
+  "qwen4-35b-a3b-iq1m-nocache": {
+    "name": "Qwen 4 35B-A3B UD-IQ1_M (bigger than the card), no expert cache",
+    "path": "/mnt/Data/Projects/Models/Qwen/Qwen4-35B-A3B/UD-IQ1_M/Qwen4-35B-A3B-UD-IQ1_M-00001-of-00002.gguf",
+    "server_args": [
+      "-ngl",
+      "99",
+      "-fa",
+      "on",
+      "-c",
+      "8192",
+      "-ctk",
+      "q8_0",
+      "-ctv",
+      "q8_0",
+      "--jinja",
+      "-ncmoe",
+      "16"
+    ],
+    "request": {
+      "temperature": 0,
+      "top_k": 1,
+      "chat_template_kwargs": {
+        "enable_thinking": false
+      }
+    },
+    "env": {},
+    "note": "Big-model plan step 3, 10 December 2026: real-chat check of upstream's expert cache. Needs the split-model host-copy fix (branch split-model-host-copy-20261210); greedy, thinking off, so with and without the cache answer alike."
+  },
+  "qwen4-35b-a3b-iq1m": {
+    "name": "Qwen 4 35B-A3B UD-IQ1_M (bigger than the card)",
+    "path": "/mnt/Data/Projects/Models/Qwen/Qwen4-35B-A3B/UD-IQ1_M/Qwen4-35B-A3B-UD-IQ1_M-00001-of-00002.gguf",
+    "server_args": [
+      "-ngl",
+      "99",
+      "-fa",
+      "on",
+      "-c",
+      "8192",
+      "-ctk",
+      "q8_0",
+      "-ctv",
+      "q8_0",
+      "--jinja",
+      "-ncmoe",
+      "16",
+      "--moe-cache-mib",
+      "2000"
+    ],
+    "request": {
+      "temperature": 0,
+      "top_k": 1,
+      "chat_template_kwargs": {
+        "enable_thinking": false
+      }
+    },
+    "env": {},
+    "note": "Big-model plan step 3, 10 December 2026: real-chat check of upstream's expert cache. Needs the split-model host-copy fix (branch split-model-host-copy-20261210); greedy, thinking off, so with and without the cache answer alike."
   }
 }
